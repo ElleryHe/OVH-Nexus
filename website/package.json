@@ -13,12 +13,12 @@
     "indexnow": "node ./scripts/indexnow.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.1",
+    "@astrojs/starlight": "^0.43.2",
     "astro": "^7.4.7",
     "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "wrangler": "^4.160.1"
+    "wrangler": "^4.169.0"
   },
   "overrides": {
     "astro": "^7.4.7",
