@@ -25,7 +25,7 @@ import (
 )
 
 // Version identifies the OVH Nexus Go backend release version.
-const Version = "1.4.0"
+const Version = "1.4.1"
 
 // Services holds all wired OVH Nexus domain services and shared infrastructure.
 type Services struct {

@@ -357,7 +357,7 @@ func FetchPublicRawFromURL(ctx context.Context, client *http.Client, targetURL, 
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Accept-Encoding", "gzip")
-	req.Header.Set("User-Agent", "ovh-nexus/1.4.0")
+	req.Header.Set("User-Agent", "ovh-nexus/1.4.1")
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -439,7 +439,7 @@ func (p *Pool) GetPublicJSON(ctx context.Context, endpoint, apiPath string, out 
 		return fmt.Errorf("ovhclient: build public request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ovh-nexus/1.4.0")
+	req.Header.Set("User-Agent", "ovh-nexus/1.4.1")
 
 	resp, err := p.PublicHTTPClient().Do(req)
 	if err != nil {

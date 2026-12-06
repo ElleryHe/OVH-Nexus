@@ -780,7 +780,7 @@ func TestMCPStreamableHTTPProtocolAndAudit(t *testing.T) {
 		t.Fatalf("expected negotiated protocolVersion 2024-11-05, got %v", initRes["protocolVersion"])
 	}
 	srvInfo := initRes["serverInfo"].(map[string]any)
-	if srvInfo["name"] != "ovh-nexus-mcp" || srvInfo["version"] != "1.4.0" {
+	if srvInfo["name"] != "ovh-nexus-mcp" || srvInfo["version"] != "1.4.1" {
 		t.Fatalf("unexpected serverInfo: %+v", srvInfo)
 	}
 

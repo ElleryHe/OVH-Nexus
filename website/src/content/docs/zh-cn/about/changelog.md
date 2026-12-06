@@ -3,7 +3,7 @@ title: 版本更新日志 (Changelog)
 description: OVH Nexus 的版本发布历史与功能演进记录。
 ---
 
-:::note[当前最新版本：v1.4.0]
+:::note[当前最新版本：v1.4.1]
 您可以在 [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) 与 [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus) 查看所有正式版发布包与多架构容器镜像。
 :::
 
@@ -12,6 +12,25 @@ description: OVH Nexus 的版本发布历史与功能演进记录。
 :::
 
 本页面遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与 [语义化版本 (SemVer)](https://semver.org/lang/zh-CN/) 记录 **OVH Nexus** 的重要变更。
+
+## [1.4.1] - 2026-12-06 — 依赖安全升级与文档站 Google 站点名 SEO 优化
+
+### 安全与依赖升级 (Security & Dependencies)
+
+- **Go 工具链与后端依赖**：
+  - 将 `server/go.mod` 最低 Go 版本从 `1.27.1` 升级至 `1.27.4`，消除源码编译场景下的 12 个可达 Go 标准库漏洞（`net/http`、HTTP/2、`crypto/tls`、`crypto/x509`、`net/textproto`），`govulncheck` 归零。
+  - 升级 `github.com/ovh/go-ovh` 至 `v1.10.0`、`modernc.org/sqlite` 至 `v1.63.0`。
+- **WebUI 与文档站依赖**：
+  - 同步升级 WebUI 次版本与补丁依赖（`vite` `8.4.0`、`@tanstack/react-query` `5.108.4`、`lucide-react` `1.82.0`、`react-router-dom` `7.18.7`、`typescript-eslint` `8.74.0` 等），并在根 `package.json` 中通过 `overrides` 将 `cross-spawn`（`^7.1.2`）、`glob`（`^14.0.7`）、`minimatch`（`^11.0.10`）精准抬升至已修复版本，根目录 `npm audit` 与全部 Open Dependabot 告警归零。
+  - 升级文档站 `@astrojs/starlight` 至 `^0.43.2`、`wrangler` 至 `^4.171.0`，修复传递依赖 `miniflare` / `ws` 的高危漏洞（`GHSA-37g9-w4hg-h9qr`），文档站 `npm audit` 归零。
+
+### 性能优化与重构 (Changed & Optimized)
+
+- **文档站 Google 站点名与结构化数据优化**：
+  - 仅在三语首页（`/`、`/zh-cn/`、`/fr/`）注入 Schema.org `WebSite`（`name: "OVH Nexus"`、`alternateName: ["OVH-Nexus", "OVHNexus"]`）与 `SoftwareApplication` JSON-LD 结构化数据。
+  - 统一优化三语首页 `<title>`、`og:title` 与 `og:type="website"`，将 **OVH Nexus** 品牌名前置并移除重复后缀。
+
+---
 
 ## [1.4.0] - 2026-11-19 — 内存回收与目录缓存引擎重构、实时优惠情报横幅与 Debug 拆解及 MCP 优惠决策闭环
 

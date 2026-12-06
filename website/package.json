@@ -1,7 +1,7 @@
 {
   "name": "ovh-nexus-docs",
   "type": "module",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "scripts": {
     "dev": "astro dev",
@@ -13,12 +13,12 @@
     "indexnow": "node ./scripts/indexnow.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.1",
+    "@astrojs/starlight": "^0.43.2",
     "astro": "^7.4.7",
     "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "wrangler": "^4.160.1"
+    "wrangler": "^4.171.0"
   },
   "overrides": {
     "astro": "^7.4.7",

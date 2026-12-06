@@ -807,6 +807,7 @@ func TestBlackFridayPromotionsSetupFeesPricingModesAndCartHelpers(t *testing.T) 
 	var optionModeChosen, optionDurChosen string
 	var appliedCoupon string
 	rejectCoupon := false
+	activeEnd := time.Now().Add(72 * time.Hour).UTC().Format(time.RFC3339)
 
 	mockOVH := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -841,7 +842,7 @@ func TestBlackFridayPromotionsSetupFeesPricingModesAndCartHelpers(t *testing.T) 
 										"value":       20,
 										"type":        "percentage",
 										"duration":    0,
-										"endDate":     "2026-12-03T13:00:00Z",
+										"endDate":     activeEnd,
 										"total":       map[string]any{"value": 3039000000},
 									},
 								},
@@ -864,7 +865,7 @@ func TestBlackFridayPromotionsSetupFeesPricingModesAndCartHelpers(t *testing.T) 
 										"value":       20,
 										"type":        "percentage",
 										"duration":    1,
-										"endDate":     "2026-12-03T13:00:00Z",
+										"endDate":     activeEnd,
 										"total":       map[string]any{"value": 34647000000},
 									},
 								},
@@ -1306,6 +1307,8 @@ func TestV140CacheSlimmingSHA256ShortCircuitPromotionsRadarAndAutoPromoGuard(t *
 	}
 
 	// Build mock OVH public API serving dual-channel Black Friday promos + heavy software license junk.
+	activeStart := time.Now().Add(-24 * time.Hour).UTC().Format(time.RFC3339)
+	activeEnd := time.Now().Add(72 * time.Hour).UTC().Format(time.RFC3339)
 	mockOVH := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
@@ -1348,8 +1351,8 @@ func TestV140CacheSlimmingSHA256ShortCircuitPromotionsRadarAndAutoPromoGuard(t *
 										"value":           20,
 										"duration":        12,
 										"minimumDuration": 2,
-										"startDate":       "2026-11-17T09:00:00+01:00",
-										"endDate":         "2026-12-01T14:00:00+01:00",
+										"startDate":       activeStart,
+										"endDate":         activeEnd,
 										"discount":        map[string]any{"value": 759800000},
 										"total":           map[string]any{"value": 3039200000},
 									},
@@ -1395,7 +1398,7 @@ func TestV140CacheSlimmingSHA256ShortCircuitPromotionsRadarAndAutoPromoGuard(t *
 										"value":           15,
 										"duration":        12,
 										"minimumDuration": 2,
-										"endDate":         "2026-12-01T14:00:00+01:00",
+										"endDate":         activeEnd,
 									},
 								},
 							},
@@ -1411,7 +1414,7 @@ func TestV140CacheSlimmingSHA256ShortCircuitPromotionsRadarAndAutoPromoGuard(t *
 										"type":        "percentage",
 										"value":       15,
 										"duration":    1,
-										"endDate":     "2026-12-01T14:00:00+01:00",
+										"endDate":     activeEnd,
 									},
 								},
 							},

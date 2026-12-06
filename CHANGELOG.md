@@ -9,6 +9,23 @@ All notable changes to **OVH Nexus** are documented in this file following [Keep
 
 ---
 
+## [1.4.1] - 2026-12-06
+
+### Security & Dependencies
+- **Go Toolchain & Backend Dependencies**:
+  - Upgraded `server/go.mod` minimum Go version from `1.27.1` to `1.27.4`, closing 12 reachable Go standard library vulnerabilities (`net/http`, HTTP/2, `crypto/tls`, `crypto/x509`, `net/textproto`) for source builds (`govulncheck` clean).
+  - Updated `github.com/ovh/go-ovh` to `v1.10.0` and `modernc.org/sqlite` to `v1.63.0`.
+- **WebUI & Documentation Portal Dependencies**:
+  - Updated WebUI minor/patch dependencies (`vite` `8.4.0`, `@tanstack/react-query` `5.108.4`, `lucide-react` `1.82.0`, `react-router-dom` `7.18.7`, `typescript-eslint` `8.74.0`, `postcss`, `autoprefixer`, etc.) and added targeted `package.json` `overrides` (`cross-spawn` `^7.1.2`, `glob` `^14.0.7`, `minimatch` `^11.0.10`), bringing root `npm audit` and all open Dependabot alerts (#36, #37, #38) to zero.
+  - Updated documentation portal dependencies (`@astrojs/starlight` `^0.43.2`, `wrangler` `^4.171.0`), resolving the transitive `miniflare` / `ws` high-severity advisory (`GHSA-37g9-w4hg-h9qr`) and bringing `website/` `npm audit` to zero.
+
+### Changed & Optimized
+- **Documentation Portal Google Site Name & Structured Data SEO**:
+  - Injected homepage-only Schema.org `WebSite` (`name: "OVH Nexus"`, `alternateName: ["OVH-Nexus", "OVHNexus"]`) and `SoftwareApplication` JSON-LD across `/`, `/zh-cn/`, and `/fr/`.
+  - Refined locale homepage `<title>`, `og:title`, and `og:type="website"` to lead cleanly with the **OVH Nexus** brand name without a duplicated suffix.
+
+---
+
 ## [1.4.0] - 2026-11-19
 
 ### Added

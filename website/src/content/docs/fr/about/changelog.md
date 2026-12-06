@@ -3,7 +3,7 @@ title: Journal des Modifications (Changelog)
 description: Historique des versions et nouveautés d'OVH Nexus.
 ---
 
-:::note[Dernière version : v1.4.0]
+:::note[Dernière version : v1.4.1]
 Retrouvez les versions officielles et les images Docker multi-architecture sur [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) et [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus).
 :::
 
@@ -12,6 +12,25 @@ Abonnez-vous aux notes de version d'OVH Nexus depuis votre lecteur RSS (Feedly, 
 :::
 
 Toutes les modifications notables d'**OVH Nexus** sont documentées sur cette page selon le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la [Gestion Sémantique de Version (SemVer)](https://semver.org/lang/fr/).
+
+## [1.4.1] - 2026-12-06 — Mises à Jour de Sécurité des Dépendances & SEO Nom de Site Google
+
+### Sécurité & Dépendances (Security & Dependencies)
+
+- **Chaîne d'outils Go & Dépendances Backend** :
+  - Mise à niveau de la version minimale Go dans `server/go.mod` de `1.27.1` à `1.27.4`, corrigeant 12 vulnérabilités atteignables de la bibliothèque standard (`net/http`, HTTP/2, `crypto/tls`, `crypto/x509`, `net/textproto`) pour les compilations depuis les sources (`govulncheck` à zéro).
+  - Mise à jour de `github.com/ovh/go-ovh` vers `v1.10.0` et `modernc.org/sqlite` vers `v1.63.0`.
+- **Dépendances WebUI & Portail de Documentation** :
+  - Mise à jour des dépendances mineures/correctives WebUI (`vite` `8.4.0`, `@tanstack/react-query` `5.108.4`, `lucide-react` `1.82.0`, `react-router-dom` `7.18.7`, `typescript-eslint` `8.74.0`, etc.) et ajout d'`overrides` ciblés dans `package.json` (`cross-spawn` `^7.1.2`, `glob` `^14.0.7`, `minimatch` `^11.0.10`), ramenant `npm audit` racine et toutes les alertes Dependabot ouvertes à zéro.
+  - Mise à jour de `@astrojs/starlight` (`^0.43.2`) et `wrangler` (`^4.171.0`), résolvant la vulnérabilité élevée transitive `miniflare` / `ws` (`GHSA-37g9-w4hg-h9qr`) et ramenant `npm audit` dans `website/` à zéro.
+
+### Modifié & Optimisé (Changed & Optimized)
+
+- **Nom de Site Google & Données Structurées du Portail de Documentation** :
+  - Injection de JSON-LD Schema.org `WebSite` (`name: "OVH Nexus"`, `alternateName: ["OVH-Nexus", "OVHNexus"]`) et `SoftwareApplication` uniquement sur les trois pages d'accueil (`/`, `/zh-cn/`, `/fr/`).
+  - Refonte des balises `<title>`, `og:title` et `og:type="website"` des pages d'accueil afin de placer **OVH Nexus** en tête sans suffixe dupliqué.
+
+---
 
 ## [1.4.0] - 2026-11-19 — Refonte Mémoire & Cache (-99 %), Radar des Promotions & Inspecteur Debug, et Intelligence Promo MCP
 
