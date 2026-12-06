@@ -1073,16 +1073,121 @@ func BuildDictionaryFromTypedCatalogs(eco, baremetal, vps *rawCatalogPayload) *C
 		}
 	}
 
+	buildNow := time.Now()
 	return &CatalogDictionary{
-		UpdatedAt:       time.Now().Unix(),
-		Currency:        defaultCurrency,
-		Plans:           extraPlansMap,
-		RealPlans:       realPlansMap,
-		PlanAliases:     planAliases,
-		AddonPrices:     globalAddonPrices,
-		AddonModePrices: globalAddonModePrices,
-		Options:         optionsMap,
+		UpdatedAt:             buildNow.Unix(),
+		NextPromoTransitionAt: computeNextPromoTransition(buildNow, eco, baremetal, vps),
+		Currency:              defaultCurrency,
+		Plans:                 extraPlansMap,
+		RealPlans:             realPlansMap,
+		PlanAliases:           planAliases,
+		AddonPrices:           globalAddonPrices,
+		AddonModePrices:       globalAddonModePrices,
+		Options:               optionsMap,
 	}
+}
+
+// computeNextPromoTransition finds the earliest future Unix timestamp at which any promotion
+// across the given raw catalogs will either start (StartDate) or expire (EndDate).
+func computeNextPromoTransition(now time.Time, catalogs ...*rawCatalogPayload) int64 {
+	var earliest int64
+	consider := func(rawTS string) {
+		t, ok := parsePromoTimestamp(rawTS)
+		if !ok || !t.After(now) {
+			return
+		}
+		ts := t.Unix()
+		if earliest == 0 || ts < earliest {
+			earliest = ts
+		}
+	}
+	scanPricings := func(pricings []rawCatalogPricing) {
+		for i := range pricings {
+			for j := range pricings[i].Promotions {
+				p := pricings[i].Promotions[j]
+				consider(p.StartDate)
+				consider(p.EndDate)
+			}
+		}
+	}
+	for _, cat := range catalogs {
+		if cat == nil {
+			continue
+		}
+		for i := range cat.Plans {
+			scanPricings(cat.Plans[i].Pricings)
+		}
+		for i := range cat.Addons {
+			scanPricings(cat.Addons[i].Pricings)
+		}
+	}
+	return earliest
+}
+
+// dictCrossedPromoBoundary reports whether a cached CatalogDictionary has crossed any scheduled
+// promotion StartDate or EndDate since it was built, requiring a rebuild even if raw SHA-256 bytes match.
+func dictCrossedPromoBoundary(d *CatalogDictionary, now time.Time) bool {
+	if d == nil {
+		return false
+	}
+	if d.NextPromoTransitionAt > 0 && now.Unix() >= d.NextPromoTransitionAt {
+		return true
+	}
+	updatedAt := time.Unix(d.UpdatedAt, 0)
+	crossedDate := func(startStr, endStr string) bool {
+		if end, ok := parsePromoTimestamp(endStr); ok && !now.Before(end) {
+			return true
+		}
+		if start, ok := parsePromoTimestamp(startStr); ok && start.After(updatedAt) && !now.Before(start) {
+			return true
+		}
+		return false
+	}
+	checkModes := func(modes []PlanPricingMode) bool {
+		for i := range modes {
+			m := &modes[i]
+			if m.RenewPromo != nil && crossedDate(m.RenewPromo.StartDate, m.RenewPromo.EndDate) {
+				return true
+			}
+			if m.SetupPromo != nil && crossedDate(m.SetupPromo.StartDate, m.SetupPromo.EndDate) {
+				return true
+			}
+			for j := range m.VoucherPromos {
+				if crossedDate(m.VoucherPromos[j].StartDate, m.VoucherPromos[j].EndDate) {
+					return true
+				}
+			}
+			if m.RenewPromo == nil && m.SetupPromo == nil && m.HasPromo && crossedDate(m.PromoStartDate, m.PromoEndDate) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, entry := range d.RealPlans {
+		if checkModes(entry.PricingModes) {
+			return true
+		}
+		for _, am := range entry.AddonModePrices {
+			for _, m := range am {
+				if checkModes([]PlanPricingMode{m}) {
+					return true
+				}
+			}
+		}
+	}
+	for _, entry := range d.Plans {
+		if checkModes(entry.PricingModes) {
+			return true
+		}
+	}
+	for _, am := range d.AddonModePrices {
+		for _, m := range am {
+			if checkModes([]PlanPricingMode{m}) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // CanonicalPlanCode resolves key through RealPlans, Plans, and PlanAliases (case-insensitive).

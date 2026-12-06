@@ -50,7 +50,9 @@ func (s *Service) StartVPSMonitor(ctx context.Context) {
 		s.log.Info(logger.SourceVPSMonitor, "VPS stock monitor started", "intervalSeconds", intervalSec)
 	}
 
+	s.workerWg.Add(1)
 	go func() {
+		defer s.workerWg.Done()
 		defer s.vpsRunning.Store(false)
 		curInterval := intervalSec
 		ticker := time.NewTicker(time.Duration(curInterval) * time.Second)

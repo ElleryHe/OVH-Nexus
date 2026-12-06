@@ -45,6 +45,8 @@ var whitelistPaths = map[string]struct{}{
 	"/api/mcp":         {},
 }
 
+type sessionCtxKey struct{}
+
 // SessionPayload represents the signed cookie claims stored in ovh_session.
 type SessionPayload struct {
 	Authenticated bool   `json:"auth"`
@@ -119,14 +121,44 @@ func computeKeyFingerprint(sessionSecret []byte, apiSecretKey string) string {
 	return hex.EncodeToString(mac.Sum(nil))[:16]
 }
 
-func (s *Service) bumpSessionEpoch(ctx context.Context) int64 {
-	if s.store != nil {
-		if next, err := s.store.BumpSessionEpoch(ctx); err == nil && next > 0 {
-			s.sessionEpoch.Store(next)
-			return next
+func (s *Service) bumpSessionEpoch(ctx context.Context) (int64, error) {
+	if s.store == nil {
+		return 0, errors.New("auth: session store is not configured")
+	}
+	next, err := s.store.BumpSessionEpoch(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("auth: failed to persist session epoch rotation: %w", err)
+	}
+	if next < 1 {
+		return 0, errors.New("auth: persisted session epoch is invalid")
+	}
+	s.sessionEpoch.Store(next)
+	return next, nil
+}
+
+// HasVerifiedProgrammaticAuth reports whether r authenticates via a verified non-cookie
+// programmatic credential (per-process X-Internal-Token or direct-loopback X-API-Key).
+// Used by CSRF middleware so stale browser cookies do not block legitimate loopback API-key calls.
+func (s *Service) HasVerifiedProgrammaticAuth(r *http.Request) bool {
+	if s == nil || s.cfg == nil || r == nil {
+		return false
+	}
+	if tok := strings.TrimSpace(r.Header.Get("X-Internal-Token")); tok != "" && s.cfg.VerifyInternalToken(tok) {
+		return true
+	}
+	if apiKey := strings.TrimSpace(r.Header.Get("X-API-Key")); apiKey != "" && s.isDirectLoopback(r) && s.cfg.VerifyAPISecretKey(apiKey) {
+		return true
+	}
+	return false
+}
+
+func (s *Service) sessionFromRequest(r *http.Request) (SessionPayload, bool) {
+	if r != nil {
+		if ctxSess, ok := r.Context().Value(sessionCtxKey{}).(SessionPayload); ok && ctxSess.Authenticated {
+			return ctxSess, true
 		}
 	}
-	return s.sessionEpoch.Add(1)
+	return s.readSessionCookie(r)
 }
 
 // SetNowFunc overrides the clock (intended for deterministic unit tests).
@@ -179,13 +211,14 @@ func (s *Service) RequireAuthAndTOTPGate(next http.Handler) http.Handler {
 			return
 		}
 
-		sess, hasSession := s.readSessionCookie(r)
-		authenticated := hasSession && sess.Authenticated
-		if !authenticated {
-			apiKey := strings.TrimSpace(r.Header.Get("X-API-Key"))
-			if apiKey != "" && s.isDirectLoopback(r) && s.cfg.VerifyAPISecretKey(apiKey) {
-				authenticated = true
-			}
+		var sess SessionPayload
+		var hasSession bool
+		authenticated := false
+		if apiKey := strings.TrimSpace(r.Header.Get("X-API-Key")); apiKey != "" && s.isDirectLoopback(r) && s.cfg.VerifyAPISecretKey(apiKey) {
+			authenticated = true
+		} else {
+			sess, hasSession = s.readSessionCookie(r)
+			authenticated = hasSession && sess.Authenticated
 		}
 
 		if !authenticated {
@@ -235,6 +268,9 @@ func (s *Service) RequireAuthAndTOTPGate(next http.Handler) http.Handler {
 
 		tier := ClassifyRouteTier(r.Method, normPath, bodyMap)
 		if tier == "" {
+			if hasSession {
+				r = r.WithContext(context.WithValue(r.Context(), sessionCtxKey{}, sess))
+			}
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -264,6 +300,7 @@ func (s *Service) RequireAuthAndTOTPGate(next http.Handler) http.Handler {
 
 		if tier == "sudo" {
 			if candidateCode == "" && hasSession && sess.SudoUntil > nowTS {
+				r = r.WithContext(context.WithValue(r.Context(), sessionCtxKey{}, sess))
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -294,6 +331,7 @@ func (s *Service) RequireAuthAndTOTPGate(next http.Handler) http.Handler {
 			if hasSession {
 				sess.SudoUntil = nowTS + SudoDurationSeconds
 				s.writeSessionCookie(w, sess)
+				r = r.WithContext(context.WithValue(r.Context(), sessionCtxKey{}, sess))
 			}
 			next.ServeHTTP(w, r)
 			return
@@ -327,6 +365,7 @@ func (s *Service) RequireAuthAndTOTPGate(next http.Handler) http.Handler {
 		if hasSession {
 			sess.SudoUntil = nowTS + SudoDurationSeconds
 			s.writeSessionCookie(w, sess)
+			r = r.WithContext(context.WithValue(r.Context(), sessionCtxKey{}, sess))
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -464,7 +503,19 @@ func (s *Service) HandleStatus(w http.ResponseWriter, r *http.Request) {
 // HandleLogout processes POST /api/auth/logout.
 func (s *Service) HandleLogout(w http.ResponseWriter, r *http.Request) {
 	if _, hasSession := s.readSessionCookie(r); hasSession {
-		nextEpoch := s.bumpSessionEpoch(r.Context())
+		nextEpoch, err := s.bumpSessionEpoch(r.Context())
+		if err != nil {
+			if s.log != nil {
+				s.log.Error(logger.SourceAuth, "Failed to persist session revocation epoch during logout", "error", err.Error())
+			}
+			writeAuthJSON(w, http.StatusInternalServerError, map[string]any{
+				"success": false,
+				"code":    "SESSION_REVOCATION_FAILED",
+				"error":   "Failed to revoke active sessions.",
+				"message": "Failed to revoke active sessions.",
+			})
+			return
+		}
 		if s.log != nil {
 			s.log.Info(logger.SourceAuth, "Session logged out; revoked active sessions across devices", "sessionEpoch", nextEpoch)
 		}
@@ -568,8 +619,20 @@ func (s *Service) HandleTOTPActivate(w http.ResponseWriter, r *http.Request) {
 
 	nowTS := s.nowFn().Unix()
 	sudoUntil := nowTS + SudoDurationSeconds
-	sess, hadSession := s.readSessionCookie(r)
-	nextEpoch := s.bumpSessionEpoch(r.Context())
+	sess, hadSession := s.sessionFromRequest(r)
+	nextEpoch, err := s.bumpSessionEpoch(r.Context())
+	if err != nil {
+		if s.log != nil {
+			s.log.Error(logger.SourceTOTP, "Failed to persist session epoch after enabling 2FA", "error", err.Error())
+		}
+		writeAuthJSON(w, http.StatusInternalServerError, map[string]any{
+			"success": false,
+			"code":    "SESSION_EPOCH_ROTATION_FAILED",
+			"error":   "Failed to rotate session epoch.",
+			"message": "Failed to rotate session epoch.",
+		})
+		return
+	}
 	if hadSession {
 		sess.SudoUntil = sudoUntil
 		s.writeSessionCookie(w, sess)
@@ -643,7 +706,7 @@ func (s *Service) HandleTOTPVerifySudo(w http.ResponseWriter, r *http.Request) {
 
 // HandleTOTPDisable processes POST /api/auth/totp/disable (protected by strict TOTP gate).
 func (s *Service) HandleTOTPDisable(w http.ResponseWriter, r *http.Request) {
-	sess, hadSession := s.readSessionCookie(r)
+	sess, hadSession := s.sessionFromRequest(r)
 	if err := s.DisableTOTP(r.Context()); err != nil {
 		writeAuthJSON(w, http.StatusInternalServerError, map[string]any{
 			"success": false,
@@ -652,7 +715,19 @@ func (s *Service) HandleTOTPDisable(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	nextEpoch := s.bumpSessionEpoch(r.Context())
+	nextEpoch, err := s.bumpSessionEpoch(r.Context())
+	if err != nil {
+		if s.log != nil {
+			s.log.Error(logger.SourceTOTP, "Failed to persist session epoch after disabling 2FA", "error", err.Error())
+		}
+		writeAuthJSON(w, http.StatusInternalServerError, map[string]any{
+			"success": false,
+			"code":    "SESSION_EPOCH_ROTATION_FAILED",
+			"error":   "Failed to rotate session epoch.",
+			"message": "Failed to rotate session epoch.",
+		})
+		return
+	}
 	if hadSession {
 		sess.SudoUntil = 0
 		s.writeSessionCookie(w, sess)
@@ -670,7 +745,7 @@ func (s *Service) HandleTOTPDisable(w http.ResponseWriter, r *http.Request) {
 
 // HandleTOTPRegenerateRecovery processes POST /api/auth/totp/recovery-codes/regenerate (strict gate).
 func (s *Service) HandleTOTPRegenerateRecovery(w http.ResponseWriter, r *http.Request) {
-	sess, hadSession := s.readSessionCookie(r)
+	sess, hadSession := s.sessionFromRequest(r)
 	codes, err := s.RegenerateRecoveryCodes(r.Context())
 	if err != nil {
 		writeAuthJSON(w, http.StatusBadRequest, map[string]any{
@@ -680,7 +755,19 @@ func (s *Service) HandleTOTPRegenerateRecovery(w http.ResponseWriter, r *http.Re
 		})
 		return
 	}
-	nextEpoch := s.bumpSessionEpoch(r.Context())
+	nextEpoch, err := s.bumpSessionEpoch(r.Context())
+	if err != nil {
+		if s.log != nil {
+			s.log.Error(logger.SourceTOTP, "Failed to persist session epoch after regenerating recovery codes", "error", err.Error())
+		}
+		writeAuthJSON(w, http.StatusInternalServerError, map[string]any{
+			"success": false,
+			"code":    "SESSION_EPOCH_ROTATION_FAILED",
+			"error":   "Failed to rotate session epoch.",
+			"message": "Failed to rotate session epoch.",
+		})
+		return
+	}
 	if hadSession {
 		s.writeSessionCookie(w, sess)
 	}

@@ -25,7 +25,7 @@ import (
 )
 
 // Version identifies the OVH Nexus Go backend release version.
-const Version = "1.4.0"
+const Version = "1.4.1"
 
 // Services holds all wired OVH Nexus domain services and shared infrastructure.
 type Services struct {
@@ -105,6 +105,7 @@ func WireServices(ctx context.Context, cfg *config.Config, v *vault.Vault, st *s
 	}
 
 	notifyDisp := notify.NewDispatcher(st, v, logHub, ovhPool)
+	notifyDisp.SetAllowPrivateSMTP(cfg.AllowPrivateSMTP)
 	catSvc := catalog.NewService(st, logHub, ovhPool, cfg.DataDir)
 	procSvc := procurement.NewService(st, logHub, ovhPool, catSvc, notifyDisp)
 	monSvc := monitor.NewService(st, logHub, ovhPool, catSvc, procSvc, notifyDisp)
@@ -187,6 +188,36 @@ func (s *Services) SignalShutdown() {
 	})
 }
 
+// WaitWorkers stops monitors and waits up to timeout for background procurement and monitor goroutines to exit cleanly.
+func (s *Services) WaitWorkers(timeout time.Duration) {
+	if s == nil {
+		return
+	}
+	if s.Monitor != nil {
+		s.Monitor.StopAll()
+	}
+	done := make(chan struct{})
+	go func() {
+		if s.Procurement != nil {
+			s.Procurement.Wait()
+		}
+		if s.Monitor != nil {
+			s.Monitor.Wait()
+		}
+		close(done)
+	}()
+	if timeout <= 0 {
+		<-done
+		return
+	}
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-timer.C:
+	}
+}
+
 // Close closes the underlying SQLite database store.
 func (s *Services) Close() error {
 	if s == nil || s.Store == nil {
@@ -211,10 +242,15 @@ func NewRouter(svcs *Services) http.Handler {
 		cookieSecure = svcs.Config.CookieSecure
 	}
 
+	var skipCookieCSRF func(*http.Request) bool
+	if svcs.Auth != nil {
+		skipCookieCSRF = svcs.Auth.HasVerifiedProgrammaticAuth
+	}
+
 	r.Use(RecoveryMiddleware(svcs.Log))
 	r.Use(SecurityHeadersWithConfig(cookieSecure))
 	r.Use(CORSMiddleware(corsOrigins))
-	r.Use(CSRFProtectionMiddleware(corsOrigins))
+	r.Use(CSRFProtectionMiddlewareWithBypass(corsOrigins, skipCookieCSRF))
 	r.Use(MaxBodySizeMiddleware(MaxRequestBodyBytes))
 	r.Use(GzipMiddleware)
 

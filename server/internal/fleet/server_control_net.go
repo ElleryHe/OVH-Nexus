@@ -2,8 +2,10 @@ package fleet
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"sort"
 	"strconv"
@@ -590,41 +592,81 @@ func (s *Service) HandleSetFirewall(w http.ResponseWriter, r *http.Request) {
 
 // ==================== IP Security (Edge Firewall Rules & Anti-DDoS Mitigation) ====================
 
-func resolveServerIPv4(ctx context.Context, client OVHClient, serviceName, requestedIP string) (string, string) {
+var (
+	errServerIPNotFound  = errors.New("No IPv4 address found for server")
+	errServerIPInvalid   = errors.New("Invalid IPv4 address specified")
+	errServerIPForbidden = errors.New("Requested IP address does not belong to this dedicated server")
+)
+
+func writeServerIPResolveError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, errServerIPInvalid):
+		writeSuccessError(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, errServerIPForbidden):
+		writeSuccessError(w, http.StatusForbidden, err.Error())
+	default:
+		writeSuccessError(w, http.StatusNotFound, errServerIPNotFound.Error())
+	}
+}
+
+func resolveServerIPv4(ctx context.Context, client OVHClient, serviceName, requestedIP string) (string, string, error) {
 	encSrv := servicePath(serviceName)
 	var ipv4Blocks []string
 	var ips []string
 	if err := client.GetWithContext(ctx, encSrv+"/ips", &ips); err == nil {
 		for _, b := range ips {
-			if !strings.Contains(b, ":") {
-				ipv4Blocks = append(ipv4Blocks, b)
+			trimmed := strings.TrimSpace(b)
+			if trimmed != "" && !strings.Contains(trimmed, ":") {
+				ipv4Blocks = append(ipv4Blocks, trimmed)
 			}
 		}
 	}
 	if len(ipv4Blocks) == 0 {
 		var srvInfo map[string]any
 		if err := client.GetWithContext(ctx, encSrv, &srvInfo); err == nil {
-			if primary := strings.TrimSpace(asString(srvInfo["ip"])); primary != "" {
+			if primary := strings.TrimSpace(asString(srvInfo["ip"])); primary != "" && !strings.Contains(primary, ":") {
 				ipv4Blocks = append(ipv4Blocks, primary)
 			}
 		}
 	}
 
 	if req := strings.TrimSpace(requestedIP); req != "" {
-		reqClean := strings.Split(req, "/")[0]
+		var reqAddr netip.Addr
+		if strings.Contains(req, "/") {
+			pfx, err := netip.ParsePrefix(req)
+			if err != nil || !pfx.Addr().Is4() {
+				return "", "", errServerIPInvalid
+			}
+			reqAddr = pfx.Addr()
+		} else {
+			addr, err := netip.ParseAddr(req)
+			if err != nil || !addr.Is4() {
+				return "", "", errServerIPInvalid
+			}
+			reqAddr = addr
+		}
+
 		for _, blk := range ipv4Blocks {
-			if strings.Split(blk, "/")[0] == reqClean {
-				return blk, reqClean
+			if strings.Contains(blk, "/") {
+				pfx, err := netip.ParsePrefix(blk)
+				if err == nil && pfx.Addr().Is4() && pfx.Contains(reqAddr) {
+					return blk, reqAddr.String(), nil
+				}
+			} else {
+				addr, err := netip.ParseAddr(blk)
+				if err == nil && addr.Is4() && addr == reqAddr {
+					return blk, reqAddr.String(), nil
+				}
 			}
 		}
-		return reqClean, reqClean
+		return "", "", errServerIPForbidden
 	}
 
 	if len(ipv4Blocks) == 0 {
-		return "", ""
+		return "", "", errServerIPNotFound
 	}
 	first := ipv4Blocks[0]
-	return first, strings.Split(first, "/")[0]
+	return first, strings.Split(first, "/")[0], nil
 }
 
 // HandleGetIPSecurity handles GET /api/server-control/{serviceName}/ip-security.
@@ -639,9 +681,9 @@ func (s *Service) HandleGetIPSecurity(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx := r.Context()
-	ipBlock, ipAddr := resolveServerIPv4(ctx, client, srv, r.URL.Query().Get("ip"))
-	if ipBlock == "" || ipAddr == "" {
-		writeSuccessError(w, http.StatusNotFound, "No IPv4 address found for server")
+	ipBlock, ipAddr, ipErr := resolveServerIPv4(ctx, client, srv, r.URL.Query().Get("ip"))
+	if ipErr != nil {
+		writeServerIPResolveError(w, ipErr)
 		return
 	}
 
@@ -742,9 +784,9 @@ func (s *Service) HandleCreateIPFirewallRule(w http.ResponseWriter, r *http.Requ
 	}
 
 	ctx := r.Context()
-	ipBlock, ipAddr := resolveServerIPv4(ctx, client, srv, body.IP)
-	if ipBlock == "" || ipAddr == "" {
-		writeSuccessError(w, http.StatusNotFound, "No IPv4 address found for server")
+	ipBlock, ipAddr, ipErr := resolveServerIPv4(ctx, client, srv, body.IP)
+	if ipErr != nil {
+		writeServerIPResolveError(w, ipErr)
 		return
 	}
 
@@ -807,9 +849,9 @@ func (s *Service) HandleDeleteIPFirewallRule(w http.ResponseWriter, r *http.Requ
 	}
 
 	ctx := r.Context()
-	ipBlock, ipAddr := resolveServerIPv4(ctx, client, srv, r.URL.Query().Get("ip"))
-	if ipBlock == "" || ipAddr == "" {
-		writeSuccessError(w, http.StatusNotFound, "No IPv4 address found for server")
+	ipBlock, ipAddr, ipErr := resolveServerIPv4(ctx, client, srv, r.URL.Query().Get("ip"))
+	if ipErr != nil {
+		writeServerIPResolveError(w, ipErr)
 		return
 	}
 
@@ -851,9 +893,9 @@ func (s *Service) HandleUpdateIPMitigation(w http.ResponseWriter, r *http.Reques
 	}
 
 	ctx := r.Context()
-	ipBlock, ipAddr := resolveServerIPv4(ctx, client, srv, body.IP)
-	if ipBlock == "" || ipAddr == "" {
-		writeSuccessError(w, http.StatusNotFound, "No IPv4 address found for server")
+	ipBlock, ipAddr, ipErr := resolveServerIPv4(ctx, client, srv, body.IP)
+	if ipErr != nil {
+		writeServerIPResolveError(w, ipErr)
 		return
 	}
 

@@ -100,9 +100,16 @@ func CORSMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
 	}
 }
 
-// CSRFProtectionMiddleware validates Origin / Sec-Fetch-Site headers on cookie-authenticated
-// non-idempotent requests (POST/PUT/PATCH/DELETE) while exempting Bearer MCP and API-key clients.
+// CSRFProtectionMiddleware validates Origin / Sec-Fetch-Site / Referer headers on cookie-authenticated
+// non-idempotent requests (POST/PUT/PATCH/DELETE) while exempting Bearer MCP and verified programmatic clients.
 func CSRFProtectionMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
+	return CSRFProtectionMiddlewareWithBypass(allowedOrigins, nil)
+}
+
+// CSRFProtectionMiddlewareWithBypass behaves like CSRFProtectionMiddleware and skips Cookie CSRF checks
+// on non-auth-mutation routes when skipCookieCSRF confirms the request uses verified non-cookie credentials
+// (e.g. direct-loopback X-API-Key or per-process X-Internal-Token), preventing stale cookies from interfering.
+func CSRFProtectionMiddlewareWithBypass(allowedOrigins []string, skipCookieCSRF func(*http.Request) bool) func(http.Handler) http.Handler {
 	explicitAllowed := make([]string, 0, len(allowedOrigins))
 	for _, o := range allowedOrigins {
 		if trimmed := strings.TrimSpace(o); trimmed != "" && trimmed != "*" {
@@ -125,8 +132,13 @@ func CSRFProtectionMiddleware(allowedOrigins []string) func(http.Handler) http.H
 				return
 			}
 
-			_, hasSessionCookie := r.Cookie("ovh_session")
 			isAuthMutation := normPath == "/api/auth/login" || normPath == "/api/auth/logout"
+			if !isAuthMutation && skipCookieCSRF != nil && skipCookieCSRF(r) {
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			_, hasSessionCookie := r.Cookie("ovh_session")
 			if hasSessionCookie != nil && !isAuthMutation {
 				next.ServeHTTP(w, r)
 				return
@@ -156,9 +168,11 @@ func CSRFProtectionMiddleware(allowedOrigins []string) func(http.Handler) http.H
 					writeJSONError(w, http.StatusForbidden, "CSRF_REFERER_REJECTED", "Cross-origin referer rejected.")
 					return
 				}
+				next.ServeHTTP(w, r)
+				return
 			}
 
-			next.ServeHTTP(w, r)
+			writeJSONError(w, http.StatusForbidden, "CSRF_ORIGIN_REQUIRED", "State-changing browser request requires a same-origin Origin, Sec-Fetch-Site, or Referer header.")
 		})
 	}
 }

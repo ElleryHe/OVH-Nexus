@@ -33,6 +33,7 @@ import {
   getCurrencySymbol,
 } from '@/utils/hardwareFormat';
 import type {
+  CatalogPromotionsResponse,
   StockSubscription,
   StockTarget,
   SkuChangeRecord,
@@ -69,10 +70,11 @@ const MonitorPage = () => {
   const navigate = useNavigate();
   const filterPlanCode = (searchParams.get('planCode') || '').trim();
   const catalogDict = useCatalogDictionary();
-  const { isAuthenticated } = useAPI();
+  const { isAuthenticated, currentAccountId } = useAPI();
   const { showConfirm } = useToast();
 
   const [subscriptions, setSubscriptions] = useState<StockSubscription[]>([]);
+  const [promotions, setPromotions] = useState<CatalogPromotionsResponse | null>(null);
   const [monitorStatus, setMonitorStatus] = useState<MonitorStatus>({
     running: false,
     subscriptions_count: 0,
@@ -269,8 +271,20 @@ const MonitorPage = () => {
     }
   };
 
+  const loadPromotions = useCallback(async () => {
+    try {
+      const res = await api.get('/catalog/promotions');
+      if (res.data && Array.isArray(res.data.campaigns)) {
+        setPromotions(res.data as CatalogPromotionsResponse);
+      }
+    } catch {
+      // non-fatal
+    }
+  }, []);
+
   useEffect(() => {
     loadSkuChanges();
+    loadPromotions();
     if (isAuthenticated) {
       loadSubscriptions();
       loadMonitorStatus();
@@ -288,7 +302,7 @@ const MonitorPage = () => {
         }
       };
     }
-  }, [isAuthenticated, loadSkuChanges]);
+  }, [isAuthenticated, currentAccountId, loadSkuChanges, loadPromotions]);
 
   const renderSkuChangeBadge = (chg: SkuChangeRecord) => {
     if (chg.type === 'replaced') {
@@ -1050,6 +1064,7 @@ const MonitorPage = () => {
         planCode={editingSub?.planCode || ''}
         serverName={editingSub?.serverName}
         existingSubscription={editingSub?.subscription}
+        promotions={promotions}
         onSuccess={() => {
           loadSubscriptions(true);
           loadMonitorStatus();

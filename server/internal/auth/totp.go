@@ -320,10 +320,13 @@ func asBool(v any) bool {
 	}
 }
 
+const defaultRateLimiterMaxBuckets = 10000
+
 // slidingRateLimiter tracks per-key attempt timestamps within a rolling window.
 type slidingRateLimiter struct {
 	mu          sync.Mutex
 	maxAttempts int
+	maxBuckets  int
 	window      time.Duration
 	buckets     map[string][]time.Time
 	nowFn       func() time.Time
@@ -332,6 +335,7 @@ type slidingRateLimiter struct {
 func newSlidingRateLimiter(maxAttempts int, window time.Duration, nowFn func() time.Time) *slidingRateLimiter {
 	return &slidingRateLimiter{
 		maxAttempts: maxAttempts,
+		maxBuckets:  defaultRateLimiterMaxBuckets,
 		window:      window,
 		buckets:     make(map[string][]time.Time),
 		nowFn:       nowFn,
@@ -363,7 +367,30 @@ func (rl *slidingRateLimiter) RecordFailure(key string) {
 
 	now := rl.nowFn()
 	rl.pruneLocked(now)
+	if _, exists := rl.buckets[key]; !exists && rl.maxBuckets > 0 && len(rl.buckets) >= rl.maxBuckets {
+		rl.evictOldestLocked()
+	}
 	rl.buckets[key] = append(rl.buckets[key], now)
+}
+
+func (rl *slidingRateLimiter) evictOldestLocked() {
+	var oldestKey string
+	var oldestTS time.Time
+	first := true
+	for k, list := range rl.buckets {
+		var ts time.Time
+		if len(list) > 0 {
+			ts = list[len(list)-1]
+		}
+		if first || ts.Before(oldestTS) || (ts.Equal(oldestTS) && k < oldestKey) {
+			first = false
+			oldestKey = k
+			oldestTS = ts
+		}
+	}
+	if !first {
+		delete(rl.buckets, oldestKey)
+	}
 }
 
 func (rl *slidingRateLimiter) Reset(key string) {

@@ -127,8 +127,9 @@ func run() int {
 	}
 	shutdownCancel()
 
-	// 3. Stop background procurement and monitor worker goroutines.
+	// 3. Stop background procurement and monitor worker goroutines and wait for clean exit before closing SQLite.
 	workerCancel()
+	svcs.WaitWorkers(5 * time.Second)
 
 	// 4. Emit final log entry while SQLite is still open, then close SQLite cleanly.
 	serverLog.Info("OVH Nexus server shutdown complete")

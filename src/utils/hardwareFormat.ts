@@ -72,6 +72,7 @@ export interface CatalogPlanDictEntry {
 
 export interface CatalogDictionary {
   updatedAt: number;
+  fetchedAt?: number;
   currency?: string;
   plans: Record<string, CatalogPlanDictEntry>;
   realPlans?: Record<string, CatalogPlanDictEntry>;
@@ -863,11 +864,9 @@ export function formatOptionCode(
 const DICT_TTL_SECONDS = 12 * 3600;
 
 function isDictFresh(d: CatalogDictionary | null | undefined): d is CatalogDictionary {
-  return Boolean(
-    d &&
-      d.plans &&
-      Date.now() / 1000 - (d.updatedAt || 0) < DICT_TTL_SECONDS
-  );
+  if (!d || !d.plans) return false;
+  const basis = typeof d.fetchedAt === "number" && d.fetchedAt > 0 ? d.fetchedAt : d.updatedAt || 0;
+  return Date.now() / 1000 - basis < DICT_TTL_SECONDS;
 }
 
 export async function loadCatalogDictionary(
@@ -899,7 +898,10 @@ export async function loadCatalogDictionary(
     })
     .then((res) => {
       if (res.data && res.data.plans) {
-        memoryDict = res.data as CatalogDictionary;
+        memoryDict = {
+          ...(res.data as CatalogDictionary),
+          fetchedAt: Math.floor(Date.now() / 1000),
+        };
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(memoryDict));
         } catch {

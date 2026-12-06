@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 const SITE_URL = 'https://ovh-nexus.ellery.me';
 
 const FALLBACK_RELEASE_DATES = {
+  '1.4.1': '2026-12-06',
+  '1.4.0': '2026-11-22',
   '1.3.4': '2026-11-18',
   '1.3.3': '2026-11-17',
   '1.3.2': '2026-11-17',
@@ -627,6 +629,103 @@ function nexusSeoSitemapIntegration() {
           logger.info('Generated /rss.xml, /feed.xml, /zh-cn/rss.xml, and /fr/rss.xml Changelog RSS 2.0 feeds');
         } catch (err) {
           logger.warn(`Failed to generate RSS 2.0 Changelog feeds: ${err}`);
+        }
+
+        // 6. Enrich the 3 locale homepages (/, /zh-cn/, /fr/) with WebSite + SoftwareApplication JSON-LD
+        //    and brand-first <title> / og:title / og:type="website" for Google Site Names recognition.
+        try {
+          const pkgRaw = await fs.readFile(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf-8');
+          const softwareVersion = JSON.parse(pkgRaw).version || '1.4.1';
+          const homepageConfigs = [
+            {
+              htmlPath: path.join(outDir, 'index.html'),
+              lang: 'en',
+              title: 'OVH Nexus — Self-Hosted OVHcloud Fleet & Server Procurement Console',
+              description:
+                'Self-hosted, multi-account OVHcloud control and automated bare-metal / VPS procurement console.',
+            },
+            {
+              htmlPath: path.join(outDir, 'zh-cn/index.html'),
+              lang: 'zh-CN',
+              title: 'OVH Nexus — 自托管 OVHcloud 多账号控制台与自动抢购工具',
+              description:
+                '面向 OVHcloud 的多账户自托管云资产管控与独服/VPS 自动化采购控制台。',
+            },
+            {
+              htmlPath: path.join(outDir, 'fr/index.html'),
+              lang: 'fr',
+              title:
+                "OVH Nexus — Console auto-hébergée de gestion de flotte OVHcloud et d'achat de serveurs",
+              description:
+                "Console web auto-hébergée et multi-comptes pour le contrôle de flotte OVHcloud et l'approvisionnement automatisé de serveurs dédiés et VPS.",
+            },
+          ];
+
+          let enrichedHomepages = 0;
+          for (const hp of homepageConfigs) {
+            let html;
+            try {
+              html = await fs.readFile(hp.htmlPath, 'utf-8');
+            } catch {
+              continue;
+            }
+            const escapedTitle = escapeXml(hp.title);
+            html = html.replace(/<title>[^<]*<\/title>/, `<title>${escapedTitle}</title>`);
+            html = html.replace(
+              /<meta property="og:title" content="[^"]*"\s*\/?>/,
+              `<meta property="og:title" content="${escapedTitle}"/>`
+            );
+            html = html.replace(
+              /<meta property="og:type" content="[^"]*"\s*\/?>/,
+              '<meta property="og:type" content="website"/>'
+            );
+
+            const jsonLd = {
+              '@context': 'https://schema.org',
+              '@graph': [
+                {
+                  '@type': 'WebSite',
+                  '@id': `${SITE_URL}/#website`,
+                  name: 'OVH Nexus',
+                  alternateName: ['OVH-Nexus', 'OVHNexus'],
+                  url: `${SITE_URL}/`,
+                  inLanguage: hp.lang,
+                  description: hp.description,
+                },
+                {
+                  '@type': 'SoftwareApplication',
+                  '@id': `${SITE_URL}/#software`,
+                  name: 'OVH Nexus',
+                  alternateName: ['OVH-Nexus', 'OVHNexus'],
+                  applicationCategory: 'DeveloperApplication',
+                  operatingSystem: 'Linux, Docker',
+                  softwareVersion,
+                  url: `${SITE_URL}/`,
+                  codeRepository: 'https://github.com/ElleryHe/OVH-Nexus',
+                  downloadUrl: 'https://hub.docker.com/r/elleryhe/ovh-nexus',
+                  license: 'https://github.com/ElleryHe/OVH-Nexus/blob/main/LICENSE',
+                  image: `${SITE_URL}/og-image.jpg`,
+                  isAccessibleForFree: true,
+                  inLanguage: ['en', 'zh-CN', 'fr'],
+                  description: hp.description,
+                  offers: {
+                    '@type': 'Offer',
+                    price: '0',
+                    priceCurrency: 'USD',
+                  },
+                },
+              ],
+            };
+            const jsonLdScript = `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`;
+            html = html.replace('</head>', `${jsonLdScript}</head>`);
+            await fs.writeFile(hp.htmlPath, html, 'utf-8');
+            enrichedHomepages++;
+          }
+          logger.info(
+            `Enriched ${enrichedHomepages} locale homepage(s) with WebSite/SoftwareApplication JSON-LD and brand-first titles`
+          );
+        } catch (err) {
+          logger.warn(`Failed to enrich homepages with JSON-LD metadata: ${err}`);
         }
       },
     },

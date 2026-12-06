@@ -47,13 +47,17 @@ func (s *Service) StartLifecycleWatcher(ctx context.Context) {
 		s.log.Info(logger.SourceNotify, "Lifecycle watcher started", "intervalMinutes", int(defaultLifecycleInterval.Minutes()))
 	}
 
+	s.workerWg.Add(1)
 	go func() {
+		defer s.workerWg.Done()
 		defer s.lifecycleRunning.Store(false)
 
+		initTimer := time.NewTimer(15 * time.Second)
 		select {
 		case <-runCtx.Done():
+			initTimer.Stop()
 			return
-		case <-time.After(15 * time.Second):
+		case <-initTimer.C:
 			_ = s.CheckLifecycleOnce(runCtx)
 		}
 

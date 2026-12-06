@@ -72,16 +72,25 @@ func Open(dataDir string, v *vault.Vault) (*Store, error) {
 	_ = os.Chmod(dataDir, 0o700)
 
 	dbPath := filepath.Join(dataDir, "nexus.db")
+	absPath, err := filepath.Abs(dbPath)
+	if err != nil {
+		return nil, fmt.Errorf("store: failed resolving absolute database path %q: %w", dbPath, err)
+	}
+	uriPath := filepath.ToSlash(absPath)
+	if !strings.HasPrefix(uriPath, "/") {
+		// RFC 8089 file URI requires leading slash before Windows drive letters (e.g. file:///C:/...).
+		uriPath = "/" + uriPath
+	}
 	// Encode connection-level PRAGMAs in the SQLite URI DSN so every new or reconnected
 	// connection in database/sql inherits foreign_keys, busy_timeout, WAL, and synchronous settings.
 	dsn := (&url.URL{
 		Scheme:   "file",
-		Path:     filepath.ToSlash(dbPath),
+		Path:     uriPath,
 		RawQuery: "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)",
 	}).String()
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
-		return nil, fmt.Errorf("store: failed to open sqlite database %q: %w", dbPath, err)
+		return nil, fmt.Errorf("store: failed to open sqlite database %q: %w", absPath, err)
 	}
 
 	// Single writer connection prevents SQLITE_BUSY under high goroutine concurrency.
@@ -90,12 +99,12 @@ func Open(dataDir string, v *vault.Vault) (*Store, error) {
 
 	if err := db.Ping(); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("store: failed pinging sqlite database %q: %w", dbPath, err)
+		return nil, fmt.Errorf("store: failed pinging sqlite database %q: %w", absPath, err)
 	}
 
-	if err := os.Chmod(dbPath, 0o600); err != nil {
+	if err := os.Chmod(absPath, 0o600); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("store: failed setting 0600 permissions on %q: %w", dbPath, err)
+		return nil, fmt.Errorf("store: failed setting 0600 permissions on %q: %w", absPath, err)
 	}
 
 	s := &Store{
@@ -170,6 +179,7 @@ func (s *Store) migrate() error {
 			coupon TEXT NOT NULL DEFAULT '',
 			max_monthly_price REAL NOT NULL DEFAULT 0,
 			max_setup_fee REAL NOT NULL DEFAULT 0,
+			max_setup_fee_set INTEGER NOT NULL DEFAULT 0,
 			currency TEXT NOT NULL DEFAULT '',
 			quantity INTEGER NOT NULL DEFAULT 1,
 			purchased INTEGER NOT NULL DEFAULT 0,
@@ -343,6 +353,7 @@ func (s *Store) migrate() error {
 		`ALTER TABLE order_queue ADD COLUMN config_label TEXT NOT NULL DEFAULT '';`,
 		`ALTER TABLE order_queue ADD COLUMN max_monthly_price REAL NOT NULL DEFAULT 0;`,
 		`ALTER TABLE order_queue ADD COLUMN max_setup_fee REAL NOT NULL DEFAULT 0;`,
+		`ALTER TABLE order_queue ADD COLUMN max_setup_fee_set INTEGER NOT NULL DEFAULT 0;`,
 		`ALTER TABLE order_queue ADD COLUMN currency TEXT NOT NULL DEFAULT '';`,
 		`ALTER TABLE order_queue ADD COLUMN pricing_mode TEXT NOT NULL DEFAULT '';`,
 		`ALTER TABLE order_queue ADD COLUMN duration TEXT NOT NULL DEFAULT '';`,
@@ -362,6 +373,9 @@ func (s *Store) migrate() error {
 			if !strings.Contains(strings.ToLower(err.Error()), "duplicate column") {
 				return fmt.Errorf("store: alter migration failed: %w", err)
 			}
+		} else if strings.Contains(stmt, "ADD COLUMN max_setup_fee_set") {
+			// Backfill upgraded rows once: existing positive caps stay enforced, while legacy 0 rows remain unlimited.
+			_, _ = s.db.Exec(`UPDATE order_queue SET max_setup_fee_set = 1 WHERE max_setup_fee > 0;`)
 		}
 	}
 	return nil

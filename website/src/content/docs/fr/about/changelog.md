@@ -3,7 +3,7 @@ title: Journal des Modifications (Changelog)
 description: Historique des versions et nouveautés d'OVH Nexus.
 ---
 
-:::note[Dernière version : v1.4.0]
+:::note[Dernière version : v1.4.1]
 Retrouvez les versions officielles et les images Docker multi-architecture sur [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) et [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus).
 :::
 
@@ -12,6 +12,35 @@ Abonnez-vous aux notes de version d'OVH Nexus depuis votre lecteur RSS (Feedly, 
 :::
 
 Toutes les modifications notables d'**OVH Nexus** sont documentées sur cette page selon le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la [Gestion Sémantique de Version (SemVer)](https://semver.org/lang/fr/).
+
+## [1.4.1] - 2026-12-07 — Durcissement Sécurité, Finitions Techniques & SEO Nom de Site Google
+
+### Sécurité & Dépendances (Security & Dependencies)
+
+- **Chaîne d'outils Go & Dépendances Backend** :
+  - Mise à niveau de la version minimale Go dans `server/go.mod` de `1.27.1` à `1.27.4` et verrouillage `ENV GOTOOLCHAIN=local` dans `Dockerfile`, corrigeant 12 vulnérabilités atteignables de la bibliothèque standard (`net/http`, HTTP/2, `crypto/tls`, `crypto/x509`, `net/textproto`) pour les compilations depuis les sources et Docker (`govulncheck` à zéro).
+  - Mise à jour de `github.com/ovh/go-ovh` vers `v1.10.0` et `modernc.org/sqlite` vers `v1.63.0`.
+- **Dépendances WebUI & Portail de Documentation** :
+  - Mise à jour des dépendances mineures/correctives WebUI (`vite` `8.4.0`, `@tanstack/react-query` `5.108.4`, `lucide-react` `1.82.0`, `react-router-dom` `7.18.7`, `typescript-eslint` `8.74.0`, etc.) et ajout d'`overrides` ciblés dans `package.json` (`cross-spawn` `^7.1.2`, `glob` `^14.0.7`, `minimatch` `^11.0.10`), ramenant `npm audit` racine et toutes les alertes Dependabot ouvertes à zéro.
+  - Mise à jour de `@astrojs/starlight` (`^0.43.2`) et `wrangler` (`^4.171.0`), résolvant la vulnérabilité élevée transitive `miniflare` / `ws` (`GHSA-37g9-w4hg-h9qr`) et ramenant `npm audit` dans `website/` à zéro.
+- **Durcissement Authentification, CSRF, Réseau & Configuration** :
+  - Liaison stricte du contrôle CSRF aux requêtes réellement authentifiées par cookie (exemptant les appels vérifiés `X-API-Key` en boucle locale et `X-Internal-Token` même en présence d'un cookie expiré) et rejet (`403 CSRF_ORIGIN_REQUIRED`) des mutations cookie dépourvues des trois en-têtes `Origin`/`Sec-Fetch-Site`/`Referer`.
+  - Comportement fail-closed de `bumpSessionEpoch` en cas d'erreur d'écriture SQLite et conservation de la fenêtre `SudoUntil` de 5 minutes lors de la régénération des codes de secours 2FA.
+  - Filtrage SSRF/DNS-rebinding SMTP via `net.Dialer.Control` (blocage inconditionnel des plages lien-local/métadonnées cloud `169.254.0.0/16` et `fe80::/10` ; blocage par défaut du loopback/RFC1918/CGNAT avec option `ALLOW_PRIVATE_SMTP=true` pour les relais privés auto-hébergés).
+  - Refonte de `resolveServerIPv4` avec correspondance de préfixes CIDR `net/netip` et rejet strict `403` lorsque l'IP demandée n'appartient pas au serveur cible.
+  - Validation de longueur/robustesse pour la variable optionnelle `SECRET_KEY`, suppression de la confiance par défaut envers `localhost:19999` dans `CORS_ORIGINS`, plafonnement des seaux IP du limiteur d'authentification (`10 000`) et synchronisation de `.env.example`.
+
+### Modifié & Optimisé (Changed & Optimized)
+
+- **Promotions Catalogue, Approvisionnement & Stabilité Runtime** :
+  - Score hiérarchique pour `BestPromoMode` privilégiant les remises mensuelles récurrentes face aux remises ponctuelles d'installation, calcul des économies/badges pour les offres à coupon uniquement, invalidation du cache `bm:` lors du rafraîchissement des serveurs, protection `partialOutage` étendue aux pannes du catalogue `vps` et contournement du court-circuit SHA-256 au franchissement des bornes `StartDate`/`EndDate` d'une promotion planifiée.
+  - Alignement de la validation HTTP/MCP (`pricingMode`, valeurs négatives/`NaN`/`Inf`), prise en charge rétrocompatible d'un plafond de frais d'installation explicitement fixé à zéro (`maxSetupFee = 0`), suppression du remplissage de `WithTax` avec un montant HT dans `quoteLiveCart`, recyclage par comptage de références de `inflightLocks`, normalisation `filepath.Abs` de l'URI SQLite, ajout de jitter `±20 %` et du support `Retry-After` dans `CallWithRetry`, et attente propre (`sync.WaitGroup`) des workers lors de l'arrêt du serveur.
+- **Bouclier MCP, Interface WebUI & SEO Documentation** :
+  - Ajout de vérifications de frontières de jetons dans `ScrubText` et correction de la détection d'adresses IPv6 compressées (`::1`, `fe80::`, `2001:db8::/32`) ; ajout d'un délai maximal (`60s`) et d'un plafond de 20 éléments sur les lots JSON-RPC 2.0 de `/api/mcp`.
+  - Calcul du TTL local de 12 h du dictionnaire navigateur via `fetchedAt`, isolation par compte actif dans `OrderPromoDebugPanel`, transmission de `promotions` vers `QuickMonitorDialog` sur `MonitorPage` et `OVHAvailabilityPage`, enregistrement du 21e outil (`catalog_promotions`) dans `MCPGatewayPage` avec gestion d'erreur du presse-papiers et traduction complète de la page en anglais, français et chinois simplifié.
+  - Injection de JSON-LD Schema.org `WebSite` (`name: "OVH Nexus"`, `alternateName: ["OVH-Nexus", "OVHNexus"]`) et `SoftwareApplication` uniquement sur les trois pages d'accueil (`/`, `/zh-cn/`, `/fr/`), et affinage des balises `<title>`, `og:title` et `og:type="website"`.
+
+---
 
 ## [1.4.0] - 2026-11-19 — Refonte Mémoire & Cache (-99 %), Radar des Promotions & Inspecteur Debug, et Intelligence Promo MCP
 

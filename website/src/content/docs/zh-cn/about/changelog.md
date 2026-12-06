@@ -3,7 +3,7 @@ title: 版本更新日志 (Changelog)
 description: OVH Nexus 的版本发布历史与功能演进记录。
 ---
 
-:::note[当前最新版本：v1.4.0]
+:::note[当前最新版本：v1.4.1]
 您可以在 [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) 与 [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus) 查看所有正式版发布包与多架构容器镜像。
 :::
 
@@ -12,6 +12,35 @@ description: OVH Nexus 的版本发布历史与功能演进记录。
 :::
 
 本页面遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与 [语义化版本 (SemVer)](https://semver.org/lang/zh-CN/) 记录 **OVH Nexus** 的重要变更。
+
+## [1.4.1] - 2026-12-07 — 安全加固、全栈技术债收口与文档站 Google 站点名 SEO 优化
+
+### 安全与依赖升级 (Security & Dependencies)
+
+- **Go 工具链与后端依赖**：
+  - 将 `server/go.mod` 最低 Go 版本从 `1.27.1` 升级至 `1.27.4` 并在 `Dockerfile` 显式声明 `ENV GOTOOLCHAIN=local`，消除源码与容器构建场景下的 12 个可达 Go 标准库漏洞（`net/http`、HTTP/2、`crypto/tls`、`crypto/x509`、`net/textproto`），`govulncheck` 归零。
+  - 升级 `github.com/ovh/go-ovh` 至 `v1.10.0`、`modernc.org/sqlite` 至 `v1.63.0`。
+- **WebUI 与文档站依赖**：
+  - 同步升级 WebUI 次版本与补丁依赖（`vite` `8.4.0`、`@tanstack/react-query` `5.108.4`、`lucide-react` `1.82.0`、`react-router-dom` `7.18.7`、`typescript-eslint` `8.74.0` 等），并在根 `package.json` 中通过 `overrides` 将 `cross-spawn`（`^7.1.2`）、`glob`（`^14.0.7`）、`minimatch`（`^11.0.10`）精准抬升至已修复版本，根目录 `npm audit` 与全部 Open Dependabot 告警归零。
+  - 升级文档站 `@astrojs/starlight` 至 `^0.43.2`、`wrangler` 至 `^4.171.0`，修复传递依赖 `miniflare` / `ws` 的高危漏洞（`GHSA-37g9-w4hg-h9qr`），文档站 `npm audit` 归零。
+- **鉴权、CSRF、网络安全与配置收敛**：
+  - 将 Cookie CSRF 校验与实际采信的鉴权源严格绑定（已验本机回环 `X-API-Key` 与 `X-Internal-Token` 不受残留过期 Cookie 干扰），并对 `Origin`、`Sec-Fetch-Site`、`Referer` 三头全空的 Cookie 写请求与登录/登出请求统一返回 `403 CSRF_ORIGIN_REQUIRED`。
+  - `bumpSessionEpoch` 改为写库失败直接报错（Fail-closed），并通过请求 Context 传递刷新后的会话声明，修复重置 2FA 恢复码时冲掉刚授予的 5 分钟 `SudoUntil` 窗口的问题。
+  - 为 SMTP 通知拨号器挂载 `net.Dialer.Control` 防 SSRF/DNS Rebinding 过滤：默认拦截环回、RFC1918 私网、CGNAT、链路本地及云元数据 IP，提供可选环境变量 `ALLOW_PRIVATE_SMTP=true` 供自建内网邮局显式放行（`169.254.0.0/16` 与 `fe80::/10` 云元数据/链路本地段始终硬拦截）。
+  - 重构独服防火墙 `resolveServerIPv4` 为基于 `net/netip` 的 CIDR 子网归属校验，当请求的 IP 不属于当前服务器名下任何 IP 块时直接返回 `403` 拒绝越权回退。
+  - 补齐可选 `SECRET_KEY` 长度（≥16 位）与弱口令黑名单校验，移除生产默认信任 `localhost:19999` CORS 源（默认仅同源），为登录/2FA 限流器增加 `10,000` 活跃 IP 桶上限，并同步更新 `.env.example`。
+
+### 性能优化与重构 (Changed & Optimized)
+
+- **目录促销引擎、采购精度与运行期稳定性**：
+  - `BestPromoMode` 升级为分层评分（循环月费折扣优先于单次初装费减免），为纯代金券套餐回填折算立省额与徽章；刷新服务器列表时同步失效 `bm:` 裸金属字典；将 `vpsRaw` 单边拉取失败纳入 `full:` 字典 `partialOutage` 保护；SHA-256 短路前校验是否跨过定时促销 `StartDate`/`EndDate` 边界。
+  - 对齐 HTTP 与 MCP 采购接口的 `pricingMode` 枚举及负数/`NaN`/`Inf` 拦截；通过向后兼容的 `max_setup_fee_set` 列支持显式设置零初装费上限（`maxSetupFee = 0`）；移除 `quoteLiveCart` 不含税额回填 `WithTax`；将 `inflightLocks` 升级为引用计数自动回收锁表；使用 `filepath.Abs` 规范化 SQLite `file:` URI 路径；为 `ovhclient.CallWithRetry` 增加 `±20%` 随机抖动与 `Retry-After` 解析；消除 SKU 监控全局 Map 残留并接入后台 Worker 停机 `WaitGroup`。
+- **MCP 隐私沙箱、前端体验与文档站 SEO**：
+  - 为 MCP 隐私沙箱正向别名替换增加词边界防护（防止 `ip-01` 误伤 `ip-010`）并修正压缩 IPv6（`::1`、`fe80::`、`2001:db8::/32`）正则边界；为 `/api/mcp` 增加 `60s` 请求超时上下文与 JSON-RPC 20 条批处理长度上限。
+  - 前端目录字典 12 小时 TTL 改为基于客户端本地 `fetchedAt` 计算；`OrderPromoDebugPanel` 的 `probeKey` 纳入当前活跃账号 ID 实现切号自动重置；`MonitorPage` 与 `OVHAvailabilityPage` 补齐 `QuickMonitorDialog` 的 `promotions` 透传；`MCPGatewayPage` 补录第 21 工具 `catalog_promotions`、补齐异步剪贴板异常提示并完成全页英/中/法三语化。
+  - 仅在文档站三语首页（`/`、`/zh-cn/`、`/fr/`）注入 Schema.org `WebSite`（`name: "OVH Nexus"`、`alternateName: ["OVH-Nexus", "OVHNexus"]`）与 `SoftwareApplication` JSON-LD 结构化数据，优化三语首页 `<title>`、`og:title` 与 `og:type="website"` 以精准展示 **OVH Nexus** 品牌站名。
+
+---
 
 ## [1.4.0] - 2026-11-19 — 内存回收与目录缓存引擎重构、实时优惠情报横幅与 Debug 拆解及 MCP 优惠决策闭环
 

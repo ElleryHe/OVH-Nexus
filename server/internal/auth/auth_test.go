@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -536,5 +537,94 @@ func TestContentTypeAgnosticBodySensitive2FAGate(t *testing.T) {
 	recSafe := sendRaw("/api/orders/quick-order", "application/json", `{"planCode":"24ska01","auto_pay":false}`)
 	if recSafe.Code != http.StatusOK {
 		t.Fatalf("expected 200 for non-sensitive quick-order, got %d body=%s", recSafe.Code, recSafe.Body.String())
+	}
+}
+
+func TestBacklogB05AndR1L2SessionEpochFailClosedRegenerateSudoAndRateLimitCap(t *testing.T) {
+	svc, st, cfg, _ := newTestAuthEnv(t, "")
+	router := chi.NewRouter()
+	router.Use(svc.RequireAuthAndTOTPGate)
+	router.Route("/api", func(api chi.Router) {
+		svc.MountRoutes(api)
+	})
+
+	curNow := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
+	svc.SetNowFunc(func() time.Time { return curNow })
+
+	// 1. Login & enroll 2FA.
+	recLogin := doJSONReq(t, router, http.MethodPost, "/api/auth/login", map[string]string{
+		"username": "Nexus",
+		"password": cfg.APISecretKey,
+	}, nil, nil, "")
+	if recLogin.Code != http.StatusOK {
+		t.Fatalf("login failed: %d", recLogin.Code)
+	}
+	cookies := recLogin.Result().Cookies()
+
+	recSetup := doJSONReq(t, router, http.MethodPost, "/api/auth/totp/setup", map[string]string{"accountName": "Admin"}, cookies, nil, "")
+	if recSetup.Code != http.StatusOK {
+		t.Fatalf("totp setup failed: %d", recSetup.Code)
+	}
+	var setupData struct {
+		Secret string `json:"secret"`
+	}
+	_ = json.Unmarshal(recSetup.Body.Bytes(), &setupData)
+	code1, _, err := ComputeCurrentTOTP(setupData.Secret, curNow)
+	if err != nil {
+		t.Fatalf("ComputeCurrentTOTP: %v", err)
+	}
+	recAct := doJSONReq(t, router, http.MethodPost, "/api/auth/totp/activate", map[string]string{"code": code1}, cookies, nil, "")
+	if recAct.Code != http.StatusOK {
+		t.Fatalf("totp activate failed: %d %s", recAct.Code, recAct.Body.String())
+	}
+	cookies = recAct.Result().Cookies()
+
+	// 2. Advance past the 5-minute SudoUntil window, then regenerate recovery codes via strict 2FA.
+	// The renewed cookie returned by HandleTOTPRegenerateRecovery MUST preserve the newly granted 5-minute SudoUntil!
+	curNow = curNow.Add(10 * time.Minute)
+	code2, _, err := ComputeCurrentTOTP(setupData.Secret, curNow)
+	if err != nil {
+		t.Fatalf("ComputeCurrentTOTP 2: %v", err)
+	}
+	recRegen := doJSONReq(t, router, http.MethodPost, "/api/auth/totp/recovery-codes/regenerate", map[string]string{}, cookies, map[string]string{
+		"X-TOTP-Code": code2,
+	}, "")
+	if recRegen.Code != http.StatusOK {
+		t.Fatalf("regenerate recovery codes failed: %d %s", recRegen.Code, recRegen.Body.String())
+	}
+	regenCookies := recRegen.Result().Cookies()
+	if len(regenCookies) == 0 {
+		t.Fatalf("expected refreshed session cookie after recovery-code regeneration")
+	}
+	// Verify sudo is active on the refreshed cookie without re-entering a 2FA code!
+	recStatus := doJSONReq(t, router, http.MethodGet, "/api/auth/status", nil, regenCookies, nil, "")
+	if recStatus.Code != http.StatusOK {
+		t.Fatalf("status check failed: %d", recStatus.Code)
+	}
+	var statusResp map[string]any
+	_ = json.Unmarshal(recStatus.Body.Bytes(), &statusResp)
+	if statusResp["authenticated"] != true || statusResp["sudoActive"] != true {
+		t.Fatalf("expected authenticated=true & sudoActive=true preserved after recovery-code regeneration, got %+v", statusResp)
+	}
+
+	// 3. B-05: bumpSessionEpoch fails closed when store persistence fails (does not silently bump in-memory epoch).
+	beforeEpoch := svc.sessionEpoch.Load()
+	_ = st.Close()
+	if _, err := svc.bumpSessionEpoch(context.Background()); err == nil {
+		t.Fatalf("expected bumpSessionEpoch to fail closed after SQLite store closed")
+	}
+	if svc.sessionEpoch.Load() != beforeEpoch {
+		t.Fatalf("expected in-memory sessionEpoch to remain unchanged (%d) on DB write failure, got %d", beforeEpoch, svc.sessionEpoch.Load())
+	}
+
+	// 4. R1-L2: slidingRateLimiter caps active IP buckets under spoofed-IP flood.
+	rl := newSlidingRateLimiter(5, 10*time.Minute, func() time.Time { return curNow })
+	rl.maxBuckets = 16
+	for i := 0; i < 40; i++ {
+		rl.RecordFailure(fmt.Sprintf("198.51.100.%d", i))
+		curNow = curNow.Add(time.Second)
+	}
+	if len(rl.buckets) > 16 {
+		t.Fatalf("expected slidingRateLimiter buckets capped at <= 16, got %d", len(rl.buckets))
 	}
 }

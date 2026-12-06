@@ -26,7 +26,7 @@ var categoryOrder = []string{"account", "baremetal", "vps", "ip", "order"}
 
 var (
 	reIPv4          = regexp.MustCompile(`\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:/\d{1,2})?\b`)
-	reIPv6Candidate = regexp.MustCompile(`\b(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?:/\d{1,3})?\b`)
+	reIPv6Candidate = regexp.MustCompile(`(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?:/\d{1,3})?`)
 	reOVHBMHost     = regexp.MustCompile(`(?i)\b(?:ns\d+\.ip-[\d-]+(?:\.[a-z0-9-]+)+|ip-\d+-\d+-\d+(?:\.[a-z0-9-]+)*|sd-\d+(?:\.[a-z0-9-]+)*|ks\d+(?:\.[a-z0-9-]+)*)\b`)
 	reOVHVPSHost    = regexp.MustCompile(`(?i)\b(?:vps-[a-z0-9-]+\.vps\.ovh\.[a-z.]+|vps\d+\.ovh\.[a-z.]+)\b`)
 	reEmail         = regexp.MustCompile(`\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b`)
@@ -150,14 +150,135 @@ func SanitizeCustomLabel(rawLabel, realServiceName string) *string {
 	return &label
 }
 
+func isIPv6BoundaryChar(b byte) bool {
+	return (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_' || b == ':'
+}
+
+func isValidIPv6Candidate(cand string) bool {
+	if strings.Contains(cand, "/") {
+		pfx, err := netip.ParsePrefix(cand)
+		return err == nil && pfx.Addr().Is6()
+	}
+	addr, err := netip.ParseAddr(cand)
+	return err == nil && addr.Is6()
+}
+
 func hasValidIPv6(text string) bool {
-	for _, cand := range reIPv6Candidate.FindAllString(text, -1) {
-		addrPart := strings.Split(cand, "/")[0]
-		if addr, err := netip.ParseAddr(addrPart); err == nil && addr.Is6() {
+	locs := reIPv6Candidate.FindAllStringIndex(text, -1)
+	for _, loc := range locs {
+		start, end := loc[0], loc[1]
+		if start > 0 && isIPv6BoundaryChar(text[start-1]) {
+			continue
+		}
+		if end < len(text) && isIPv6BoundaryChar(text[end]) {
+			continue
+		}
+		if isValidIPv6Candidate(text[start:end]) {
 			return true
 		}
 	}
 	return false
+}
+
+func scrubIPv6Addresses(text string) string {
+	locs := reIPv6Candidate.FindAllStringIndex(text, -1)
+	if len(locs) == 0 {
+		return text
+	}
+	var b strings.Builder
+	b.Grow(len(text))
+	last := 0
+	for _, loc := range locs {
+		start, end := loc[0], loc[1]
+		if start < last {
+			continue
+		}
+		if start > 0 && isIPv6BoundaryChar(text[start-1]) {
+			continue
+		}
+		if end < len(text) && isIPv6BoundaryChar(text[end]) {
+			continue
+		}
+		cand := text[start:end]
+		if !isValidIPv6Candidate(cand) {
+			continue
+		}
+		b.WriteString(text[last:start])
+		b.WriteString(FormatIPHint(cand))
+		last = end
+	}
+	if last == 0 {
+		return text
+	}
+	b.WriteString(text[last:])
+	return b.String()
+}
+
+func isAlnumOrUnderscore(b byte) bool {
+	return (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_'
+}
+
+func isHexOrColon(b byte) bool {
+	return (b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F') || b == ':'
+}
+
+// replaceWithTokenBoundary replaces occurrences of needle in text only when bounded cleanly
+// on both sides, preventing shorter values (e.g. "10.0.0.1" or "12345") from corrupting longer tokens ("10.0.0.10", "123456").
+func replaceWithTokenBoundary(text, needle, replacement string) string {
+	if needle == "" || !strings.Contains(text, needle) {
+		return text
+	}
+	isIPv6Needle := strings.Contains(needle, ":")
+	var b strings.Builder
+	b.Grow(len(text))
+	searchFrom := 0
+	lastCopied := 0
+	for searchFrom < len(text) {
+		rel := strings.Index(text[searchFrom:], needle)
+		if rel < 0 {
+			break
+		}
+		start := searchFrom + rel
+		end := start + len(needle)
+
+		leftOK := true
+		if start > 0 {
+			prev := text[start-1]
+			if isAlnumOrUnderscore(prev) {
+				leftOK = false
+			} else if (prev == '.' || prev == '-') && start >= 2 && isAlnumOrUnderscore(text[start-2]) {
+				leftOK = false
+			} else if isIPv6Needle && prev == ':' {
+				leftOK = false
+			}
+		}
+
+		rightOK := true
+		if end < len(text) {
+			next := text[end]
+			if isAlnumOrUnderscore(next) {
+				rightOK = false
+			} else if (next == '.' || next == '-') && end+1 < len(text) && isAlnumOrUnderscore(text[end+1]) {
+				rightOK = false
+			} else if isIPv6Needle && next == ':' && end+1 < len(text) && isHexOrColon(text[end+1]) {
+				rightOK = false
+			}
+		}
+
+		if leftOK && rightOK {
+			b.WriteString(text[lastCopied:start])
+			b.WriteString(replacement)
+			lastCopied = end
+			searchFrom = end
+		} else {
+			searchFrom = start + 1
+		}
+	}
+	if lastCopied == 0 {
+		return text
+	}
+	b.WriteString(text[lastCopied:])
+	return b.String()
 }
 
 // Reload refreshes the in-memory alias state from SQLite.
@@ -684,7 +805,7 @@ func (ps *PrivacyShield) ScrubText(text string) string {
 		return len(reps[i].real) > len(reps[j].real)
 	})
 	for _, r := range reps {
-		out = strings.ReplaceAll(out, r.real, r.alias)
+		out = replaceWithTokenBoundary(out, r.real, r.alias)
 	}
 
 	out = reOrderURL.ReplaceAllString(out, "[REDACTED_ORDER_URL]")
@@ -701,14 +822,7 @@ func (ps *PrivacyShield) ScrubText(text string) string {
 		}
 		return "*.*.*.*"
 	})
-	out = reIPv6Candidate.ReplaceAllStringFunc(out, func(m string) string {
-		addrPart := strings.Split(m, "/")[0]
-		addr, err := netip.ParseAddr(addrPart)
-		if err != nil || !addr.Is6() {
-			return m
-		}
-		return FormatIPHint(m)
-	})
+	out = scrubIPv6Addresses(out)
 	return out
 }
 

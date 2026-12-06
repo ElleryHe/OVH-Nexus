@@ -28,7 +28,7 @@ import (
 const (
 	MCPProtocolVersion = "2025-03-26"
 	MCPServerName      = "ovh-nexus-mcp"
-	MCPServerVersion   = "1.4.0"
+	MCPServerVersion   = "1.4.1"
 	maxMCPBodyBytes    = 2 << 20
 )
 
@@ -37,6 +37,11 @@ var supportedProtocolVersions = map[string]struct{}{
 	"2025-03-26": {},
 	"2025-06-18": {},
 }
+
+const (
+	defaultMCPRequestTimeout = 60 * time.Second
+	maxMCPBatchSize          = 20
+)
 
 // Service implements the Privacy-Shielded MCP Streamable HTTP Gateway
 // and WebUI Management APIs.
@@ -48,10 +53,11 @@ type Service struct {
 	log    *logger.Hub
 	shield *PrivacyShield
 
-	nowFn        func() time.Time
-	quotes       *quoteStore
-	orderLimiter *orderRateLimiter
-	authLimiter  *authAttemptLimiter
+	nowFn          func() time.Time
+	requestTimeout time.Duration
+	quotes         *quoteStore
+	orderLimiter   *orderRateLimiter
+	authLimiter    *authAttemptLimiter
 
 	cfgMu       sync.Mutex
 	checkoutMu  sync.Mutex
@@ -86,17 +92,18 @@ func NewService(deps Dependencies) (*Service, error) {
 
 	nowFn := func() time.Time { return time.Now().UTC() }
 	s := &Service{
-		deps:         deps,
-		cfg:          deps.Config,
-		store:        deps.Store,
-		auth:         deps.Auth,
-		log:          deps.Log,
-		shield:       shield,
-		nowFn:        nowFn,
-		quotes:       newQuoteStore(nowFn),
-		orderLimiter: newOrderRateLimiter(nowFn),
-		authLimiter:  newAuthAttemptLimiter(MCPAuthMaxAttempts, MCPAuthWindowSeconds*time.Second, nowFn),
-		checkoutMap:  make(map[string]*sync.Mutex),
+		deps:           deps,
+		cfg:            deps.Config,
+		store:          deps.Store,
+		auth:           deps.Auth,
+		log:            deps.Log,
+		shield:         shield,
+		nowFn:          nowFn,
+		requestTimeout: defaultMCPRequestTimeout,
+		quotes:         newQuoteStore(nowFn),
+		orderLimiter:   newOrderRateLimiter(nowFn),
+		authLimiter:    newAuthAttemptLimiter(MCPAuthMaxAttempts, MCPAuthWindowSeconds*time.Second, nowFn),
+		checkoutMap:    make(map[string]*sync.Mutex),
 	}
 	s.clientForAccountFn = func(ctx context.Context, accountID string) (OVHClient, *store.OVHAccount, error) {
 		if deps.OVHPool == nil {
@@ -321,7 +328,13 @@ func (s *Service) HandleMCPStreamableHTTP(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	ctx := r.Context()
+	timeout := s.requestTimeout
+	if timeout <= 0 {
+		timeout = defaultMCPRequestTimeout
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), timeout)
+	defer cancel()
+
 	cfg, _, err := s.loadEffectiveConfig(ctx)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, jsonRPCError(nil, -32603, "Failed to load MCP Gateway configuration", nil))
@@ -387,8 +400,16 @@ func (s *Service) HandleMCPStreamableHTTP(w http.ResponseWriter, r *http.Request
 			writeJSON(w, http.StatusBadRequest, jsonRPCError(nil, -32600, "Empty JSON-RPC batch", nil))
 			return
 		}
+		if len(batch) > maxMCPBatchSize {
+			writeJSON(w, http.StatusBadRequest, jsonRPCError(nil, -32600, fmt.Sprintf("JSON-RPC batch size %d exceeds maximum limit of %d requests", len(batch), maxMCPBatchSize), nil))
+			return
+		}
 		responses := make([]map[string]any, 0, len(batch))
 		for _, item := range batch {
+			if ctx.Err() != nil {
+				responses = append(responses, jsonRPCError(nil, -32000, "MCP request timed out before batch completed", nil))
+				break
+			}
 			msgMap, ok := item.(map[string]any)
 			if !ok {
 				responses = append(responses, jsonRPCError(nil, -32600, "Invalid JSON-RPC 2.0 request", nil))

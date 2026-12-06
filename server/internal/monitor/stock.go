@@ -61,7 +61,9 @@ func (s *Service) StartStockMonitor(ctx context.Context) {
 		s.log.Info(logger.SourceStockMonitor, "Dedicated stock monitor started", "intervalSeconds", int(interval.Seconds()))
 	}
 
+	s.workerWg.Add(1)
 	go func() {
+		defer s.workerWg.Done()
 		defer s.stockRunning.Store(false)
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()

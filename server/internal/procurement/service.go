@@ -114,6 +114,7 @@ type QuickOrderRequest struct {
 	Quantity                int      `json:"quantity"`
 	MaxMonthlyPrice         float64  `json:"maxMonthlyPrice"`
 	MaxSetupFee             float64  `json:"maxSetupFee"`
+	HasMaxSetupFee          bool     `json:"hasMaxSetupFee,omitempty"`
 	Currency                string   `json:"currency,omitempty"`
 	Subsidiary              string   `json:"subsidiary,omitempty"`
 	SkipPriceCheck          bool     `json:"skipPriceCheck"`
@@ -160,6 +161,7 @@ type CreateQueueRequest struct {
 	Coupon                  string
 	MaxMonthlyPrice         float64
 	MaxSetupFee             float64
+	HasMaxSetupFee          bool
 	Currency                string
 	Quantity                int
 	MaxRetryCount           int
@@ -185,10 +187,16 @@ type UpdateQueueRequest struct {
 	Currency                *string
 	MaxMonthlyPrice         *float64
 	MaxSetupFee             *float64
+	ClearMaxSetupFee        bool
 	Quantity                *int
 	RetryInterval           *int
 	AutoPay                 *bool
 	WaiveRetractationPeriod *bool
+}
+
+type refCountedMutex struct {
+	mu   sync.Mutex
+	refs int
 }
 
 // Service manages OVH cart procurement, unpaid/auto-order queue execution, purchase history, and stats.
@@ -204,12 +212,14 @@ type Service struct {
 	tickInterval     time.Duration
 
 	running  atomic.Bool
+	workerWg sync.WaitGroup
 	workerMu sync.Mutex
 	inFlight map[string]bool
 
 	acctMuLock    sync.Mutex
 	acctMus       map[string]*sync.Mutex
-	inflightLocks sync.Map // key: accountID|planCode|optionsFingerprint(opts, mode, coupon) -> *sync.Mutex
+	inflightMu    sync.Mutex
+	inflightLocks map[string]*refCountedMutex
 }
 
 // NewService constructs a procurement Service.
@@ -221,14 +231,15 @@ func NewService(
 	disp *notify.Dispatcher,
 ) *Service {
 	return &Service{
-		store:        st,
-		log:          log,
-		ovhPool:      ovhPool,
-		catalog:      cat,
-		notify:       disp,
-		tickInterval: time.Second,
-		inFlight:     make(map[string]bool),
-		acctMus:      make(map[string]*sync.Mutex),
+		store:         st,
+		log:           log,
+		ovhPool:       ovhPool,
+		catalog:       cat,
+		notify:        disp,
+		tickInterval:  time.Second,
+		inFlight:      make(map[string]bool),
+		acctMus:       make(map[string]*sync.Mutex),
+		inflightLocks: make(map[string]*refCountedMutex),
 	}
 }
 
@@ -275,12 +286,55 @@ func (s *Service) accountLock(accountID string) *sync.Mutex {
 
 // lockInflightConfig serializes concurrent order/queue operations for identical (account, plan, options, pricingMode, coupon)
 // configurations while allowing distinct plans or hardware configurations to proceed concurrently.
+// Reference-counted entries are evicted automatically once the final holder unlocks.
 func (s *Service) lockInflightConfig(accountID, planCode string, opts []string, pricingMode, coupon string) func() {
 	key := strings.TrimSpace(accountID) + "|" + strings.ToLower(strings.TrimSpace(planCode)) + "|" + optionsFingerprint(opts, pricingMode, coupon)
-	val, _ := s.inflightLocks.LoadOrStore(key, &sync.Mutex{})
-	mu := val.(*sync.Mutex)
-	mu.Lock()
-	return mu.Unlock
+
+	s.inflightMu.Lock()
+	if s.inflightLocks == nil {
+		s.inflightLocks = make(map[string]*refCountedMutex)
+	}
+	entry, ok := s.inflightLocks[key]
+	if !ok {
+		entry = &refCountedMutex{}
+		s.inflightLocks[key] = entry
+	}
+	entry.refs++
+	s.inflightMu.Unlock()
+
+	entry.mu.Lock()
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			entry.mu.Unlock()
+			s.inflightMu.Lock()
+			entry.refs--
+			if entry.refs <= 0 && s.inflightLocks[key] == entry {
+				delete(s.inflightLocks, key)
+			}
+			s.inflightMu.Unlock()
+		})
+	}
+}
+
+func validatePricingMode(raw string) error {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	switch strings.ToLower(trimmed) {
+	case "default", "upfront12", "upfront24", "degressivity12", "degressivity24":
+		return nil
+	default:
+		return fmt.Errorf("invalid pricingMode %q: allowed values are 'default', 'upfront12', 'upfront24', 'degressivity12', 'degressivity24'", trimmed)
+	}
+}
+
+func validateFiniteNonNegative(name string, v float64) error {
+	if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+		return fmt.Errorf("%s must be a finite non-negative number", name)
+	}
+	return nil
 }
 
 // stripAutoAppliedCoupon detects whether rawCoupon matches an active OVH auto-applied catalog campaign
@@ -340,7 +394,9 @@ func (s *Service) Start(ctx context.Context) {
 		s.log.Info(logger.SourceQueue, "Procurement queue worker started")
 	}
 
+	s.workerWg.Add(1)
 	go func() {
+		defer s.workerWg.Done()
 		defer s.running.Store(false)
 		ticker := time.NewTicker(s.tickInterval)
 		defer ticker.Stop()
@@ -357,6 +413,11 @@ func (s *Service) Start(ctx context.Context) {
 			}
 		}
 	}()
+}
+
+// Wait blocks until the background queue processor goroutine has exited cleanly.
+func (s *Service) Wait() {
+	s.workerWg.Wait()
 }
 
 // ProcessDueTasksOnce evaluates active queue tasks and dispatches up to 3 concurrent purchase attempts.
@@ -529,6 +590,15 @@ func (s *Service) CreateQueueTask(ctx context.Context, req CreateQueueRequest) (
 	if planCode == "" {
 		return nil, errors.New("planCode is required")
 	}
+	if err := validatePricingMode(req.PricingMode); err != nil {
+		return nil, err
+	}
+	if err := validateFiniteNonNegative("maxMonthlyPrice", req.MaxMonthlyPrice); err != nil {
+		return nil, err
+	}
+	if err := validateFiniteNonNegative("maxSetupFee", req.MaxSetupFee); err != nil {
+		return nil, err
+	}
 	dcs := cleanStringList(req.Datacenters)
 	if len(dcs) == 0 {
 		return nil, errors.New("at least one datacenter is required")
@@ -554,6 +624,7 @@ func (s *Service) CreateQueueTask(ctx context.Context, req CreateQueueRequest) (
 	}
 	normMode, normDur, _ := catalog.NormalizePricingModeAndDuration(req.PricingMode, req.Duration)
 	trimmedCoupon, _ := s.stripAutoAppliedCoupon(ctx, req.AccountID, "", planCode, normMode, req.Coupon)
+	hasSetupCap := req.HasMaxSetupFee || req.MaxSetupFee > 0
 
 	item := store.QueueItem{
 		AccountID:               strings.TrimSpace(req.AccountID),
@@ -567,6 +638,7 @@ func (s *Service) CreateQueueTask(ctx context.Context, req CreateQueueRequest) (
 		Coupon:                  trimmedCoupon,
 		MaxMonthlyPrice:         req.MaxMonthlyPrice,
 		MaxSetupFee:             req.MaxSetupFee,
+		HasMaxSetupFee:          hasSetupCap,
 		Currency:                strings.TrimSpace(req.Currency),
 		Quantity:                qty,
 		MaxRetryCount:           maxRetries,
@@ -618,6 +690,21 @@ func (s *Service) UpdateQueueTask(ctx context.Context, id string, req UpdateQueu
 	if req.ConfigLabel != nil {
 		existing.ConfigLabel = strings.TrimSpace(*req.ConfigLabel)
 	}
+	if req.PricingMode != nil {
+		if err := validatePricingMode(*req.PricingMode); err != nil {
+			return nil, err
+		}
+	}
+	if req.MaxMonthlyPrice != nil {
+		if err := validateFiniteNonNegative("maxMonthlyPrice", *req.MaxMonthlyPrice); err != nil {
+			return nil, err
+		}
+	}
+	if req.MaxSetupFee != nil {
+		if err := validateFiniteNonNegative("maxSetupFee", *req.MaxSetupFee); err != nil {
+			return nil, err
+		}
+	}
 	if req.PricingMode != nil || req.Duration != nil {
 		pm := existing.PricingMode
 		if req.PricingMode != nil {
@@ -638,11 +725,15 @@ func (s *Service) UpdateQueueTask(ctx context.Context, id string, req UpdateQueu
 	if req.Currency != nil {
 		existing.Currency = strings.TrimSpace(*req.Currency)
 	}
-	if req.MaxMonthlyPrice != nil && *req.MaxMonthlyPrice >= 0 {
+	if req.MaxMonthlyPrice != nil {
 		existing.MaxMonthlyPrice = *req.MaxMonthlyPrice
 	}
-	if req.MaxSetupFee != nil && *req.MaxSetupFee >= 0 {
+	if req.ClearMaxSetupFee {
+		existing.MaxSetupFee = 0
+		existing.HasMaxSetupFee = false
+	} else if req.MaxSetupFee != nil {
 		existing.MaxSetupFee = *req.MaxSetupFee
+		existing.HasMaxSetupFee = true
 	}
 	if req.RetryInterval != nil && *req.RetryInterval > 0 {
 		existing.RetryInterval = *req.RetryInterval
@@ -892,8 +983,40 @@ func (s *Service) QuickOrder(ctx context.Context, req QuickOrderRequest) (*Quick
 		}
 	}
 
+	if err := validatePricingMode(req.PricingMode); err != nil {
+		return &QuickOrderResult{
+			Success:   false,
+			Code:      "INVALID_PRICING_MODE",
+			ErrorCode: "INVALID_PRICING_MODE",
+			Error:     err.Error(),
+			Message:   err.Error(),
+			Quantity:  qty,
+		}, http.StatusBadRequest, err
+	}
+	if err := validateFiniteNonNegative("maxMonthlyPrice", req.MaxMonthlyPrice); err != nil {
+		return &QuickOrderResult{
+			Success:   false,
+			Code:      "INVALID_PRICE_CAP",
+			ErrorCode: "INVALID_PRICE_CAP",
+			Error:     err.Error(),
+			Message:   err.Error(),
+			Quantity:  qty,
+		}, http.StatusBadRequest, err
+	}
+	if err := validateFiniteNonNegative("maxSetupFee", req.MaxSetupFee); err != nil {
+		return &QuickOrderResult{
+			Success:   false,
+			Code:      "INVALID_PRICE_CAP",
+			ErrorCode: "INVALID_PRICE_CAP",
+			Error:     err.Error(),
+			Message:   err.Error(),
+			Quantity:  qty,
+		}, http.StatusBadRequest, err
+	}
+
 	normMode, normDur, intervalMonths := catalog.NormalizePricingModeAndDuration(req.PricingMode, req.Duration)
 	trimmedCoupon, strippedCode := s.stripAutoAppliedCoupon(ctx, req.AccountID, req.Subsidiary, planCode, normMode, req.Coupon)
+	hasSetupCap := req.HasMaxSetupFee || req.MaxSetupFee > 0
 
 	if !req.SkipDuplicateCheck {
 		unlockFlight := s.lockInflightConfig(req.AccountID, planCode, opts, normMode, trimmedCoupon)
@@ -904,7 +1027,7 @@ func (s *Service) QuickOrder(ctx context.Context, req QuickOrderRequest) (*Quick
 	var periodExVAT, liveMonthlyExVAT, setupFeeExVAT float64
 	currency := nonEmptyStr(req.Currency, "EUR")
 
-	if req.SkipPriceCheck && req.MaxMonthlyPrice <= 0 && req.MaxSetupFee <= 0 && trimmedCoupon == "" {
+	if req.SkipPriceCheck && req.MaxMonthlyPrice <= 0 && !hasSetupCap && trimmedCoupon == "" {
 		zero := 0.0
 		pricePayload = &catalog.ServerPricePayload{
 			PricingMode:    normMode,
@@ -979,7 +1102,7 @@ func (s *Service) QuickOrder(ctx context.Context, req QuickOrderRequest) (*Quick
 				}, http.StatusBadRequest, ErrPriceCheckFailed
 			}
 			if (req.MaxMonthlyPrice > 0 && liveMonthlyExVAT > req.MaxMonthlyPrice+0.01) ||
-				(req.MaxSetupFee > 0 && setupFeeExVAT > req.MaxSetupFee+0.01) {
+				(hasSetupCap && setupFeeExVAT > req.MaxSetupFee+0.01) {
 				return s.abortPriceAboveLimit(ctx, req, planCode, datacenter, opts, qty, pricePayload, periodExVAT, liveMonthlyExVAT, setupFeeExVAT, normMode, normDur, trimmedCoupon, currency)
 			}
 		}
@@ -1052,6 +1175,7 @@ func (s *Service) QuickOrder(ctx context.Context, req QuickOrderRequest) (*Quick
 		Coupon:                  trimmedCoupon,
 		MaxMonthlyPrice:         req.MaxMonthlyPrice,
 		MaxSetupFee:             req.MaxSetupFee,
+		HasMaxSetupFee:          hasSetupCap,
 		Currency:                currency,
 		Quantity:                qty,
 		MaxRetryCount:           3,
@@ -1253,10 +1377,6 @@ func (s *Service) quoteLiveCart(
 		if parsed.Prices.WithoutTax == nil && periodExVAT > 0 {
 			pCopy := periodExVAT
 			parsed.Prices.WithoutTax = &pCopy
-		}
-		if parsed.Prices.WithTax == nil && periodExVAT > 0 {
-			tot := periodExVAT + setupFeeExVAT
-			parsed.Prices.WithTax = &tot
 		}
 		if liveMonthlyExVAT > 0 {
 			mCopy := liveMonthlyExVAT
@@ -1695,7 +1815,8 @@ func (s *Service) purchaseServerWithOptions(ctx context.Context, item store.Queu
 		}
 	}
 
-	hasPriceCap := item.MaxMonthlyPrice > 0 || item.MaxSetupFee > 0
+	hasSetupCap := item.HasMaxSetupFee || item.MaxSetupFee > 0
+	hasPriceCap := item.MaxMonthlyPrice > 0 || hasSetupCap
 	if !enforceQuoteCap && hasPriceCap && (summaryErr != nil || (liveMonthlyExVAT <= 0 && periodExVAT <= 0)) {
 		s.deleteCartQuietly(client, cartID)
 		errMsg := fmt.Sprintf("PRICE_CHECK_FAILED: unable to verify live cart price against configured cap for %s (%v)", item.PlanCode, summaryErr)
@@ -1713,7 +1834,7 @@ func (s *Service) purchaseServerWithOptions(ctx context.Context, item store.Queu
 	}
 
 	monthlyCapExceeded := item.MaxMonthlyPrice > 0 && liveMonthlyExVAT > item.MaxMonthlyPrice+0.01
-	setupCapExceeded := item.MaxSetupFee > 0 && setupFeeExVAT > item.MaxSetupFee+0.01
+	setupCapExceeded := hasSetupCap && setupFeeExVAT > item.MaxSetupFee+0.01
 	if monthlyCapExceeded || setupCapExceeded {
 		s.deleteCartQuietly(client, cartID)
 		slog.Warn("order aborted: live cart price exceeds configured cap",

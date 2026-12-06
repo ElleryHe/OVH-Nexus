@@ -75,176 +75,183 @@ interface AuditEntry {
 interface ToolCatalogItem {
   name: string;
   scope: "read" | "procurement" | "operations";
-  title: string;
-  desc: string;
+  titleKey: string;
+  descKey: string;
   cliEquivalent: string;
 }
 
 const TOOL_CATALOG: ToolCatalogItem[] = [
-  // L1 Read-Only (11 tools)
+  // L1 Read-Only (12 tools)
   {
     name: "profile_list",
     scope: "read",
-    title: "列出授权 OVH 账户画像",
-    desc: "返回白名单内的账户混淆代号 (acct-xx)、安全备注名、站点区域与默认标识，脱敏 NIC Handle 与邮箱。",
+    titleKey: "mcp.tool.profile_list.title",
+    descKey: "mcp.tool.profile_list.desc",
     cliEquivalent: "ovhcloud account info",
   },
   {
     name: "catalog_availability",
     scope: "read",
-    title: "查询全球机房实时库存与目录配置",
-    desc: "按关键词、系列或 planCode (如 24ska01) 查询独服硬件规格、选配价格及全球数据中心实时库存状态。",
+    titleKey: "mcp.tool.catalog_availability.title",
+    descKey: "mcp.tool.catalog_availability.desc",
     cliEquivalent: "ovhcloud baremetal availability <planCode>",
+  },
+  {
+    name: "catalog_promotions",
+    scope: "read",
+    titleKey: "mcp.tool.catalog_promotions.title",
+    descKey: "mcp.tool.catalog_promotions.desc",
+    cliEquivalent: "ovh-nexus catalog promotions",
   },
   {
     name: "catalog_sku_changes",
     scope: "read",
-    title: "查询货架 SKU 上新与下架动态",
-    desc: "获取 SKU 监控器捕获的最新公开货架型号上新、隐藏预上架型号及配置变动记录。",
+    titleKey: "mcp.tool.catalog_sku_changes.title",
+    descKey: "mcp.tool.catalog_sku_changes.desc",
     cliEquivalent: "ovh-nexus sku changes",
   },
   {
     name: "baremetal_list",
     scope: "read",
-    title: "列出独服资产列表",
-    desc: "返回名下独立服务器混淆代号 (bm-xx)、安全备注名、机房、型号、系统及掩码尾号 IP (*.*.*.42)。",
+    titleKey: "mcp.tool.baremetal_list.title",
+    descKey: "mcp.tool.baremetal_list.desc",
     cliEquivalent: "ovhcloud baremetal list",
   },
   {
     name: "baremetal_get",
     scope: "read",
-    title: "查询单台独服硬件与网络详情",
-    desc: "按代号 (bm-xx) 查询独服硬件规格、实时状态、硬件维保介入记录与网络信息。",
+    titleKey: "mcp.tool.baremetal_get.title",
+    descKey: "mcp.tool.baremetal_get.desc",
     cliEquivalent: "ovhcloud baremetal get <bm-xx>",
   },
   {
     name: "baremetal_firewall_get",
     scope: "read",
-    title: "查询独服 IP 边缘防火墙与清洗策略",
-    desc: "按独服代号 (bm-xx) 查看 OVH 边缘防火墙状态、Anti-DDoS 清洗模式及当前规则列表（IP 全程以 ip-xx 脱敏）。",
+    titleKey: "mcp.tool.baremetal_firewall_get.title",
+    descKey: "mcp.tool.baremetal_firewall_get.desc",
     cliEquivalent: "ovhcloud ip firewall get <bm-xx>",
   },
   {
     name: "vps_list",
     scope: "read",
-    title: "列出已购 VPS 实例",
-    desc: "返回名下 VPS 混淆代号 (vps-xx)、型号规格、机房区域、vCore/内存、运行状态与掩码尾号 IP。",
+    titleKey: "mcp.tool.vps_list.title",
+    descKey: "mcp.tool.vps_list.desc",
     cliEquivalent: "ovhcloud vps list",
   },
   {
     name: "order_list",
     scope: "read",
-    title: "查询最近订单列表",
-    desc: "列出近期订单代号 (ord-xx)、含税总价与创建时间（自动剥离含订单密码的付款链接与 PDF 账单链接）。",
+    titleKey: "mcp.tool.order_list.title",
+    descKey: "mcp.tool.order_list.desc",
     cliEquivalent: "ovhcloud billing order list",
   },
   {
     name: "order_follow_up",
     scope: "read",
-    title: "追踪单笔订单 4 步装机交付进度",
-    desc: "按订单代号 (ord-xx) 查询 OVH 订单的创建、验证、交付与装机实时步骤详情。",
+    titleKey: "mcp.tool.order_follow_up.title",
+    descKey: "mcp.tool.order_follow_up.desc",
     cliEquivalent: "ovhcloud billing order follow-up <ord-xx>",
   },
   {
     name: "service_renewals",
     scope: "read",
-    title: "统览服务到期倒计时与续费策略",
-    desc: "汇总名下独服与 VPS 的到期日、剩余天数、自动续费与到期销毁标记。",
+    titleKey: "mcp.tool.service_renewals.title",
+    descKey: "mcp.tool.service_renewals.desc",
     cliEquivalent: "ovhcloud billing service list",
   },
   {
     name: "procurement_status",
     scope: "read",
-    title: "查看库存监控与自动抢购队列状态",
-    desc: "返回当前独服/VPS 库存监控订阅列表、自动抢购队列任务概览与近期抢购历史。",
+    titleKey: "mcp.tool.procurement_status.title",
+    descKey: "mcp.tool.procurement_status.desc",
     cliEquivalent: "ovh-nexus status",
   },
   // L2 Unpaid Procurement (5 tools)
   {
     name: "order_quote",
     scope: "procurement",
-    title: "第一步：试算配置报价并签发报价单",
-    desc: "创建临时购物车试算含税价格，生成 5 分钟有效的 quote_id 供用户在对话中确认，绝不产生真实订单。",
+    titleKey: "mcp.tool.order_quote.title",
+    descKey: "mcp.tool.order_quote.desc",
     cliEquivalent: "ovhcloud baremetal order quote",
   },
   {
     name: "order_create_unpaid",
     scope: "procurement",
-    title: "第二步：凭确认报价单生成【未付款订单】",
-    desc: "校验 quote_id 后生成待支付订单 (ord-xx)。底层硬编码锁死 auto_pay=False 且单次限购 1 台，需人工前往控制台或官网付款。",
+    titleKey: "mcp.tool.order_create_unpaid.title",
+    descKey: "mcp.tool.order_create_unpaid.desc",
     cliEquivalent: "ovhcloud baremetal order create --no-autopay",
   },
   {
     name: "queue_add",
     scope: "procurement",
-    title: "新增免自动扣款抢购队列任务",
-    desc: "添加后台库存轮询抢购任务（底层强制锁定 auto_pay=False 且数量固定为 1，抢到后仅生成待支付订单）。",
+    titleKey: "mcp.tool.queue_add.title",
+    descKey: "mcp.tool.queue_add.desc",
     cliEquivalent: "ovh-nexus queue add --no-autopay",
   },
   {
     name: "queue_manage",
     scope: "procurement",
-    title: "暂停 / 恢复 / 移除抢购队列任务",
-    desc: "对指定抢购队列任务执行暂停 (pause)、恢复 (resume) 或删除 (delete) 操作。",
+    titleKey: "mcp.tool.queue_manage.title",
+    descKey: "mcp.tool.queue_manage.desc",
     cliEquivalent: "ovh-nexus queue pause|resume|delete <id>",
   },
   {
     name: "stock_subscription_manage",
     scope: "procurement",
-    title: "管理独服 / VPS 到货提醒订阅",
-    desc: "新增或移除指定 planCode 的独服或 VPS 实时补货通知订阅。",
+    titleKey: "mcp.tool.stock_subscription_manage.title",
+    descKey: "mcp.tool.stock_subscription_manage.desc",
     cliEquivalent: "ovh-nexus monitor add|remove <planCode>",
   },
   // L3 Reversible Operations (4 tools)
   {
     name: "baremetal_reboot",
     scope: "operations",
-    title: "独服硬件重启 (Hard Reboot)",
-    desc: "对指定独服代号 (bm-xx) 下发硬件重启任务。",
+    titleKey: "mcp.tool.baremetal_reboot.title",
+    descKey: "mcp.tool.baremetal_reboot.desc",
     cliEquivalent: "ovhcloud baremetal reboot <bm-xx>",
   },
   {
     name: "vps_reboot",
     scope: "operations",
-    title: "VPS 实例重启",
-    desc: "对指定 VPS 代号 (vps-xx) 下发重启指令。",
+    titleKey: "mcp.tool.vps_reboot.title",
+    descKey: "mcp.tool.vps_reboot.desc",
     cliEquivalent: "ovhcloud vps reboot <vps-xx>",
   },
   {
     name: "baremetal_ipmi_reset",
     scope: "operations",
-    title: "重置独服 IPMI/KVM 卡死会话",
-    desc: "当带外控制台连接异常时重置 IPMI 接口与会话（禁止通过 MCP 获取带一次性令牌的 KVM 远程控制链接）。",
+    titleKey: "mcp.tool.baremetal_ipmi_reset.title",
+    descKey: "mcp.tool.baremetal_ipmi_reset.desc",
     cliEquivalent: "ovhcloud baremetal ipmi reset <bm-xx>",
   },
   {
     name: "baremetal_firewall_update",
     scope: "operations",
-    title: "配置 IP 边缘防火墙规则与 Anti-DDoS 清洗",
-    desc: "按独服代号 (bm-xx) 切换永久防洪清洗模式，或增删序列号 0–19 的边缘防火墙规则。",
+    titleKey: "mcp.tool.baremetal_firewall_update.title",
+    descKey: "mcp.tool.baremetal_firewall_update.desc",
     cliEquivalent: "ovhcloud ip firewall update <bm-xx>",
   },
 ];
 
-const CATEGORY_LABELS: Record<string, { label: string; color: string }> = {
+const CATEGORY_LABELS: Record<string, { labelKey: string; color: string }> = {
   account: {
-    label: "OVH 账户",
+    labelKey: "mcp.category.account",
     color: "bg-indigo-500/10 text-indigo-500 border-indigo-500/25",
   },
   baremetal: {
-    label: "独立服务器",
+    labelKey: "mcp.category.baremetal",
     color: "bg-cyber-accent/10 text-cyber-accent border-cyber-accent/25",
   },
   vps: {
-    label: "VPS 实例",
+    labelKey: "mcp.category.vps",
     color: "bg-emerald-500/10 text-emerald-500 border-emerald-500/25",
   },
   ip: {
-    label: "公网 IP",
+    labelKey: "mcp.category.ip",
     color: "bg-amber-500/10 text-amber-500 border-amber-500/25",
   },
   order: {
-    label: "采购订单",
+    labelKey: "mcp.category.order",
     color: "bg-purple-500/10 text-purple-500 border-purple-500/25",
   },
 };
@@ -318,12 +325,12 @@ const MCPGatewayPage = () => {
       }
     } catch (err: any) {
       toast.error(
-        err?.response?.data?.error || "加载 MCP 网关设置失败，请检查后端连接"
+        err?.response?.data?.error || t("mcp.toast.loadSettingsErr")
       );
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const fetchAliases = useCallback(async () => {
     setIsLoadingAliases(true);
@@ -332,11 +339,11 @@ const MCPGatewayPage = () => {
       const list = res.data?.data ?? res.data?.items ?? [];
       setAliases(Array.isArray(list) ? list : []);
     } catch {
-      toast.error("加载隐私混淆映射表失败");
+      toast.error(t("mcp.toast.loadAliasesErr"));
     } finally {
       setIsLoadingAliases(false);
     }
-  }, []);
+  }, [t]);
 
   const fetchAuditLogs = useCallback(async () => {
     setIsLoadingAudit(true);
@@ -345,11 +352,11 @@ const MCPGatewayPage = () => {
       const list = res.data?.data ?? res.data?.items ?? [];
       setAuditLogs(Array.isArray(list) ? list : []);
     } catch {
-      toast.error("加载 MCP 审计日志失败");
+      toast.error(t("mcp.toast.loadAuditErr"));
     } finally {
       setIsLoadingAudit(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchSettings();
@@ -379,13 +386,13 @@ const MCPGatewayPage = () => {
         if (data.revealedToken) {
           setFreshToken(data.revealedToken);
           setShowToken(true);
-          toast.success("MCP 网关已开启并自动签发初始 Bearer Token，请立即复制保存！");
+          toast.success(t("mcp.toast.enabledWithToken"));
           return;
         }
       }
-      toast.success("MCP 网关配置已保存");
+      toast.success(t("mcp.toast.saved"));
     } catch (err: any) {
-      toast.error(err?.response?.data?.error || "保存 MCP 配置失败");
+      toast.error(err?.response?.data?.error || t("mcp.toast.saveErr"));
     } finally {
       setIsSaving(false);
     }
@@ -403,20 +410,16 @@ const MCPGatewayPage = () => {
           setShowToken(true);
         }
       }
-      toast.success("已生成新的 MCP 专属 Bearer Token（仅明文展示一次，请及时复制）");
+      toast.success(t("mcp.toast.rotated"));
     } catch (err: any) {
-      toast.error(err?.response?.data?.error || "轮换 Token 失败");
+      toast.error(err?.response?.data?.error || t("mcp.toast.rotateErr"));
     } finally {
       setIsRotating(false);
     }
   };
 
   const handleRevokeToken = async () => {
-    if (
-      !window.confirm(
-        "确定要吊销当前 MCP Token 并关闭网关吗？所有已连接的 AI 客户端将立即断开。"
-      )
-    ) {
+    if (!window.confirm(t("mcp.confirm.revokeToken"))) {
       return;
     }
     try {
@@ -427,49 +430,52 @@ const MCPGatewayPage = () => {
         setFreshToken("");
         setShowToken(false);
       }
-      toast.success("MCP Token 已吊销，网关已自动关闭");
+      toast.success(t("mcp.toast.revoked"));
     } catch {
-      toast.error("吊销 Token 失败");
+      toast.error(t("mcp.toast.revokeErr"));
     }
   };
 
   const handleClearAliases = async () => {
-    if (
-      !window.confirm(
-        "确定要重置全部隐私混淆代号映射吗？重置后下次 AI 查询将重新分配代号（如 bm-01）。"
-      )
-    ) {
+    if (!window.confirm(t("mcp.confirm.clearAliases"))) {
       return;
     }
     try {
       await api.delete("/mcp/aliases");
       setAliases([]);
-      toast.success("隐私混淆映射表已清空");
+      toast.success(t("mcp.toast.aliasesCleared"));
     } catch {
-      toast.error("清空混淆映射表失败");
+      toast.error(t("mcp.toast.aliasesClearErr"));
     }
   };
 
   const handleClearAudit = async () => {
-    if (!window.confirm("确定要清空全部 MCP AI 操作审计日志吗？")) {
+    if (!window.confirm(t("mcp.confirm.clearAudit"))) {
       return;
     }
     try {
       await api.delete("/mcp/audit");
       setAuditLogs([]);
-      toast.success("MCP 审计日志已清空");
+      toast.success(t("mcp.toast.auditCleared"));
     } catch {
-      toast.error("清空审计日志失败");
+      toast.error(t("mcp.toast.auditClearErr"));
     }
   };
 
-  const copyToClipboard = (text: string, label: string) => {
+  const copyToClipboard = async (text: string, label: string) => {
     if (!text) {
-      toast.error("当前无可复制的明文内容，请先点击「生成 / 轮换 Token」");
+      toast.error(t("mcp.toast.copyEmpty"));
       return;
     }
-    navigator.clipboard.writeText(text);
-    toast.success(`${label} 已复制到剪贴板`);
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+        throw new Error("Clipboard API unavailable");
+      }
+      await navigator.clipboard.writeText(text);
+      toast.success(t("mcp.toast.copied", { label }));
+    } catch {
+      toast.error(t("mcp.toast.copyFailed", { label }));
+    }
   };
 
   const toggleAccountWhitelist = (accountId: string) => {
@@ -567,14 +573,14 @@ const MCPGatewayPage = () => {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-bold tracking-tight text-cyber-text">
-                  MCP AI 网关与隐私沙盒
+                  {t("mcp.page.title")}
                 </h1>
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyber-accent/10 text-cyber-accent border border-cyber-accent/25">
                   Streamable HTTP · JSON-RPC 2.0
                 </span>
               </div>
               <p className="text-xs text-cyber-muted mt-0.5">
-                参考 OVHcloud CLI 交互范式，内置双向资产脱敏混淆引擎 (`bm-xx` / `vps-xx` / `ord-xx`) 与“只允许下单、硬性禁止自动付款”财务安全红线
+                {t("mcp.page.subtitle")}
               </p>
             </div>
           </div>
@@ -595,7 +601,7 @@ const MCPGatewayPage = () => {
               }`}
             />
             <span className="text-xs font-semibold">
-              {settings.enabled ? "MCP 网关已开启" : "MCP 网关已关闭（默认安全态）"}
+              {settings.enabled ? t("mcp.status.enabled") : t("mcp.status.disabled")}
             </span>
             <button
               type="button"
@@ -611,7 +617,7 @@ const MCPGatewayPage = () => {
                   : "bg-cyber-accent text-white hover:bg-cyber-accent/90"
               }`}
             >
-              {settings.enabled ? "立即停用" : "启用网关"}
+              {settings.enabled ? t("mcp.action.disable") : t("mcp.action.enable")}
             </button>
           </div>
 
@@ -622,7 +628,7 @@ const MCPGatewayPage = () => {
             className="cyber-button flex items-center gap-1.5 px-4 py-2 text-xs font-semibold"
           >
             <Save size={14} />
-            <span>{isSaving ? "保存中..." : "保存配置"}</span>
+            <span>{isSaving ? t("mcp.action.saving") : t("mcp.action.save")}</span>
           </button>
         </div>
       </div>
@@ -632,22 +638,22 @@ const MCPGatewayPage = () => {
         {[
           {
             id: "config" as const,
-            label: "网关鉴权与权限沙盒",
+            label: t("mcp.tab.config"),
             icon: Shield,
           },
           {
             id: "aliases" as const,
-            label: `隐私混淆映射表 (${aliases.length})`,
+            label: t("mcp.tab.aliases", { count: aliases.length }),
             icon: Layers,
           },
           {
             id: "audit" as const,
-            label: `AI 操作审计日志 (${auditLogs.length})`,
+            label: t("mcp.tab.audit", { count: auditLogs.length }),
             icon: Activity,
           },
           {
             id: "tools" as const,
-            label: `MCP 工具目录 (${TOOL_CATALOG.length})`,
+            label: t("mcp.tab.tools", { count: TOOL_CATALOG.length }),
             icon: Terminal,
           },
         ].map((tab) => {
@@ -686,24 +692,24 @@ const MCPGatewayPage = () => {
                 <div className="flex items-center gap-2">
                   <KeyRound size={18} className="text-cyber-accent" />
                   <h2 className="text-base font-bold text-cyber-text">
-                    独立 MCP Bearer Token 与接入端点
+                    {t("mcp.token.cardTitle")}
                   </h2>
                 </div>
                 <span className="text-[11px] px-2 py-0.5 rounded bg-cyber-grid/60 text-cyber-muted">
-                  与 WebUI 登录密钥完全隔离
+                  {t("mcp.token.isolatedBadge")}
                 </span>
               </div>
 
               <p className="text-xs text-cyber-muted leading-relaxed">
-                MCP 网关采用独立的随机高熵令牌（前缀{" "}
+                {t("mcp.token.descPrefix")}
                 <code className="text-cyber-accent">nxs_mcp_</code>
-                ）进行身份验证。即使将该令牌配置给外部 AI 客户端，对方也无法登录 WebUI 控制台或读取原始 OVH API 密钥。
+                {t("mcp.token.descSuffix")}
               </p>
 
               {/* Endpoint URL */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-cyber-muted">
-                  Streamable HTTP 端点地址 (Endpoint URL)
+                  {t("mcp.token.endpointLabel")}
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -714,11 +720,13 @@ const MCPGatewayPage = () => {
                   />
                   <button
                     type="button"
-                    onClick={() => copyToClipboard(mcpEndpointUrl, "MCP 端点地址")}
+                    onClick={() =>
+                      copyToClipboard(mcpEndpointUrl, t("mcp.token.endpointCopyName"))
+                    }
                     className="px-3 py-2 rounded border border-cyber-grid bg-cyber-surface hover:bg-cyber-grid/50 text-xs font-medium flex items-center gap-1.5"
                   >
                     <Copy size={13} />
-                    <span>复制地址</span>
+                    <span>{t("mcp.token.copyUrl")}</span>
                   </button>
                 </div>
               </div>
@@ -727,11 +735,13 @@ const MCPGatewayPage = () => {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-cyber-muted">
-                    MCP 专属访问令牌 (Bearer Token)
+                    {t("mcp.token.bearerLabel")}
                   </label>
                   {settings.tokenRotatedAt && (
                     <span className="text-[11px] text-cyber-muted">
-                      最近签发: {new Date(settings.tokenRotatedAt).toLocaleString()}
+                      {t("mcp.token.lastIssued", {
+                        time: new Date(settings.tokenRotatedAt).toLocaleString(),
+                      })}
                     </span>
                   )}
                 </div>
@@ -746,7 +756,7 @@ const MCPGatewayPage = () => {
                           ? freshToken
                           : settings.hasToken
                           ? settings.maskedToken
-                          : "尚未生成 Token — 请点击右侧「生成 / 轮换 Token」"
+                          : t("mcp.token.notGenerated")
                       }
                       className="cyber-input w-full pr-9 font-mono text-xs bg-cyber-bg/70"
                     />
@@ -755,7 +765,7 @@ const MCPGatewayPage = () => {
                         type="button"
                         onClick={() => setShowToken((v) => !v)}
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 text-cyber-muted hover:text-cyber-text"
-                        title={showToken ? "隐藏 Token" : "显示 Token"}
+                        title={showToken ? t("mcp.token.hide") : t("mcp.token.show")}
                       >
                         {showToken ? <EyeOff size={14} /> : <Eye size={14} />}
                       </button>
@@ -771,7 +781,7 @@ const MCPGatewayPage = () => {
                       className="px-3 py-2 rounded border border-cyber-grid bg-cyber-surface hover:bg-cyber-grid/50 text-xs font-medium flex items-center gap-1.5"
                     >
                       <Copy size={13} />
-                      <span>复制令牌</span>
+                      <span>{t("mcp.token.copyBtn")}</span>
                     </button>
                   )}
 
@@ -786,7 +796,9 @@ const MCPGatewayPage = () => {
                       className={isRotating ? "animate-spin" : ""}
                     />
                     <span>
-                      {settings.hasToken ? "轮换 Token" : "生成 Token"}
+                      {settings.hasToken
+                        ? t("mcp.token.rotateBtn")
+                        : t("mcp.token.generateBtn")}
                     </span>
                   </button>
 
@@ -797,13 +809,13 @@ const MCPGatewayPage = () => {
                       className="px-3 py-2 rounded bg-red-500/10 text-red-400 border border-red-500/25 hover:bg-red-500/20 text-xs font-medium flex items-center gap-1.5"
                     >
                       <Trash2 size={13} />
-                      <span>吊销</span>
+                      <span>{t("mcp.token.revokeBtn")}</span>
                     </button>
                   )}
                 </div>
                 {settings.hasToken && !freshToken && (
                   <p className="text-[11px] text-cyber-muted">
-                    出于安全考虑，已有 Token 仅展示掩码摘要（{settings.maskedToken}）。如需配置新客户端，请点击「轮换 Token」获取新明文令牌。
+                    {t("mcp.token.maskedHint", { masked: settings.maskedToken })}
                   </p>
                 )}
               </div>
@@ -815,11 +827,11 @@ const MCPGatewayPage = () => {
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={18} className="text-cyber-accent" />
                   <h2 className="text-base font-bold text-cyber-text">
-                    四级权限沙盒与财务安全红线 (L1 – L4)
+                    {t("mcp.tiers.title")}
                   </h2>
                 </div>
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/25">
-                  均衡隐私模式 (Balanced Shield)
+                  {t("mcp.tiers.shieldBadge")}
                 </span>
               </div>
 
@@ -829,14 +841,14 @@ const MCPGatewayPage = () => {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">
-                        L1 只读查询
+                        {t("mcp.tiers.l1Badge")}
                       </span>
                       <span className="text-sm font-semibold text-cyber-text">
-                        资产清点、机房库存、优惠情报、SKU 动态与订单进度 (12 个工具)
+                        {t("mcp.tiers.l1Title")}
                       </span>
                     </div>
                     <p className="text-xs text-cyber-muted leading-relaxed">
-                      允许 AI 查看脱敏后的独服 (`bm-xx`)、VPS (`vps-xx`)、服务到期日、公开机房实时库存、活跃官促优惠规则（`catalog_promotions`）以及订单交付进度。所有真实主机名、完整 IP 与付款链接均被自动剥离。
+                      {t("mcp.tiers.l1Desc")}
                     </p>
                   </div>
                   <input
@@ -858,22 +870,26 @@ const MCPGatewayPage = () => {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                          L2 免付采购
+                          {t("mcp.tiers.l2Badge")}
                         </span>
                         <span className="text-sm font-semibold text-cyber-text">
-                          两步确认生成【未付款订单】与管理抢购队列 (5 个工具)
+                          {t("mcp.tiers.l2Title")}
                         </span>
                       </div>
                       <p className="text-xs text-cyber-muted leading-relaxed">
-                        AI 必须先调用 <code className="text-amber-400">order_quote</code>{" "}
-                        获取含税报价与 5 分钟有效期的{" "}
-                        <code className="text-amber-400">quote_id</code>，经您确认后才能调用{" "}
-                        <code className="text-amber-400">order_create_unpaid</code>{" "}
-                        生成待支付订单。底层代码硬性锁死{" "}
+                        {t("mcp.tiers.l2DescPrefix")}
+                        <code className="text-amber-400">order_quote</code>
+                        {t("mcp.tiers.l2DescMid1")}
+                        <code className="text-amber-400">quote_id</code>
+                        {t("mcp.tiers.l2DescMid2")}
+                        <code className="text-amber-400">order_create_unpaid</code>
+                        {t("mcp.tiers.l2DescMid3")}
                         <code className="text-emerald-400 font-semibold">
-                          auto_pay = False
-                        </code>{" "}
-                        且单次数量固定为 <code className="text-emerald-400">1</code>。
+                          auto_pay = false
+                        </code>
+                        {t("mcp.tiers.l2DescMid4")}
+                        <code className="text-emerald-400">1</code>
+                        {t("mcp.tiers.l2DescSuffix")}
                       </p>
                     </div>
                     <input
@@ -896,7 +912,7 @@ const MCPGatewayPage = () => {
                   <div className="pt-2 border-t border-amber-500/20 flex flex-wrap items-center justify-between gap-4 text-xs">
                     <div className="flex items-center gap-2">
                       <span className="text-cyber-muted font-medium">
-                        每小时最多允许生成未付款订单数:
+                        {t("mcp.tiers.hourlyLimitLabel")}
                       </span>
                       <input
                         type="number"
@@ -914,7 +930,9 @@ const MCPGatewayPage = () => {
                         }
                         className="cyber-input w-20 py-1 px-2 text-center font-mono text-xs"
                       />
-                      <span className="text-cyber-muted">单 / 小时</span>
+                      <span className="text-cyber-muted">
+                        {t("mcp.tiers.hourlyLimitUnit")}
+                      </span>
                     </div>
 
                     <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -930,7 +948,7 @@ const MCPGatewayPage = () => {
                         className="h-3.5 w-3.5 accent-cyber-accent"
                       />
                       <span className="text-cyber-text font-medium">
-                        L2/L3 写操作实时推送通知告警 (`mcp.action`)
+                        {t("mcp.tiers.notifyMutation")}
                       </span>
                     </label>
                   </div>
@@ -941,23 +959,23 @@ const MCPGatewayPage = () => {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-bold px-2 py-0.5 rounded bg-purple-500/15 text-purple-400 border border-purple-500/30">
-                        L3 可逆运维
+                        {t("mcp.tiers.l3Badge")}
                       </span>
                       <span className="text-sm font-semibold text-cyber-text">
-                        独服/VPS 重启、IPMI 会话重置与边缘防火墙管理 (4 个工具)
+                        {t("mcp.tiers.l3Title")}
                       </span>
                       {settings.operationsLockedByTotp && (
                         <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center gap-1">
                           <Lock size={11} />
-                          需先在系统设置启用 2FA
+                          {t("mcp.tiers.l3LockedBadge")}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-cyber-muted leading-relaxed">
-                      允许 AI 通过混淆代号 (`bm-xx` / `vps-xx`) 执行不破坏磁盘数据的可逆运维操作。
+                      {t("mcp.tiers.l3Desc")}
                       {settings.operationsLockedByTotp && (
                         <span className="text-amber-400 ml-1">
-                          （当前面板尚未绑定 2FA 双因素认证，L3 运维层已被底层强制锁定关闭）
+                          {t("mcp.tiers.l3LockedDesc")}
                         </span>
                       )}
                     </p>
@@ -989,10 +1007,10 @@ const MCPGatewayPage = () => {
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/35 flex items-center gap-1">
                         <Lock size={11} />
-                        L4 永久熔断红线
+                        {t("mcp.tiers.l4Badge")}
                       </span>
                       <span className="text-sm font-semibold text-red-400">
-                        代码级硬性拦截（不提供任何开启开关）
+                        {t("mcp.tiers.l4Title")}
                       </span>
                     </div>
                     <span className="text-[11px] font-mono text-red-400/90">
@@ -1003,20 +1021,22 @@ const MCPGatewayPage = () => {
                     <div className="flex items-center gap-1.5">
                       <XCircle size={13} className="text-red-400 shrink-0" />
                       <span>
-                        禁止自动扣款结账 (<code>autoPay=False</code> 锁死)
+                        {t("mcp.tiers.l4Rule1Prefix")}
+                        <code>autoPay=false</code>
+                        {t("mcp.tiers.l4Rule1Suffix")}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <XCircle size={13} className="text-red-400 shrink-0" />
-                      <span>禁止重装操作系统 / 擦除磁盘分区</span>
+                      <span>{t("mcp.tiers.l4Rule2")}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <XCircle size={13} className="text-red-400 shrink-0" />
-                      <span>禁止退订销毁服务或修改续费策略</span>
+                      <span>{t("mcp.tiers.l4Rule3")}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <XCircle size={13} className="text-red-400 shrink-0" />
-                      <span>禁止读取 KVM 远程控制链接与 SSH/API 密钥</span>
+                      <span>{t("mcp.tiers.l4Rule4")}</span>
                     </div>
                   </div>
                 </div>
@@ -1032,7 +1052,7 @@ const MCPGatewayPage = () => {
                 <div className="flex items-center gap-2">
                   <Users size={18} className="text-cyber-accent" />
                   <h2 className="text-base font-bold text-cyber-text">
-                    多账户可见性白名单
+                    {t("mcp.accounts.title")}
                   </h2>
                 </div>
                 <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
@@ -1048,18 +1068,18 @@ const MCPGatewayPage = () => {
                     className="h-3.5 w-3.5 accent-cyber-accent"
                   />
                   <span className="text-cyber-text font-medium">
-                    允许访问全部已配置账户
+                    {t("mcp.accounts.allowAll")}
                   </span>
                 </label>
               </div>
 
               <p className="text-xs text-cyber-muted leading-relaxed">
-                指定允许暴露给 MCP 网关的 OVH 账户。未勾选的账户对 AI 完全隐身，其资产不会出现在任何查询结果中。
+                {t("mcp.accounts.desc")}
               </p>
 
               {accounts.length === 0 ? (
                 <div className="p-3 rounded border border-cyber-grid bg-cyber-bg/40 text-xs text-cyber-muted">
-                  当前仅使用默认环境变量/基础设置账户，无需单独配置多账户白名单。
+                  {t("mcp.accounts.singleDefault")}
                 </div>
               ) : (
                 <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
@@ -1092,13 +1112,15 @@ const MCPGatewayPage = () => {
                               </span>
                             </div>
                             <div className="text-[11px] text-cyber-muted">
-                              节点: {acc.endpoint || "ovh-eu"} · 区域:{" "}
-                              {acc.zone || "IE"}
+                              {t("mcp.accounts.meta", {
+                                endpoint: acc.endpoint || "ovh-eu",
+                                zone: acc.zone || "IE",
+                              })}
                             </div>
                           </div>
                         </div>
                         <span className="text-[11px] font-medium text-cyber-accent">
-                          {checked ? "AI 可见" : "已隔离"}
+                          {checked ? t("mcp.accounts.visible") : t("mcp.accounts.isolated")}
                         </span>
                       </label>
                     );
@@ -1113,7 +1135,7 @@ const MCPGatewayPage = () => {
                 <div className="flex items-center gap-2">
                   <Code2 size={18} className="text-cyber-accent" />
                   <h2 className="text-base font-bold text-cyber-text">
-                    一键生成 AI 客户端接入配置
+                    {t("mcp.snippet.title")}
                   </h2>
                 </div>
                 <Sparkles size={15} className="text-cyber-accent" />
@@ -1130,7 +1152,7 @@ const MCPGatewayPage = () => {
                     id: "antigravity" as const,
                     label: "Antigravity / Windsurf",
                   },
-                  { id: "curl" as const, label: "cURL 连通性测试" },
+                  { id: "curl" as const, label: t("mcp.snippet.curlTab") },
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -1182,12 +1204,12 @@ const MCPGatewayPage = () => {
                 <button
                   type="button"
                   onClick={() =>
-                    copyToClipboard(snippetContent, "客户端接入配置")
+                    copyToClipboard(snippetContent, t("mcp.snippet.copyLabel"))
                   }
                   className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded bg-cyber-surface/90 hover:bg-cyber-grid border border-cyber-grid text-[11px] font-medium flex items-center gap-1"
                 >
                   <Copy size={12} />
-                  <span>复制代码</span>
+                  <span>{t("mcp.snippet.copyCode")}</span>
                 </button>
               </div>
 
@@ -1204,17 +1226,15 @@ const MCPGatewayPage = () => {
 
               <div className="p-3 rounded-lg bg-cyber-accent/5 border border-cyber-accent/20 text-[11px] text-cyber-muted space-y-1">
                 <div className="font-semibold text-cyber-text">
-                  推荐 AI 提问示例（对齐 OVHcloud CLI 体验）：
+                  {t("mcp.snippet.examplesTitle")}
                 </div>
+                <div>{t("mcp.snippet.example1")}</div>
                 <div>
-                  • “帮我列出名下所有独服和 VPS 的到期时间与运行状态”
+                  {t("mcp.snippet.example2Prefix")}
+                  <code>24ska01</code>
+                  {t("mcp.snippet.example2Suffix")}
                 </div>
-                <div>
-                  • “查询 <code>24ska01</code> 在全球机房的实时库存，如果有货帮我先试算一份报价单”
-                </div>
-                <div>
-                  • “凭刚才的报价单帮我生成未付款订单，我去面板手动付款”
-                </div>
+                <div>{t("mcp.snippet.example3")}</div>
               </div>
             </div>
           </div>
@@ -1231,10 +1251,16 @@ const MCPGatewayPage = () => {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-cyber-text">
-                双向隐私混淆代号映射表 (`mcp_aliases.json`)
+                {t("mcp.aliases.title")}
               </h2>
               <p className="text-xs text-cyber-muted mt-0.5">
-                AI 仅能看到左侧的混淆代号（如 <code>bm-01</code>、<code>ord-01</code>）与脱敏提示（如掩码 IP 尾号 <code>*.*.*.42</code>）。当 AI 传入代号调用工具时，网关在后端自动还原为真实 OVH 标识符。
+                {t("mcp.aliases.descPrefix")}
+                <code>bm-01</code>
+                {t("mcp.aliases.descMid1")}
+                <code>ord-01</code>
+                {t("mcp.aliases.descMid2")}
+                <code>*.*.*.42</code>
+                {t("mcp.aliases.descSuffix")}
               </p>
             </div>
 
@@ -1249,7 +1275,7 @@ const MCPGatewayPage = () => {
                   size={13}
                   className={isLoadingAliases ? "animate-spin" : ""}
                 />
-                <span>刷新映射</span>
+                <span>{t("mcp.aliases.refresh")}</span>
               </button>
               {aliases.length > 0 && (
                 <button
@@ -1258,7 +1284,7 @@ const MCPGatewayPage = () => {
                   className="px-3 py-1.5 rounded border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Trash2 size={13} />
-                  <span>重置代号</span>
+                  <span>{t("mcp.aliases.reset")}</span>
                 </button>
               )}
             </div>
@@ -1268,12 +1294,12 @@ const MCPGatewayPage = () => {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
               {[
-                { id: "all", label: "全部类型" },
-                { id: "account", label: "账户 (acct-xx)" },
-                { id: "baremetal", label: "独服 (bm-xx)" },
-                { id: "vps", label: "VPS (vps-xx)" },
-                { id: "ip", label: "公网 IP (ip-xx)" },
-                { id: "order", label: "订单 (ord-xx)" },
+                { id: "all", label: t("mcp.aliases.filterAll") },
+                { id: "account", label: t("mcp.aliases.filterAccount") },
+                { id: "baremetal", label: t("mcp.aliases.filterBaremetal") },
+                { id: "vps", label: t("mcp.aliases.filterVps") },
+                { id: "ip", label: t("mcp.aliases.filterIp") },
+                { id: "order", label: t("mcp.aliases.filterOrder") },
               ].map((cat) => (
                 <button
                   key={cat.id}
@@ -1299,7 +1325,7 @@ const MCPGatewayPage = () => {
                 type="text"
                 value={aliasSearch}
                 onChange={(e) => setAliasSearch(e.target.value)}
-                placeholder="搜索混淆代号、备注或真实标识..."
+                placeholder={t("mcp.aliases.searchPlaceholder")}
                 className="cyber-input w-full pl-8 py-1.5 text-xs"
               />
             </div>
@@ -1308,29 +1334,28 @@ const MCPGatewayPage = () => {
           {/* Table */}
           {filteredAliases.length === 0 ? (
             <div className="py-12 text-center text-xs text-cyber-muted border border-dashed border-cyber-grid rounded-lg">
-              暂无隐私混淆映射记录。当 AI 客户端首次调用查询工具时，系统会自动分配并持久化代号映射。
+              {t("mcp.aliases.empty")}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-cyber-grid text-cyber-muted">
-                    <th className="py-2.5 px-3 font-semibold">AI 混淆代号</th>
-                    <th className="py-2.5 px-3 font-semibold">资产类型</th>
+                    <th className="py-2.5 px-3 font-semibold">{t("mcp.aliases.colAlias")}</th>
+                    <th className="py-2.5 px-3 font-semibold">{t("mcp.aliases.colCategory")}</th>
                     <th className="py-2.5 px-3 font-semibold">
-                      AI 可见安全摘要 (Balanced Hint)
+                      {t("mcp.aliases.colHint")}
                     </th>
                     <th className="py-2.5 px-3 font-semibold">
-                      真实 OVH 标识 (仅本地可见)
+                      {t("mcp.aliases.colReal")}
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-cyber-grid/60">
                   {filteredAliases.map((item) => {
-                    const catMeta = CATEGORY_LABELS[item.category] || {
-                      label: item.category,
-                      color: "bg-cyber-grid text-cyber-text",
-                    };
+                    const catMeta = CATEGORY_LABELS[item.category];
+                    const catLabel = catMeta ? t(catMeta.labelKey) : item.category;
+                    const catColor = catMeta ? catMeta.color : "bg-cyber-grid text-cyber-text";
                     const isRevealed = Boolean(revealedAliases[item.alias]);
                     const safeDisplay = [item.label, item.hint]
                       .filter(Boolean)
@@ -1345,9 +1370,9 @@ const MCPGatewayPage = () => {
                         </td>
                         <td className="py-2.5 px-3">
                           <span
-                            className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded border ${catMeta.color}`}
+                            className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded border ${catColor}`}
                           >
-                            {catMeta.label}
+                            {catLabel}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 font-mono text-cyber-text">
@@ -1375,7 +1400,7 @@ const MCPGatewayPage = () => {
                                 }))
                               }
                               className="text-cyber-muted hover:text-cyber-text"
-                              title={isRevealed ? "隐藏真实值" : "显示真实值"}
+                              title={isRevealed ? t("mcp.aliases.hideReal") : t("mcp.aliases.showReal")}
                             >
                               {isRevealed ? (
                                 <EyeOff size={13} />
@@ -1388,11 +1413,11 @@ const MCPGatewayPage = () => {
                               onClick={() =>
                                 copyToClipboard(
                                   item.realValue,
-                                  `${item.alias} 真实标识`
+                                  t("mcp.aliases.copyRealLabel", { alias: item.alias })
                                 )
                               }
                               className="text-cyber-muted hover:text-cyber-text"
-                              title="复制真实标识"
+                              title={t("mcp.aliases.copyRealTitle")}
                             >
                               <Copy size={13} />
                             </button>
@@ -1418,10 +1443,12 @@ const MCPGatewayPage = () => {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-cyber-text">
-                MCP AI 操作审计日志 (`mcp_audit.json`)
+                {t("mcp.audit.title")}
               </h2>
               <p className="text-xs text-cyber-muted mt-0.5">
-                记录每一次外部 AI 工具调用、权限拦截与未付款订单生成记录。L2 采购与 L3 运维操作同时会向「通知中心」广播 <code>mcp.action</code> 事件。
+                {t("mcp.audit.descPrefix")}
+                <code>mcp.action</code>
+                {t("mcp.audit.descSuffix")}
               </p>
             </div>
 
@@ -1436,7 +1463,7 @@ const MCPGatewayPage = () => {
                   size={13}
                   className={isLoadingAudit ? "animate-spin" : ""}
                 />
-                <span>刷新日志</span>
+                <span>{t("mcp.audit.refresh")}</span>
               </button>
               {auditLogs.length > 0 && (
                 <button
@@ -1445,7 +1472,7 @@ const MCPGatewayPage = () => {
                   className="px-3 py-1.5 rounded border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Trash2 size={13} />
-                  <span>清空记录</span>
+                  <span>{t("mcp.audit.clear")}</span>
                 </button>
               )}
             </div>
@@ -1453,20 +1480,20 @@ const MCPGatewayPage = () => {
 
           {auditLogs.length === 0 ? (
             <div className="py-12 text-center text-xs text-cyber-muted border border-dashed border-cyber-grid rounded-lg">
-              暂无 MCP 调用审计记录。
+              {t("mcp.audit.empty")}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-cyber-grid text-cyber-muted">
-                    <th className="py-2.5 px-3 font-semibold">时间</th>
-                    <th className="py-2.5 px-3 font-semibold">工具名称</th>
-                    <th className="py-2.5 px-3 font-semibold">权限级别</th>
-                    <th className="py-2.5 px-3 font-semibold">状态</th>
-                    <th className="py-2.5 px-3 font-semibold">入参摘要 / 结果</th>
+                    <th className="py-2.5 px-3 font-semibold">{t("mcp.audit.colTime")}</th>
+                    <th className="py-2.5 px-3 font-semibold">{t("mcp.audit.colTool")}</th>
+                    <th className="py-2.5 px-3 font-semibold">{t("mcp.audit.colScope")}</th>
+                    <th className="py-2.5 px-3 font-semibold">{t("mcp.audit.colStatus")}</th>
+                    <th className="py-2.5 px-3 font-semibold">{t("mcp.audit.colSummary")}</th>
                     <th className="py-2.5 px-3 font-semibold text-right">
-                      来源 IP
+                      {t("mcp.audit.colIp")}
                     </th>
                   </tr>
                 </thead>
@@ -1495,17 +1522,17 @@ const MCPGatewayPage = () => {
                           {isAllowed ? (
                             <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold">
                               <CheckCircle2 size={13} />
-                              成功
+                              {t("mcp.audit.statusSuccess")}
                             </span>
                           ) : isBlocked ? (
                             <span className="inline-flex items-center gap-1 text-amber-400 font-semibold">
                               <ShieldAlert size={13} />
-                              拦截
+                              {t("mcp.audit.statusBlocked")}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-red-400 font-semibold">
                               <AlertTriangle size={13} />
-                              异常
+                              {t("mcp.audit.statusError")}
                             </span>
                           )}
                         </td>
@@ -1546,16 +1573,16 @@ const MCPGatewayPage = () => {
               const scopeBadge =
                 tool.scope === "read"
                   ? {
-                      label: "L1 只读",
+                      label: t("mcp.tools.scopeRead"),
                       cls: "bg-sky-500/15 text-sky-400 border-sky-500/30",
                     }
                   : tool.scope === "procurement"
                   ? {
-                      label: "L2 免付采购",
+                      label: t("mcp.tools.scopeProcurement"),
                       cls: "bg-amber-500/20 text-amber-400 border-amber-500/30",
                     }
                   : {
-                      label: "L3 可逆运维",
+                      label: t("mcp.tools.scopeOperations"),
                       cls: "bg-purple-500/15 text-purple-400 border-purple-500/30",
                     };
 
@@ -1582,19 +1609,21 @@ const MCPGatewayPage = () => {
                         scopeEnabled ? "text-emerald-500" : "text-cyber-muted"
                       }`}
                     >
-                      {scopeEnabled ? "● 已向 AI 开放" : "○ 当前权限已关闭"}
+                      {scopeEnabled
+                        ? t("mcp.tools.openBadge")
+                        : t("mcp.tools.closedBadge")}
                     </span>
                   </div>
 
                   <div className="text-sm font-semibold text-cyber-text">
-                    {tool.title}
+                    {t(tool.titleKey)}
                   </div>
                   <p className="text-xs text-cyber-muted leading-relaxed">
-                    {tool.desc}
+                    {t(tool.descKey)}
                   </p>
                   <div className="pt-1 flex items-center gap-1.5 text-[11px] font-mono text-cyber-muted">
                     <Terminal size={12} className="text-cyber-accent" />
-                    <span>CLI 对标: {tool.cliEquivalent}</span>
+                    <span>{t("mcp.tools.cliEquivalent", { cmd: tool.cliEquivalent })}</span>
                   </div>
                 </div>
               );

@@ -43,6 +43,7 @@ type Service struct {
 
 	rootMu          sync.RWMutex
 	rootCtx         context.Context
+	workerWg        sync.WaitGroup
 	accountClientFn func(ctx context.Context, accountID string) (*ovh.Client, *store.OVHAccount, error)
 	autoOrderFn     AutoOrderFunc
 
@@ -66,12 +67,14 @@ type Service struct {
 	vpsIntervalSec atomic.Int64
 
 	// Public SKU Watcher
-	skuMu        sync.Mutex
-	skuCheckMu   sync.Mutex
-	skuRunning   atomic.Bool
-	skuCancel    context.CancelFunc
-	skuLastRun   time.Time
-	skuLastError string
+	skuMu          sync.Mutex
+	skuCheckMu     sync.Mutex
+	skuRunning     atomic.Bool
+	skuCancel      context.CancelFunc
+	skuLastRun     time.Time
+	skuLastError   string
+	skuStateMu     sync.Mutex
+	skuFastRecheck skuFastRecheckState
 
 	// 30m Order Delivery & Service Expiration Watcher
 	lifecycleMu      sync.Mutex
@@ -101,6 +104,9 @@ func NewService(
 		validPlanCodes: make(map[string]bool),
 		priceCache:     make(map[string]cachedPrice),
 		inStockSince:   make(map[string]time.Time),
+		skuFastRecheck: skuFastRecheckState{
+			listedAtByCode: make(map[string]string),
+		},
 	}
 	svc.vpsIntervalSec.Store(defaultVPSIntervalSec)
 	if proc != nil {
@@ -198,6 +204,25 @@ func (s *Service) Start(ctx context.Context) {
 
 	s.StartSKUWatcher(ctx)
 	s.StartLifecycleWatcher(ctx)
+}
+
+// StopAll signals all background monitor goroutines and pending timers to stop.
+func (s *Service) StopAll() {
+	if s == nil {
+		return
+	}
+	s.StopStockMonitor()
+	s.StopVPSMonitor()
+	s.StopSKUWatcher()
+	s.StopLifecycleWatcher()
+}
+
+// Wait blocks until all background monitor goroutines have exited cleanly.
+func (s *Service) Wait() {
+	if s == nil {
+		return
+	}
+	s.workerWg.Wait()
 }
 
 // MountRoutes registers Dedicated Monitor, VPS Monitor, and SKU Watcher routes on an /api chi.Router.
