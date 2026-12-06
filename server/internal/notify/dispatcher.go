@@ -45,8 +45,9 @@ type Dispatcher struct {
 	log             *logger.Hub
 	ovhPool         *ovhclient.Pool
 	httpClient      *http.Client
-	telegramBaseURL string
-	smtpSendFn      func(ctx context.Context, msg SMTPMessage) error
+	telegramBaseURL  string
+	allowPrivateSMTP bool
+	smtpSendFn       func(ctx context.Context, msg SMTPMessage) error
 }
 
 // NewDispatcher constructs a Notification Dispatcher backed by SQLite, Vault, and Logger Hub.
@@ -85,6 +86,12 @@ func (d *Dispatcher) SetTelegramBaseURL(u string) {
 // SetSMTPSender overrides the low-level SMTP transport function (for testing).
 func (d *Dispatcher) SetSMTPSender(fn func(ctx context.Context, msg SMTPMessage) error) {
 	d.smtpSendFn = fn
+}
+
+// SetAllowPrivateSMTP controls whether SMTP dialing permits loopback/RFC1918 private relays.
+// Link-local / cloud metadata ranges (169.254.0.0/16, fe80::/10) remain unconditionally blocked.
+func (d *Dispatcher) SetAllowPrivateSMTP(allow bool) {
+	d.allowPrivateSMTP = allow
 }
 
 // MountRoutes registers all Notification Center REST routes on an /api chi.Router.

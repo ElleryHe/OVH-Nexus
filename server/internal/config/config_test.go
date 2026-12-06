@@ -46,6 +46,12 @@ func TestLoadFromEnvDefaults(t *testing.T) {
 	if cfg.LogFormat != "text" {
 		t.Fatalf("expected LOG_FORMAT text, got %q", cfg.LogFormat)
 	}
+	if len(cfg.CORSOrigins) != 0 {
+		t.Fatalf("expected CORS_ORIGINS empty by default in production, got %+v", cfg.CORSOrigins)
+	}
+	if cfg.AllowPrivateSMTP {
+		t.Fatal("expected ALLOW_PRIVATE_SMTP false by default")
+	}
 	if cfg.AdminUsername != "Nexus" {
 		t.Fatalf("expected default AdminUsername Nexus, got %q", cfg.AdminUsername)
 	}
@@ -146,6 +152,28 @@ func TestLoadFromEnvValidationErrors(t *testing.T) {
 			name:    "invalid LOG_FORMAT",
 			mutate:  func(m map[string]string) { m["LOG_FORMAT"] = "xml" },
 			wantErr: "LOG_FORMAT",
+		},
+		{
+			name:    "short SECRET_KEY",
+			mutate:  func(m map[string]string) { m["SECRET_KEY"] = "too-short-1234" },
+			wantErr: "SECRET_KEY",
+		},
+		{
+			name:    "weak SECRET_KEY",
+			mutate:  func(m map[string]string) { m["SECRET_KEY"] = "ovh-nexus-default-secret-key" },
+			wantErr: "SECRET_KEY",
+		},
+		{
+			name: "SECRET_KEY equals DATA_ENCRYPTION_KEY",
+			mutate: func(m map[string]string) {
+				m["SECRET_KEY"] = m["DATA_ENCRYPTION_KEY"]
+			},
+			wantErr: "SECRET_KEY",
+		},
+		{
+			name:    "invalid ALLOW_PRIVATE_SMTP",
+			mutate:  func(m map[string]string) { m["ALLOW_PRIVATE_SMTP"] = "sometimes" },
+			wantErr: "ALLOW_PRIVATE_SMTP",
 		},
 	}
 

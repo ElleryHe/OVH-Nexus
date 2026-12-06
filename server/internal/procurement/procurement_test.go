@@ -1484,3 +1484,159 @@ func TestSecurityHotfixFollowUpDeferUnlockSummaryFailClosedAndScopedAutoCoupon(t
 		t.Fatalf("inflightLocks deadlocked after panic in executeQueueTask (missing defer unlock)")
 	}
 }
+
+func TestBacklogB03ProcurementValidationZeroSetupCapWithTaxAndLockGC(t *testing.T) {
+	ctx := context.Background()
+
+	// Mock OVH API returning ONLY withoutTax (omitting withTax) plus a €50 setup fee detail.
+	mockOVH := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/1.0/auth/time":
+			_, _ = fmt.Fprintf(w, "%d", time.Now().Unix())
+		case r.Method == http.MethodPost && r.URL.Path == "/1.0/order/cart":
+			_, _ = w.Write([]byte(`{"cartId":"cart-b03"}`))
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/assign"):
+			_, _ = w.Write([]byte(`{}`))
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/eco"):
+			_, _ = w.Write([]byte(`{"itemId":101}`))
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/configuration"):
+			_, _ = w.Write([]byte(`{}`))
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/summary"):
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"prices": map[string]any{
+					"withoutTax":   map[string]any{"value": 80.00, "currencyCode": "EUR"},
+					"currencyCode": "EUR",
+				},
+				"details": []map[string]any{
+					{"detailType": "DURATION", "description": "Server", "totalPrice": map[string]any{"value": 30.00, "currencyCode": "EUR"}},
+					{"detailType": "INSTALLATION", "description": "Setup", "totalPrice": map[string]any{"value": 50.00, "currencyCode": "EUR"}},
+				},
+			})
+		case r.Method == http.MethodGet && r.URL.Path == "/1.0/order/cart/cart-b03":
+			_, _ = w.Write([]byte(`{"items":[]}`))
+		case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/1.0/order/cart/"):
+			_, _ = w.Write([]byte(`{}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer mockOVH.Close()
+
+	env := newTestProcurementEnv(t, mockOVH)
+	client, err := ovh.NewClient(mockOVH.URL+"/1.0", "ak", "as", "ck")
+	if err != nil {
+		t.Fatalf("ovh.NewClient: %v", err)
+	}
+	client.Client = mockOVH.Client()
+	env.svc.SetAccountClientFunc(func(context.Context, string) (*ovh.Client, *store.OVHAccount, error) {
+		return client, &store.OVHAccount{ID: "acc-1", Endpoint: "ovh-eu", Zone: "IE"}, nil
+	})
+
+	// 1. HTTP validation rejects invalid pricingMode, negative numbers, and NaN/Inf.
+	badPayloads := []struct {
+		method string
+		path   string
+		body   string
+	}{
+		{http.MethodPost, "/api/queue", `{"planCode":"24ska01","datacenters":["gra"],"pricingMode":"bogus_mode"}`},
+		{http.MethodPost, "/api/queue", `{"planCode":"24ska01","datacenters":["gra"],"maxMonthlyPrice":"NaN"}`},
+		{http.MethodPost, "/api/queue", `{"planCode":"24ska01","datacenters":["gra"],"maxSetupFee":"Inf"}`},
+		{http.MethodPost, "/api/queue", `{"planCode":"24ska01","datacenters":["gra"],"maxSetupFee":-1}`},
+		{http.MethodPost, "/api/orders/quick-order", `{"planCode":"24ska01","datacenter":"gra","pricingMode":"not_valid"}`},
+		{http.MethodPost, "/api/orders/quick-order", `{"planCode":"24ska01","datacenter":"gra","maxMonthlyPrice":-5}`},
+		{http.MethodPost, "/api/orders/quick-order", `{"planCode":"24ska01","datacenter":"gra","maxSetupFee":"NaN"}`},
+	}
+	for _, tc := range badPayloads {
+		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		env.router.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s %s %s expected 400, got %d (%s)", tc.method, tc.path, tc.body, rec.Code, rec.Body.String())
+		}
+	}
+
+	// 2. Explicit maxSetupFee=0 via HTTP POST /queue persists HasMaxSetupFee=true, while omitted leaves HasMaxSetupFee=false.
+	reqZero := httptest.NewRequest(http.MethodPost, "/api/queue", strings.NewReader(`{"planCode":"24ska01","datacenters":["gra"],"maxSetupFee":0}`))
+	reqZero.Header.Set("Content-Type", "application/json")
+	recZero := httptest.NewRecorder()
+	env.router.ServeHTTP(recZero, reqZero)
+	if recZero.Code != http.StatusOK {
+		t.Fatalf("POST /queue with maxSetupFee=0 failed: %d %s", recZero.Code, recZero.Body.String())
+	}
+	var createResp struct {
+		ID   string          `json:"id"`
+		Item store.QueueItem `json:"item"`
+	}
+	if err := json.Unmarshal(recZero.Body.Bytes(), &createResp); err != nil {
+		t.Fatalf("decode createResp: %v", err)
+	}
+	if !createResp.Item.HasMaxSetupFee || createResp.Item.MaxSetupFee != 0 {
+		t.Fatalf("expected HasMaxSetupFee=true and MaxSetupFee=0, got %+v", createResp.Item)
+	}
+
+	// quoteLiveCart must NOT backfill WithTax from ex-VAT periodExVAT+setupFeeExVAT.
+	parsed, periodEx, monthlyEx, setupEx, _, err := env.svc.quoteLiveCart(ctx, "acc-1", "IE", "24ska01", "gra", nil, "default", "P1M", 1, "")
+	if err != nil {
+		t.Fatalf("quoteLiveCart failed: %v", err)
+	}
+	if periodEx != 30.00 || monthlyEx != 30.00 || setupEx != 50.00 {
+		t.Fatalf("unexpected ex-VAT quote: period=%.2f monthly=%.2f setup=%.2f", periodEx, monthlyEx, setupEx)
+	}
+	if parsed.Prices.WithTax != nil {
+		t.Fatalf("expected WithTax to remain nil when OVH omits withTax (must not backfill ex-VAT total), got %.2f", *parsed.Prices.WithTax)
+	}
+
+	// QuickOrder with explicit HasMaxSetupFee=true, MaxSetupFee=0 must abort with PRICE_ABOVE_LIMIT on €50 setup fee!
+	qoRes, qoStatus, qoErr := env.svc.QuickOrder(ctx, QuickOrderRequest{
+		AccountID:      "acc-1",
+		PlanCode:       "24ska01",
+		Datacenter:     "gra",
+		Options:        []string{"ram-32g"},
+		MaxSetupFee:    0,
+		HasMaxSetupFee: true,
+	})
+	if qoStatus != http.StatusBadRequest || !errors.Is(qoErr, ErrPriceAboveLimit) || qoRes.Code != "PRICE_ABOVE_LIMIT" {
+		t.Fatalf("expected explicit zero setup fee cap to block €50 setup fee, got status=%d err=%v res=%+v", qoStatus, qoErr, qoRes)
+	}
+
+	// PUT /queue/{id} with maxSetupFee: null must clear HasMaxSetupFee back to false.
+	reqClear := httptest.NewRequest(http.MethodPut, "/api/queue/"+createResp.ID, strings.NewReader(`{"maxSetupFee":null}`))
+	reqClear.Header.Set("Content-Type", "application/json")
+	recClear := httptest.NewRecorder()
+	env.router.ServeHTTP(recClear, reqClear)
+	if recClear.Code != http.StatusOK {
+		t.Fatalf("PUT /queue/{id} clearing maxSetupFee failed: %d %s", recClear.Code, recClear.Body.String())
+	}
+	reloaded, err := env.st.GetQueueItem(ctx, createResp.ID)
+	if err != nil || reloaded.HasMaxSetupFee || reloaded.MaxSetupFee != 0 {
+		t.Fatalf("expected cleared maxSetupFee (HasMaxSetupFee=false, MaxSetupFee=0), got err=%v item=%+v", err, reloaded)
+	}
+
+	// 3. Ref-counted inflightLocks evicts key once all holders unlock, and Start/Wait stops cleanly.
+	unlockA := env.svc.lockInflightConfig("acc-1", "24gc", []string{"opt-1"}, "default", "")
+	env.svc.inflightMu.Lock()
+	countWhileLocked := len(env.svc.inflightLocks)
+	env.svc.inflightMu.Unlock()
+	if countWhileLocked != 1 {
+		t.Fatalf("expected 1 active inflight lock entry, got %d", countWhileLocked)
+	}
+	unlockA()
+	unlockA() // idempotent double unlock must not corrupt map or panic
+	env.svc.inflightMu.Lock()
+	countAfterUnlock := len(env.svc.inflightLocks)
+	env.svc.inflightMu.Unlock()
+	if countAfterUnlock != 0 {
+		t.Fatalf("expected inflightLocks entry to be garbage collected after unlock, got %d", countAfterUnlock)
+	}
+
+	runCtx, cancel := context.WithCancel(ctx)
+	env.svc.SetTickInterval(10 * time.Millisecond)
+	env.svc.Start(runCtx)
+	cancel()
+	env.svc.Wait()
+	if env.svc.IsRunning() {
+		t.Fatalf("expected procurement worker to be stopped after Wait()")
+	}
+}

@@ -1836,5 +1836,150 @@ func TestGetServerPriceWithModeDeductsSetupFeeFromMonthlyEquivalent(t *testing.T
 	}
 }
 
+func TestBacklogB01B02PromotionsTieringVoucherVPSPartialAndScheduledBoundary(t *testing.T) {
+	svc, _, _, _ := newTestCatalog(t)
+	ctx := context.Background()
+
+	var failVPS atomic.Bool
+	var bmCalls atomic.Int32
+	validEnd := time.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)
+
+	// Plan A ("24tier-v1"): default has €50 setup waiver (no recurring discount), degressivity12 has €15/mo recurring discount.
+	// Recurring discount MUST outrank larger one-off setup waiver for BestPromoMode!
+	// Plan B ("24voucher-v1"): pure voucher-only 20% recurring discount (€10/mo off €50/mo) — must backfill MonthlySavings=10 and PromoBadge="-20%".
+	ecoJSON := fmt.Sprintf(`{
+		"locale":{"currencyCode":"EUR"},
+		"plans":[
+			{
+				"planCode":"24tier-v1",
+				"product":"24tier",
+				"invoiceName":"Tiered Server",
+				"pricings":[
+					{"mode":"default","capacities":["renew"],"price":10000000000,"interval":1,"commitment":0},
+					{"mode":"default","capacities":["installation"],"price":5000000000,"interval":0,"promotions":[
+						{"name":"FREE_SETUP_50","context":"standard","type":"percentage","value":100,"description":"Free setup","endDate":%q}
+					]},
+					{"mode":"degressivity12","capacities":["renew"],"price":10000000000,"interval":1,"commitment":12,"promotions":[
+						{"name":"REC_15OFF","context":"standard","type":"percentage","value":15,"description":"15%% monthly off","endDate":%q}
+					]}
+				]
+			},
+			{
+				"planCode":"24voucher-v1",
+				"product":"24voucher",
+				"invoiceName":"Voucher Only Server",
+				"pricings":[
+					{"mode":"default","capacities":["renew"],"price":5000000000,"interval":1,"commitment":0,"promotions":[
+						{"name":"CLUB20","context":"voucher","type":"percentage","value":20,"description":"Voucher 20%% off","endDate":%q}
+					]}
+				]
+			}
+		]
+	}`, validEnd, validEnd, validEnd)
+	bmJSON := `{"locale":{"currencyCode":"EUR"},"plans":[{"planCode":"24rise01","product":"24rise01","invoiceName":"RISE-1","pricings":[{"mode":"default","capacities":["renew"],"price":9000000000,"interval":1}]}]}`
+	vpsJSON := `{"locale":{"currencyCode":"EUR"},"plans":[{"planCode":"vps-value","product":"vps-value","invoiceName":"VPS Value","pricings":[{"mode":"default","capacities":["renew"],"price":600000000,"interval":1}]}]}`
+	availJSON := `[{"fqn":"24tier-v1","planCode":"24tier-v1","server":"24tier","memory":"ram-32g","storage":"softraid-2x480ssd","datacenters":[{"datacenter":"gra","availability":"1H-high"}]}]`
+
+	mockOVH := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.Contains(r.URL.Path, "/order/catalog/public/eco"):
+			_, _ = w.Write([]byte(ecoJSON))
+		case strings.Contains(r.URL.Path, "/order/catalog/public/baremetalServers"):
+			bmCalls.Add(1)
+			_, _ = w.Write([]byte(bmJSON))
+		case strings.Contains(r.URL.Path, "/order/catalog/public/vps"):
+			if failVPS.Load() {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			_, _ = w.Write([]byte(vpsJSON))
+		case strings.Contains(r.URL.Path, "/dedicated/server/datacenter/availabilities"):
+			_, _ = w.Write([]byte(availJSON))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer mockOVH.Close()
+	svc.SetPublicAPIBaseURL(mockOVH.URL)
+
+	// 1. B-01: Tiered BestPromoMode + pure voucher savings & badge backfill.
+	promos, err := svc.GetPromotions(ctx, PromotionsQueryOptions{Endpoint: "ovh-eu", Zone: "IE", ForceRefresh: true})
+	if err != nil || len(promos.Plans) != 2 {
+		t.Fatalf("expected 2 promoted plans, got err=%v count=%d", err, len(promos.Plans))
+	}
+	var tierPlan, voucherPlan *CatalogPromoPlan
+	for i := range promos.Plans {
+		switch promos.Plans[i].PlanCode {
+		case "24tier-v1":
+			tierPlan = &promos.Plans[i]
+		case "24voucher-v1":
+			voucherPlan = &promos.Plans[i]
+		}
+	}
+	if tierPlan == nil || tierPlan.BestPromoMode != "degressivity12" || tierPlan.MonthlySavings != 15 || tierPlan.SetupSavings != 50 {
+		t.Fatalf("expected recurring discount mode degressivity12 to beat €50 setup-only waiver, got %+v", tierPlan)
+	}
+	if voucherPlan == nil || voucherPlan.MonthlySavings != 10 || voucherPlan.PromoBadge != "-20%" || voucherPlan.PromoDescription != "Voucher 20% off" || voucherPlan.AutoApplied {
+		t.Fatalf("expected pure voucher plan to backfill MonthlySavings=10, PromoBadge=-20%%, PromoDescription, AutoApplied=false, got %+v", voucherPlan)
+	}
+
+	// 2. B-01: ForceRefresh on ListServers must invalidate cached bm: dictionary so subsequent GetPromotions refetches.
+	beforeCalls := bmCalls.Load()
+	if _, err := svc.ListServers(ctx, ListServersOptions{Endpoint: "ovh-eu", Zone: "IE", ForceRefresh: true}); err != nil {
+		t.Fatalf("ListServers forceRefresh failed: %v", err)
+	}
+	afterServersCalls := bmCalls.Load()
+	if afterServersCalls <= beforeCalls {
+		t.Fatalf("expected ListServers forceRefresh to fetch baremetalServers")
+	}
+	if _, err := svc.GetPromotions(ctx, PromotionsQueryOptions{Endpoint: "ovh-eu", Zone: "IE", ForceRefresh: false}); err != nil {
+		t.Fatalf("GetPromotions after ListServers forceRefresh failed: %v", err)
+	}
+	if bmCalls.Load() <= afterServersCalls {
+		t.Fatalf("expected bm: dictionary cache to be invalidated by ListServers(ForceRefresh) so GetPromotions refetches")
+	}
+
+	// 3. B-02: vpsRaw one-sided outage must preserve VPS entries in full: dictionary!
+	full1, err := svc.GetDictionary(ctx, "ovh-eu", "IE", true)
+	if err != nil || full1.Plans["vps-value"].PlanCode != "vps-value" {
+		t.Fatalf("expected initial full dict to contain vps-value, got err=%v", err)
+	}
+	failVPS.Store(true)
+	full2, err := svc.GetDictionary(ctx, "ovh-eu", "IE", true)
+	if err != nil || full2.Plans["vps-value"].PlanCode != "vps-value" {
+		t.Fatalf("expected partialOutage guard to preserve vps-value when vps catalog fails, got err=%v entry=%+v", err, full2.Plans["vps-value"])
+	}
+	failVPS.Store(false)
+
+	// 4. B-02: Scheduled promo crossing StartDate/EndDate boundary must bypass SHA-256 short-circuit.
+	dictWithBoundary := &CatalogDictionary{
+		UpdatedAt:             time.Now().Add(-10 * time.Second).Unix(),
+		NextPromoTransitionAt: time.Now().Add(-1 * time.Second).Unix(),
+	}
+	if !dictCrossedPromoBoundary(dictWithBoundary, time.Now()) {
+		t.Fatalf("expected dictCrossedPromoBoundary=true when NextPromoTransitionAt is in the past")
+	}
+	// Legacy dictionary without NextPromoTransitionAt whose active promo just expired:
+	legacyExpired := &CatalogDictionary{
+		UpdatedAt: time.Now().Add(-1 * time.Hour).Unix(),
+		RealPlans: map[string]CatalogPlanEntry{
+			"24legacy": {
+				PlanCode: "24legacy",
+				PricingModes: []PlanPricingMode{
+					{
+						Mode:       "default",
+						RenewPromo: &PromoDetail{Code: "OLD", EndDate: time.Now().Add(-5 * time.Second).UTC().Format(time.RFC3339)},
+					},
+				},
+			},
+		},
+	}
+	if !dictCrossedPromoBoundary(legacyExpired, time.Now()) {
+		t.Fatalf("expected dictCrossedPromoBoundary=true for legacy cached dict with expired promo EndDate")
+	}
+}
+
+
 
 

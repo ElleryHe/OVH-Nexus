@@ -3,7 +3,9 @@ package procurement
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -70,10 +72,33 @@ func (s *Service) HandleCreateQueue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rawCoupon := stringFromAny(raw["coupon"])
-	maxMonthly := floatFromAny(raw["maxMonthlyPrice"], 0)
-	maxSetup := floatFromAny(raw["maxSetupFee"], 0)
-	if maxMonthly < 0 || maxSetup < 0 {
-		writeJSONError(w, http.StatusBadRequest, "INVALID_PRICE_CAP", "maxMonthlyPrice and maxSetupFee cannot be negative.")
+	maxMonthly, _, _, mErr := parseOptionalNonNegativeFloat(raw, "maxMonthlyPrice")
+	if mErr != nil {
+		writeJSONError(w, http.StatusBadRequest, "INVALID_PRICE_CAP", mErr.Error())
+		return
+	}
+	maxSetup, setupPresent, setupCleared, sErr := parseOptionalNonNegativeFloat(raw, "maxSetupFee")
+	if sErr != nil {
+		writeJSONError(w, http.StatusBadRequest, "INVALID_PRICE_CAP", sErr.Error())
+		return
+	}
+	qty, qErr := parseOptionalPositiveInt(raw, "quantity", 1)
+	if qErr != nil {
+		writeJSONError(w, http.StatusBadRequest, "INVALID_QUANTITY", qErr.Error())
+		return
+	}
+	maxRetries, mrErr := parseOptionalPositiveInt(raw, "maxRetryCount", 50)
+	if mrErr != nil {
+		writeJSONError(w, http.StatusBadRequest, "INVALID_RETRY_CONFIG", mrErr.Error())
+		return
+	}
+	retryInterval, riErr := parseOptionalPositiveInt(raw, "retryInterval", 30)
+	if riErr != nil {
+		writeJSONError(w, http.StatusBadRequest, "INVALID_RETRY_CONFIG", riErr.Error())
+		return
+	}
+	if err := validatePricingMode(stringFromAny(raw["pricingMode"])); err != nil {
+		writeJSONError(w, http.StatusBadRequest, "INVALID_PRICING_MODE", err.Error())
 		return
 	}
 
@@ -89,10 +114,11 @@ func (s *Service) HandleCreateQueue(w http.ResponseWriter, r *http.Request) {
 		Coupon:                  rawCoupon,
 		MaxMonthlyPrice:         maxMonthly,
 		MaxSetupFee:             maxSetup,
+		HasMaxSetupFee:          setupPresent && !setupCleared,
 		Currency:                stringFromAny(raw["currency"]),
-		Quantity:                intFromAny(raw["quantity"], 1),
-		MaxRetryCount:           intFromAny(raw["maxRetryCount"], 50),
-		RetryInterval:           intFromAny(raw["retryInterval"], 30),
+		Quantity:                qty,
+		MaxRetryCount:           maxRetries,
+		RetryInterval:           retryInterval,
 		AutoPay:                 boolFromAnyKeys(raw, "auto_pay", "autoPay"),
 		WaiveRetractationPeriod: boolFromAnyKeys(raw, "waive_retractation_period", "waiveRetractationPeriod"),
 		Source:                  stringFromAny(raw["source"]),
@@ -152,6 +178,10 @@ func (s *Service) HandleUpdateQueue(w http.ResponseWriter, r *http.Request) {
 	}
 	if v, ok := raw["pricingMode"]; ok {
 		str := stringFromAny(v)
+		if err := validatePricingMode(str); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "INVALID_PRICING_MODE", err.Error())
+			return
+		}
 		req.PricingMode = &str
 	}
 	if v, ok := raw["duration"]; ok {
@@ -166,21 +196,48 @@ func (s *Service) HandleUpdateQueue(w http.ResponseWriter, r *http.Request) {
 		str := stringFromAny(v)
 		req.Currency = &str
 	}
-	if v, ok := raw["maxMonthlyPrice"]; ok {
-		f := floatFromAny(v, 0)
+	if _, ok := raw["maxMonthlyPrice"]; ok {
+		f, _, cleared, err := parseOptionalNonNegativeFloat(raw, "maxMonthlyPrice")
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "INVALID_PRICE_CAP", err.Error())
+			return
+		}
+		if cleared {
+			f = 0
+		}
 		req.MaxMonthlyPrice = &f
 	}
-	if v, ok := raw["maxSetupFee"]; ok {
-		f := floatFromAny(v, 0)
-		req.MaxSetupFee = &f
+	if _, ok := raw["maxSetupFee"]; ok {
+		f, _, cleared, err := parseOptionalNonNegativeFloat(raw, "maxSetupFee")
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "INVALID_PRICE_CAP", err.Error())
+			return
+		}
+		if cleared {
+			req.ClearMaxSetupFee = true
+		} else {
+			req.MaxSetupFee = &f
+		}
 	}
-	if v, ok := raw["retryInterval"]; ok {
-		n := intFromAny(v, 0)
-		req.RetryInterval = &n
+	if _, ok := raw["retryInterval"]; ok {
+		n, err := parseOptionalPositiveInt(raw, "retryInterval", 0)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "INVALID_RETRY_CONFIG", err.Error())
+			return
+		}
+		if n > 0 {
+			req.RetryInterval = &n
+		}
 	}
-	if v, ok := raw["quantity"]; ok {
-		n := intFromAny(v, 1)
-		req.Quantity = &n
+	if _, ok := raw["quantity"]; ok {
+		n, err := parseOptionalPositiveInt(raw, "quantity", 0)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "INVALID_QUANTITY", err.Error())
+			return
+		}
+		if n > 0 {
+			req.Quantity = &n
+		}
 	}
 	if v, ok := firstPresent(raw, "auto_pay", "autoPay"); ok {
 		b := asBool(v)
@@ -286,6 +343,51 @@ func (s *Service) HandleQuickOrder(w http.ResponseWriter, r *http.Request) {
 		accountID = stringFromAny(raw["accountId"])
 	}
 
+	maxMonthly, _, _, mErr := parseOptionalNonNegativeFloat(raw, "maxMonthlyPrice")
+	if mErr != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"success":   false,
+			"code":      "INVALID_PRICE_CAP",
+			"errorCode": "INVALID_PRICE_CAP",
+			"error":     mErr.Error(),
+			"message":   mErr.Error(),
+		})
+		return
+	}
+	maxSetup, setupPresent, setupCleared, sErr := parseOptionalNonNegativeFloat(raw, "maxSetupFee")
+	if sErr != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"success":   false,
+			"code":      "INVALID_PRICE_CAP",
+			"errorCode": "INVALID_PRICE_CAP",
+			"error":     sErr.Error(),
+			"message":   sErr.Error(),
+		})
+		return
+	}
+	qty, qErr := parseOptionalPositiveInt(raw, "quantity", 1)
+	if qErr != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"success":   false,
+			"code":      "INVALID_QUANTITY",
+			"errorCode": "INVALID_QUANTITY",
+			"error":     qErr.Error(),
+			"message":   qErr.Error(),
+		})
+		return
+	}
+	pricingMode := stringFromAny(raw["pricingMode"])
+	if err := validatePricingMode(pricingMode); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"success":   false,
+			"code":      "INVALID_PRICING_MODE",
+			"errorCode": "INVALID_PRICING_MODE",
+			"error":     err.Error(),
+			"message":   err.Error(),
+		})
+		return
+	}
+
 	res, statusCode, _ := s.QuickOrder(r.Context(), QuickOrderRequest{
 		AccountID:               accountID,
 		PlanCode:                stringFromAny(raw["planCode"]),
@@ -293,12 +395,13 @@ func (s *Service) HandleQuickOrder(w http.ResponseWriter, r *http.Request) {
 		Options:                 stringsFromAny(raw["options"]),
 		ConfigKey:               stringFromAny(raw["configKey"]),
 		ConfigLabel:             stringFromAny(raw["configLabel"]),
-		PricingMode:             stringFromAny(raw["pricingMode"]),
+		PricingMode:             pricingMode,
 		Duration:                stringFromAny(raw["duration"]),
 		Coupon:                  stringFromAny(raw["coupon"]),
-		Quantity:                intFromAny(raw["quantity"], 1),
-		MaxMonthlyPrice:         floatFromAny(raw["maxMonthlyPrice"], 0),
-		MaxSetupFee:             floatFromAny(raw["maxSetupFee"], 0),
+		Quantity:                qty,
+		MaxMonthlyPrice:         maxMonthly,
+		MaxSetupFee:             maxSetup,
+		HasMaxSetupFee:          setupPresent && !setupCleared,
 		Currency:                stringFromAny(raw["currency"]),
 		Subsidiary:              stringFromAny(raw["subsidiary"]),
 		SkipPriceCheck:          boolFromAnyKeys(raw, "skipPriceCheck"),
@@ -477,6 +580,90 @@ func intFromAny(v any, fallback int) int {
 	default:
 		return fallback
 	}
+}
+
+func parseOptionalNonNegativeFloat(raw map[string]any, key string) (val float64, present bool, cleared bool, err error) {
+	v, ok := raw[key]
+	if !ok {
+		return 0, false, false, nil
+	}
+	if v == nil {
+		return 0, true, true, nil
+	}
+	switch t := v.(type) {
+	case float64:
+		val = t
+	case float32:
+		val = float64(t)
+	case int:
+		val = float64(t)
+	case int64:
+		val = float64(t)
+	case json.Number:
+		f, parseErr := t.Float64()
+		if parseErr != nil {
+			return 0, true, false, fmt.Errorf("%s must be a valid finite non-negative number", key)
+		}
+		val = f
+	case string:
+		trimmed := strings.TrimSpace(t)
+		if trimmed == "" {
+			return 0, true, true, nil
+		}
+		f, parseErr := strconv.ParseFloat(trimmed, 64)
+		if parseErr != nil {
+			return 0, true, false, fmt.Errorf("%s must be a valid finite non-negative number", key)
+		}
+		val = f
+	default:
+		return 0, true, false, fmt.Errorf("%s must be a finite non-negative number", key)
+	}
+	if math.IsNaN(val) || math.IsInf(val, 0) || val < 0 {
+		return 0, true, false, fmt.Errorf("%s must be a finite non-negative number", key)
+	}
+	return val, true, false, nil
+}
+
+func parseOptionalPositiveInt(raw map[string]any, key string, fallback int) (int, error) {
+	v, ok := raw[key]
+	if !ok || v == nil {
+		return fallback, nil
+	}
+	var f float64
+	switch t := v.(type) {
+	case int:
+		f = float64(t)
+	case int64:
+		f = float64(t)
+	case float64:
+		f = t
+	case json.Number:
+		parsed, err := t.Float64()
+		if err != nil {
+			return 0, fmt.Errorf("%s must be a valid integer", key)
+		}
+		f = parsed
+	case string:
+		trimmed := strings.TrimSpace(t)
+		if trimmed == "" {
+			return fallback, nil
+		}
+		parsed, err := strconv.ParseFloat(trimmed, 64)
+		if err != nil {
+			return 0, fmt.Errorf("%s must be a valid integer", key)
+		}
+		f = parsed
+	default:
+		return 0, fmt.Errorf("%s must be a valid integer", key)
+	}
+	if math.IsNaN(f) || math.IsInf(f, 0) || f < 0 || math.Trunc(f) != f {
+		return 0, fmt.Errorf("%s must be a finite non-negative integer", key)
+	}
+	n := int(f)
+	if n == 0 {
+		return fallback, nil
+	}
+	return n, nil
 }
 
 func floatFromAny(v any, fallback float64) float64 {

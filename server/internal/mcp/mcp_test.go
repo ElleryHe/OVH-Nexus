@@ -2190,4 +2190,99 @@ func TestSecurityHotfixQuoteCapNegativeLimitsInvalidModeAndAutoCouponStrip(t *te
 	}
 }
 
+func TestBacklogB08PrivacyShieldBoundariesCompressedIPv6BatchLimitAndZeroSetupFee(t *testing.T) {
+	env := setupMCPTest(t)
+	ctx := context.Background()
+
+	// 1. Word-boundary forward alias replacement prevents shorter tokens from corrupting longer ones.
+	shield := env.svc.shield
+	_, _ = shield.Register(ctx, "ip", "198.51.100.1", nil)
+	_, _ = shield.Register(ctx, "order", "12345", nil)
+	_, _ = shield.Register(ctx, "account", "acc-1", nil)
+
+	scrubbed := shield.ScrubText("Exact 198.51.100.1 and longer 198.51.100.10; order #12345 vs #123456; acct acc-1 vs acc-10")
+	if !strings.Contains(scrubbed, "Exact ip-01 ") {
+		t.Fatalf("expected exact 198.51.100.1 to map to ip-01, got %q", scrubbed)
+	}
+	if strings.Contains(scrubbed, "ip-010") {
+		t.Fatalf("expected 198.51.100.10 NOT to be corrupted into ip-010, got %q", scrubbed)
+	}
+	if !strings.Contains(scrubbed, "order #ord-01 vs #123456") {
+		t.Fatalf("expected #12345 mapped to #ord-01 while #123456 untouched, got %q", scrubbed)
+	}
+	if !strings.Contains(scrubbed, "acct acct-01 vs acc-10") {
+		t.Fatalf("expected acc-1 mapped to acct-01 while acc-10 untouched, got %q", scrubbed)
+	}
+
+	// 2. Compressed IPv6 addresses (leading/trailing ::, CIDR) are scrubbed while wall-clock timestamps stay intact.
+	ipv6In := "Hosts: ::1, fe80::, 2001:db8::/32, [2001:db8::cafe]:443 at 12:34:56 UTC"
+	ipv6Out := shield.ScrubText(ipv6In)
+	if strings.Contains(ipv6Out, "::1") && !strings.Contains(ipv6Out, "*::1") {
+		t.Fatalf("expected ::1 scrubbed to *::1, got %q", ipv6Out)
+	}
+	if strings.Contains(ipv6Out, "fe80::") || strings.Contains(ipv6Out, "2001:db8::") {
+		t.Fatalf("expected compressed IPv6 addresses scrubbed, got %q", ipv6Out)
+	}
+	if !strings.Contains(ipv6Out, "at 12:34:56 UTC") {
+		t.Fatalf("expected wall-clock timestamp 12:34:56 to remain intact, got %q", ipv6Out)
+	}
+	if !hasValidIPv6("::1") || !hasValidIPv6("fe80::") || hasValidIPv6("12:34:56") {
+		t.Fatalf("unexpected hasValidIPv6 results for ::1 / fe80:: / 12:34:56")
+	}
+
+	// 3. JSON-RPC 2.0 batch exceeding maxMCPBatchSize (20) is rejected with 400 and -32600.
+	if _, err := env.store.UpsertAccount(ctx, store.OVHAccount{
+		ID:          "acc-b08",
+		Alias:       "B08 Account",
+		Endpoint:    "ovh-eu",
+		Zone:        "IE",
+		AppKey:      "ak-b08",
+		AppSecret:   "as-b08",
+		ConsumerKey: "ck-b08",
+		IsDefault:   true,
+	}); err != nil {
+		t.Fatalf("UpsertAccount: %v", err)
+	}
+	recCfg := doHTTP(t, env.router, http.MethodPut, "/api/mcp/settings", map[string]any{
+		"enabled":          true,
+		"allowAllAccounts": true,
+		"scopes":           map[string]any{"read": true, "procurement": true},
+	}, nil)
+	token := decodeJSONMap(t, recCfg)["data"].(map[string]any)["revealedToken"].(string)
+	oversizedBatch := make([]map[string]any, 0, maxMCPBatchSize+1)
+	for i := 0; i < maxMCPBatchSize+1; i++ {
+		oversizedBatch = append(oversizedBatch, map[string]any{
+			"jsonrpc": "2.0",
+			"id":      i + 1,
+			"method":  "ping",
+		})
+	}
+	rawBatch, _ := json.Marshal(oversizedBatch)
+	req := httptest.NewRequest(http.MethodPost, "/api/mcp", bytes.NewReader(rawBatch))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	env.router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "-32600") {
+		t.Fatalf("expected 400 -32600 for batch size %d, got %d body=%s", len(oversizedBatch), rec.Code, rec.Body.String())
+	}
+
+	// 4. B-03 MCP queue_add accepts explicit max_setup_fee: 0 and persists HasMaxSetupFee=true.
+	zeroRes, isErr, rawZero := mcpCallTool(t, env, token, "queue_add", map[string]any{
+		"plan_code":     "24sys02-v3",
+		"datacenters":   []string{"gra"},
+		"max_setup_fee": 0,
+	})
+	if isErr {
+		t.Fatalf("expected queue_add with max_setup_fee=0 to succeed, got raw=%s", rawZero)
+	}
+	if gotFee, ok := zeroRes["maxSetupFee"].(float64); !ok || gotFee != 0 {
+		t.Fatalf("expected maxSetupFee=0 in queue_add result, got %+v", zeroRes)
+	}
+	items, _ := env.store.ListQueue(ctx, "")
+	if len(items) == 0 || !items[len(items)-1].HasMaxSetupFee || items[len(items)-1].MaxSetupFee != 0 {
+		t.Fatalf("expected persisted HasMaxSetupFee=true & MaxSetupFee=0, got %+v", items[len(items)-1])
+	}
+}
+
 

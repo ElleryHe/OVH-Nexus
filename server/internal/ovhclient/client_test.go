@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/ovh/go-ovh/ovh"
 
@@ -149,5 +150,25 @@ func TestMaxBytesReaderGzipCRCAndCallWithRetry429(t *testing.T) {
 	})
 	if err == nil || attempts.Load() != 1 {
 		t.Fatalf("expected CallWithRetry NOT to retry 400, got err=%v attempts=%d", err, attempts.Load())
+	}
+
+	// 4. R1-L1: ParseRetryAfterHeader supports both delta-seconds and HTTP-date, and CallWithRetry honors Retry-After + jitter.
+	baseNow := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+	if d, ok := ParseRetryAfterHeader("7", baseNow); !ok || d != 7*time.Second {
+		t.Fatalf("expected 7s from delta-seconds Retry-After, got ok=%v d=%v", ok, d)
+	}
+	futureDate := baseNow.Add(12 * time.Second).Format(http.TimeFormat)
+	if d, ok := ParseRetryAfterHeader(futureDate, baseNow); !ok || d != 12*time.Second {
+		t.Fatalf("expected 12s from HTTP-date Retry-After, got ok=%v d=%v", ok, d)
+	}
+	if d := computeRetryDelay(2*time.Second, &HTTPStatusError{StatusCode: 429, RetryAfterDelay: 50 * time.Millisecond}); d != 50*time.Millisecond {
+		t.Fatalf("expected computeRetryDelay to honor RetryAfterDelay=50ms, got %v", d)
+	}
+	// Verify jitter stays within +-20% band [1.6s, 2.4s].
+	for i := 0; i < 30; i++ {
+		d := computeRetryDelay(2*time.Second, errors.New("net reset"))
+		if d < 1600*time.Millisecond || d > 2400*time.Millisecond {
+			t.Fatalf("expected jittered delay in [1.6s, 2.4s], got %v", d)
+		}
 	}
 }

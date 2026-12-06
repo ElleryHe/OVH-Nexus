@@ -9,6 +9,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api } from '@/utils/apiClient';
+import { useAPI } from '@/context/APIContext';
 import { useLocale } from '@/context/LocaleContext';
 import type {
   CatalogPromotionsResponse,
@@ -33,6 +34,7 @@ interface OrderPromoDebugPanelProps {
   selectedOptions: string[];
   coupon: string;
   isAuthenticated: boolean;
+  accountId?: string;
   onClearCoupon: () => void;
   onSwitchMode: (mode: string) => void;
 }
@@ -58,18 +60,21 @@ export const OrderPromoDebugPanel: React.FC<OrderPromoDebugPanelProps> = ({
   selectedOptions,
   coupon,
   isAuthenticated,
+  accountId,
   onClearCoupon,
   onSwitchMode,
 }) => {
+  const { currentAccountId } = useAPI();
   const { t } = useLocale();
+  const effectiveAccountId = accountId ?? currentAccountId ?? '';
   const [isProbing, setIsProbing] = useState(false);
   const [probeResult, setProbeResult] = useState<ServerPriceProbeResult | null>(null);
   const probeAbortRef = useRef<AbortController | null>(null);
   const probeSeqRef = useRef(0);
 
-  // Reset stale cart probe and cancel any in-flight request whenever plan/mode/duration/options/coupon/dc changes.
+  // Reset stale cart probe and cancel any in-flight request whenever account/plan/mode/duration/options/coupon/dc changes.
   const sortedOptionsKey = [...selectedOptions].sort().join(',');
-  const probeKey = `${server.planCode}|${activeModeKey}|${activeDuration}|${selectedDatacenter}|${sortedOptionsKey}|${coupon.trim()}`;
+  const probeKey = `${effectiveAccountId}|${server.planCode}|${activeModeKey}|${activeDuration}|${selectedDatacenter}|${sortedOptionsKey}|${coupon.trim()}`;
   useEffect(() => {
     probeSeqRef.current += 1;
     if (probeAbortRef.current) {

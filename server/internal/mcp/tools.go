@@ -268,7 +268,7 @@ var toolDefinitions = []ToolDefinition{
 				"pricing_mode":      map[string]any{"type": "string", "enum": []string{"default", "upfront12", "upfront24"}, "default": "default", "description": "Billing / commitment pricing mode ('default', 'upfront12', or 'upfront24')."},
 				"coupon":            map[string]any{"type": "string", "description": "Optional private OVH cart voucher/coupon code (fail-fast if rejected by OVH). Do NOT pass auto-applied catalog campaign IDs here."},
 				"max_monthly_price": map[string]any{"type": "number", "description": "Optional maximum acceptable monthly equivalent price (ex-VAT, must be > 0). Aborts auto-order if live cart quote exceeds this cap."},
-				"max_setup_fee":     map[string]any{"type": "number", "description": "Optional maximum acceptable installation/setup fee (ex-VAT, must be > 0). Aborts auto-order if live cart setup fee exceeds this cap."},
+				"max_setup_fee":     map[string]any{"type": "number", "description": "Optional maximum acceptable installation/setup fee (ex-VAT, >= 0; pass 0 to require free installation). Aborts auto-order if live cart setup fee exceeds this cap."},
 				"profile":           map[string]any{"type": "string", "description": "Optional account profile alias (e.g. 'acct-01')."},
 			},
 			"required":             []string{"plan_code", "datacenters"},
@@ -2009,6 +2009,46 @@ func validateMCPPricingMode(raw string) (string, string, int, error) {
 	return mode, dur, interval, nil
 }
 
+func parseOptionalNonNegativeFloat(args map[string]any, key string) (float64, bool, error) {
+	raw, exists := args[key]
+	if !exists || raw == nil {
+		return 0, false, nil
+	}
+	var val float64
+	switch v := raw.(type) {
+	case float64:
+		val = v
+	case float32:
+		val = float64(v)
+	case int:
+		val = float64(v)
+	case int64:
+		val = float64(v)
+	case json.Number:
+		f, err := v.Float64()
+		if err != nil {
+			return 0, true, fmt.Errorf("`%s` must be a valid non-negative number", key)
+		}
+		val = f
+	case string:
+		trimmed := strings.TrimSpace(v)
+		if trimmed == "" {
+			return 0, false, nil
+		}
+		f, err := strconv.ParseFloat(trimmed, 64)
+		if err != nil {
+			return 0, true, fmt.Errorf("`%s` must be a valid non-negative number", key)
+		}
+		val = f
+	default:
+		return 0, true, fmt.Errorf("`%s` must be a non-negative number", key)
+	}
+	if math.IsNaN(val) || math.IsInf(val, 0) || val < 0 {
+		return 0, true, fmt.Errorf("`%s` must be a finite number >= 0 (omit the parameter if no limit is desired)", key)
+	}
+	return val, true, nil
+}
+
 func parseOptionalPositiveFloat(args map[string]any, key string) (float64, bool, error) {
 	raw, exists := args[key]
 	if !exists || raw == nil {
@@ -2436,7 +2476,7 @@ func (s *Service) toolQueueAdd(ctx context.Context, cfg *store.MCPConfig, args m
 	if mErr != nil {
 		return nil, "", mErr
 	}
-	maxSetupFee, _, sErr := parseOptionalPositiveFloat(args, "max_setup_fee")
+	maxSetupFee, hasMaxSetupFee, sErr := parseOptionalNonNegativeFloat(args, "max_setup_fee")
 	if sErr != nil {
 		return nil, "", sErr
 	}
@@ -2466,6 +2506,7 @@ func (s *Service) toolQueueAdd(ctx context.Context, cfg *store.MCPConfig, args m
 		Coupon:                  coupon,
 		MaxMonthlyPrice:         maxMonthlyPrice,
 		MaxSetupFee:             maxSetupFee,
+		HasMaxSetupFee:          hasMaxSetupFee,
 		Quantity:                1,
 		MaxRetryCount:           50,
 		Status:                  "running",
@@ -2499,7 +2540,7 @@ func (s *Service) toolQueueAdd(ctx context.Context, cfg *store.MCPConfig, args m
 	if maxMonthlyPrice > 0 {
 		resMap["maxMonthlyPrice"] = maxMonthlyPrice
 	}
-	if maxSetupFee > 0 {
+	if hasMaxSetupFee {
 		resMap["maxSetupFee"] = maxSetupFee
 	}
 	return resMap, fmt.Sprintf("Added Auto-Order Queue task %s for %s @ %s (%s, auto_pay=false, quantity=1).", created.ID, planCode, strings.ToUpper(strings.Join(dcs, ",")), pricingMode), nil

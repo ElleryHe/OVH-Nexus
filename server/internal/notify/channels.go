@@ -14,10 +14,12 @@ import (
 	"net"
 	"net/http"
 	"net/mail"
+	"net/netip"
 	"net/smtp"
 	"net/textproto"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -101,7 +103,7 @@ func (d *Dispatcher) postTelegramJSON(ctx context.Context, targetURL string, pay
 		return 0, "", fmt.Errorf("build telegram request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "ovh-nexus/1.3.0")
+	req.Header.Set("User-Agent", "ovh-nexus/1.4.1")
 
 	client := d.httpClient
 	if client == nil {
@@ -119,14 +121,15 @@ func (d *Dispatcher) postTelegramJSON(ctx context.Context, targetURL string, pay
 
 // SMTPMessage encapsulates a formatted MIME email passed to the SMTP sender.
 type SMTPMessage struct {
-	Host       string
-	Port       int
-	Security   string
-	Username   string
-	Password   string
-	From       string
-	Recipients []string
-	RawMIME    []byte
+	Host             string
+	Port             int
+	Security         string
+	Username         string
+	Password         string
+	From             string
+	Recipients       []string
+	RawMIME          []byte
+	AllowPrivateSMTP bool
 }
 
 func (d *Dispatcher) sendSMTP(ctx context.Context, cfg map[string]any, rendered RenderedNotification) error {
@@ -164,14 +167,15 @@ func (d *Dispatcher) sendSMTP(ctx context.Context, cfg map[string]any, rendered 
 	}
 
 	msg := SMTPMessage{
-		Host:       host,
-		Port:       port,
-		Security:   security,
-		Username:   username,
-		Password:   password,
-		From:       fromAddr,
-		Recipients: recipients,
-		RawMIME:    rawMIME,
+		Host:             host,
+		Port:             port,
+		Security:         security,
+		Username:         username,
+		Password:         password,
+		From:             fromAddr,
+		Recipients:       recipients,
+		RawMIME:          rawMIME,
+		AllowPrivateSMTP: d.allowPrivateSMTP,
 	}
 
 	if d.smtpSendFn != nil {
@@ -234,7 +238,50 @@ func buildMIMEMessage(fromName, fromAddr string, recipients []string, rendered R
 	return out.Bytes(), nil
 }
 
+var (
+	smtpCGNATPrefix      = netip.MustParsePrefix("100.64.0.0/10")
+	smtpThisNetPrefix    = netip.MustParsePrefix("0.0.0.0/8")
+	smtpBroadcastAddr    = netip.MustParseAddr("255.255.255.255")
+	ErrSMTPBlockedTarget = errors.New("smtp target address is blocked by outbound network security policy")
+)
+
+func validateSMTPAddr(addr netip.Addr, allowPrivate bool) error {
+	if !addr.IsValid() {
+		return fmt.Errorf("%w: invalid IP address", ErrSMTPBlockedTarget)
+	}
+	a := addr.Unmap()
+	// Always block unspecified, link-local / cloud metadata (169.254.0.0/16, fe80::/10), multicast, and broadcast.
+	if a.IsUnspecified() || a.IsLinkLocalUnicast() || a.IsLinkLocalMulticast() || a.IsMulticast() || a == smtpBroadcastAddr || smtpThisNetPrefix.Contains(a) {
+		return fmt.Errorf("%w: destination %s is link-local, metadata, or non-routable", ErrSMTPBlockedTarget, a.String())
+	}
+	if !allowPrivate {
+		if a.IsLoopback() || a.IsPrivate() || smtpCGNATPrefix.Contains(a) {
+			return fmt.Errorf("%w: destination %s is a loopback or private address (set ALLOW_PRIVATE_SMTP=true to allow private mail relays)", ErrSMTPBlockedTarget, a.String())
+		}
+	}
+	return nil
+}
+
+func smtpDialControl(allowPrivate bool) func(network, address string, c syscall.RawConn) error {
+	return func(_ string, address string, _ syscall.RawConn) error {
+		host, _, err := net.SplitHostPort(address)
+		if err != nil {
+			host = address
+		}
+		ip, err := netip.ParseAddr(strings.TrimSpace(host))
+		if err != nil {
+			return fmt.Errorf("%w: unable to parse resolved IP %q", ErrSMTPBlockedTarget, host)
+		}
+		return validateSMTPAddr(ip, allowPrivate)
+	}
+}
+
 func defaultSMTPSend(ctx context.Context, msg SMTPMessage) error {
+	if literalIP, err := netip.ParseAddr(strings.TrimSpace(msg.Host)); err == nil {
+		if err := validateSMTPAddr(literalIP, msg.AllowPrivateSMTP); err != nil {
+			return err
+		}
+	}
 	addr := net.JoinHostPort(msg.Host, strconv.Itoa(msg.Port))
 	dialTimeout := 15 * time.Second
 	if dl, ok := ctx.Deadline(); ok {
@@ -243,7 +290,10 @@ func defaultSMTPSend(ctx context.Context, msg SMTPMessage) error {
 		}
 	}
 
-	dialer := &net.Dialer{Timeout: dialTimeout}
+	dialer := &net.Dialer{
+		Timeout: dialTimeout,
+		Control: smtpDialControl(msg.AllowPrivateSMTP),
+	}
 	tlsCfg := &tls.Config{
 		ServerName: msg.Host,
 		MinVersion: tls.VersionTLS12,

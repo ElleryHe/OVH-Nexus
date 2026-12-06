@@ -12,7 +12,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"ovh-nexus/server/internal/catalog"
@@ -39,66 +38,34 @@ type skuFastRecheckState struct {
 	listedAtLoaded bool
 }
 
-var (
-	skuFastRecheckMu     sync.Mutex
-	skuFastRecheckStates = make(map[*Service]*skuFastRecheckState)
-)
-
-func getSKUFastRecheckState(s *Service) *skuFastRecheckState {
-	skuFastRecheckMu.Lock()
-	defer skuFastRecheckMu.Unlock()
-	st, ok := skuFastRecheckStates[s]
-	if !ok {
-		st = &skuFastRecheckState{
-			listedAtByCode: make(map[string]string),
-		}
-		skuFastRecheckStates[s] = st
-	}
-	return st
-}
-
 // SetSKUFastRecheckDelay overrides the 20s missing-SKU confirmation delay (intended for tests).
 func (s *Service) SetSKUFastRecheckDelay(d time.Duration) {
-	skuFastRecheckMu.Lock()
-	defer skuFastRecheckMu.Unlock()
-	st, ok := skuFastRecheckStates[s]
-	if !ok {
-		st = &skuFastRecheckState{
-			listedAtByCode: make(map[string]string),
-		}
-		skuFastRecheckStates[s] = st
-	}
-	st.delayOverride = d
+	s.skuStateMu.Lock()
+	defer s.skuStateMu.Unlock()
+	s.skuFastRecheck.delayOverride = d
 }
 
 func (s *Service) scheduleSKUFastRecheck() {
-	skuFastRecheckMu.Lock()
-	st, ok := skuFastRecheckStates[s]
-	if !ok {
-		st = &skuFastRecheckState{
-			listedAtByCode: make(map[string]string),
-		}
-		skuFastRecheckStates[s] = st
-	}
+	s.skuStateMu.Lock()
 	delay := defaultSKUFastRecheckDur
-	hasOverride := st.delayOverride > 0
+	hasOverride := s.skuFastRecheck.delayOverride > 0
 	if hasOverride {
-		delay = st.delayOverride
+		delay = s.skuFastRecheck.delayOverride
 	}
 	if !s.skuRunning.Load() && !hasOverride {
-		skuFastRecheckMu.Unlock()
+		s.skuStateMu.Unlock()
 		return
 	}
-	if st.pending {
-		skuFastRecheckMu.Unlock()
+	if s.skuFastRecheck.pending {
+		s.skuStateMu.Unlock()
 		return
 	}
-	st.pending = true
-	st.timer = time.AfterFunc(delay, func() {
-		skuFastRecheckMu.Lock()
-		st.pending = false
-		st.timer = nil
-		skuFastRecheckMu.Unlock()
+	s.skuFastRecheck.pending = true
+	s.skuFastRecheck.timer = time.AfterFunc(delay, func() {
+		s.skuStateMu.Lock()
+		s.skuFastRecheck.pending = false
+		s.skuFastRecheck.timer = nil
+		s.skuStateMu.Unlock()
 
 		if !s.skuRunning.Load() && !hasOverride {
 			return
@@ -109,19 +76,17 @@ func (s *Service) scheduleSKUFastRecheck() {
 		}
 		_, _ = s.checkSKUOnce(ctx, false, true)
 	})
-	skuFastRecheckMu.Unlock()
+	s.skuStateMu.Unlock()
 }
 
 func (s *Service) cancelSKUFastRecheck() {
-	skuFastRecheckMu.Lock()
-	if st, ok := skuFastRecheckStates[s]; ok {
-		if st.timer != nil {
-			st.timer.Stop()
-			st.timer = nil
-		}
-		st.pending = false
+	s.skuStateMu.Lock()
+	if s.skuFastRecheck.timer != nil {
+		s.skuFastRecheck.timer.Stop()
+		s.skuFastRecheck.timer = nil
 	}
-	skuFastRecheckMu.Unlock()
+	s.skuFastRecheck.pending = false
+	s.skuStateMu.Unlock()
 }
 
 func (s *Service) ensureCatalogListedAtResolver() {
@@ -137,10 +102,9 @@ func (s *Service) ResolveSKUListedAt(planCode string) string {
 	if pc == "" {
 		return ""
 	}
-	skuFastRecheckMu.Lock()
-	st := skuFastRecheckStates[s]
-	loaded := st != nil && st.listedAtLoaded
-	skuFastRecheckMu.Unlock()
+	s.skuStateMu.Lock()
+	loaded := s.skuFastRecheck.listedAtLoaded
+	s.skuStateMu.Unlock()
 	if !loaded && s.store != nil {
 		if state, err := s.store.LoadSKUWatcherState(context.Background()); err == nil && state != nil {
 			var history []SKUChangeRecord
@@ -155,21 +119,20 @@ func (s *Service) ResolveSKUListedAt(planCode string) string {
 			s.updateCachedListedAtMap(skus)
 		}
 	}
-	skuFastRecheckMu.Lock()
-	st = skuFastRecheckStates[s]
-	if st != nil && len(st.listedAtByCode) > 0 {
-		if ts := st.listedAtByCode[strings.ToLower(pc)]; ts != "" {
-			skuFastRecheckMu.Unlock()
+	s.skuStateMu.Lock()
+	if len(s.skuFastRecheck.listedAtByCode) > 0 {
+		if ts := s.skuFastRecheck.listedAtByCode[strings.ToLower(pc)]; ts != "" {
+			s.skuStateMu.Unlock()
 			return ts
 		}
 		if base, _ := catalog.ParsePlanRegion(pc); base != "" {
-			if ts := st.listedAtByCode[strings.ToLower(base)]; ts != "" {
-				skuFastRecheckMu.Unlock()
+			if ts := s.skuFastRecheck.listedAtByCode[strings.ToLower(base)]; ts != "" {
+				s.skuStateMu.Unlock()
 				return ts
 			}
 		}
 	}
-	skuFastRecheckMu.Unlock()
+	s.skuStateMu.Unlock()
 	return ""
 }
 
@@ -194,15 +157,10 @@ func (s *Service) updateCachedListedAtMap(skus map[string]TrackedSKU) {
 			}
 		}
 	}
-	skuFastRecheckMu.Lock()
-	st, ok := skuFastRecheckStates[s]
-	if !ok {
-		st = &skuFastRecheckState{}
-		skuFastRecheckStates[s] = st
-	}
-	st.listedAtByCode = m
-	st.listedAtLoaded = true
-	skuFastRecheckMu.Unlock()
+	s.skuStateMu.Lock()
+	s.skuFastRecheck.listedAtByCode = m
+	s.skuFastRecheck.listedAtLoaded = true
+	s.skuStateMu.Unlock()
 }
 
 // TrackedSKU captures the baseline state of a dedicated server SKU in the public catalog.
@@ -331,7 +289,9 @@ func (s *Service) StartSKUWatcher(ctx context.Context) {
 		s.log.Info(logger.SourceSKUWatcher, "Public SKU watcher started")
 	}
 
+	s.workerWg.Add(1)
 	go func() {
+		defer s.workerWg.Done()
 		defer s.skuRunning.Store(false)
 		ticker := time.NewTicker(30 * time.Second)
 		defer ticker.Stop()

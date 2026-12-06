@@ -108,6 +108,24 @@ func doHTTPJSON(
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	// Simulate browser same-origin Origin header for cookie-based mutations unless caller overrides headers.
+	if method == http.MethodPost || method == http.MethodPut || method == http.MethodPatch || method == http.MethodDelete {
+		hasExplicitOrigin := false
+		hasProgrammaticAuth := false
+		for k := range headers {
+			switch strings.ToLower(k) {
+			case "origin", "sec-fetch-site", "referer":
+				hasExplicitOrigin = true
+			case "x-api-key", "x-internal-token", "authorization":
+				hasProgrammaticAuth = true
+			}
+		}
+		if !hasExplicitOrigin && !hasProgrammaticAuth {
+			if u, parseErr := url.Parse(targetURL); parseErr == nil && u.Scheme != "" && u.Host != "" {
+				req.Header.Set("Origin", u.Scheme+"://"+u.Host)
+			}
+		}
+	}
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
@@ -280,6 +298,7 @@ func TestHTTPServerHardeningHealthGzipCSPAndSPA(t *testing.T) {
 	oversized := bytes.Repeat([]byte("a"), int(MaxRequestBodyBytes)+128)
 	reqBig, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/queue", bytes.NewReader(oversized))
 	reqBig.Header.Set("Content-Type", "application/json")
+	reqBig.Header.Set("Origin", ts.URL)
 	respBig, err := client.Do(reqBig)
 	if err != nil {
 		t.Fatalf("oversized request failed: %v", err)
@@ -1711,5 +1730,52 @@ func TestSecurityHotfixCORSWildcardCSRFAndHSTS(t *testing.T) {
 	hCSRF.ServeHTTP(recProgAPIKey, reqProgAPIKey)
 	if recProgAPIKey.Code != http.StatusOK {
 		t.Fatalf("expected non-cookie X-API-Key POST to pass CSRF middleware, got %d", recProgAPIKey.Code)
+	}
+
+	// 5. B-04: Three empty headers (Origin/Sec-Fetch-Site/Referer) are rejected with 403 on Cookie mutations & login/logout.
+	reqEmptyCookie := httptest.NewRequest(http.MethodPost, "https://panel.example/api/queue", nil)
+	reqEmptyCookie.AddCookie(&http.Cookie{Name: "ovh_session", Value: "tok"})
+	recEmptyCookie := httptest.NewRecorder()
+	hCSRF.ServeHTTP(recEmptyCookie, reqEmptyCookie)
+	if recEmptyCookie.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 CSRF_ORIGIN_REQUIRED for headerless cookie POST, got %d", recEmptyCookie.Code)
+	}
+
+	reqEmptyLogin := httptest.NewRequest(http.MethodPost, "https://panel.example/api/auth/login", nil)
+	recEmptyLogin := httptest.NewRecorder()
+	hCSRF.ServeHTTP(recEmptyLogin, reqEmptyLogin)
+	if recEmptyLogin.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 CSRF_ORIGIN_REQUIRED for headerless /api/auth/login POST, got %d", recEmptyLogin.Code)
+	}
+
+	// 6. B-04: Verified loopback X-API-Key skips Cookie CSRF even if a stale/expired ovh_session cookie is attached.
+	_, router, _ := newTestApp(t)
+	ts := httptest.NewServer(router)
+	defer ts.Close()
+
+	reqStaleCookieLoopback, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/queue/clear", nil)
+	reqStaleCookieLoopback.AddCookie(&http.Cookie{Name: "ovh_session", Value: "stale-expired-cookie"})
+	reqStaleCookieLoopback.Header.Set("X-API-Key", testSecretKey)
+	// Do NOT set Origin / Sec-Fetch-Site / Referer; valid loopback X-API-Key must pass end-to-end!
+	respStaleLoopback, err := (&http.Client{}).Do(reqStaleCookieLoopback)
+	if err != nil {
+		t.Fatalf("stale-cookie loopback X-API-Key request failed: %v", err)
+	}
+	_ = respStaleLoopback.Body.Close()
+	if respStaleLoopback.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 for verified loopback X-API-Key with stale cookie & no Origin, got %d", respStaleLoopback.StatusCode)
+	}
+
+	// Forged X-API-Key with stale cookie and no Origin MUST still be rejected with 403 CSRF!
+	reqForgedLoopback, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/queue/clear", nil)
+	reqForgedLoopback.AddCookie(&http.Cookie{Name: "ovh_session", Value: "stale-expired-cookie"})
+	reqForgedLoopback.Header.Set("X-API-Key", "wrong-key")
+	respForgedLoopback, err := (&http.Client{}).Do(reqForgedLoopback)
+	if err != nil {
+		t.Fatalf("forged-key request failed: %v", err)
+	}
+	_ = respForgedLoopback.Body.Close()
+	if respForgedLoopback.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for forged X-API-Key with stale cookie & no Origin, got %d", respForgedLoopback.StatusCode)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -1282,5 +1283,65 @@ func TestFleetRoutesProtectedByAuthAndTOTP(t *testing.T) {
 	rec = doReq(t, env.router, http.MethodPost, "/api/server-control/ns1.ip.net/reboot", nil, headers)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200 with fresh X-TOTP-Code, got %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestBacklogB07ResolveServerIPv4CIDRAndUnauthorizedFallbackBlock(t *testing.T) {
+	env := setupFleetTest(t, false)
+	ctx := context.Background()
+	if _, err := env.store.UpsertAccount(ctx, store.OVHAccount{
+		ID:          "fw-acc",
+		Alias:       "FW",
+		Endpoint:    "ovh-eu",
+		Zone:        "IE",
+		AppKey:      "ak_fw_12345678",
+		AppSecret:   "as_fw_12345678",
+		ConsumerKey: "ck_fw_12345678",
+		IsDefault:   true,
+	}); err != nil {
+		t.Fatalf("UpsertAccount: %v", err)
+	}
+	env.attachAccountClient("fw-acc")
+
+	env.mockOVH.handler = func(method, path string, _ any) (any, error) {
+		switch {
+		case method == http.MethodGet && path == "/dedicated/server/ns1.ip.net/ips":
+			return []string{"198.51.100.10/32", "203.0.113.16/28", "2001:db8::/64"}, nil
+		case method == http.MethodGet && strings.HasPrefix(path, "/ip/203.0.113.16%2F28/firewall/203.0.113.20"):
+			return map[string]any{"ipOnFirewall": "203.0.113.20", "enabled": true, "state": "ok"}, nil
+		case method == http.MethodGet && strings.HasPrefix(path, "/ip/203.0.113.16%2F28/mitigation/203.0.113.20"):
+			return map[string]any{"ipOnMitigation": "203.0.113.20", "permanent": false}, nil
+		default:
+			return nil, fmt.Errorf("unexpected mock call %s %s", method, path)
+		}
+	}
+
+	// 1. Direct host inside server's /28 failover CIDR resolves to ("203.0.113.16/28", "203.0.113.20").
+	blk, ip, err := resolveServerIPv4(ctx, env.mockOVH, "ns1.ip.net", "203.0.113.20")
+	if err != nil || blk != "203.0.113.16/28" || ip != "203.0.113.20" {
+		t.Fatalf("expected CIDR match (203.0.113.16/28, 203.0.113.20), got blk=%q ip=%q err=%v", blk, ip, err)
+	}
+
+	// 2. IP belonging to ANOTHER server MUST be rejected with errServerIPForbidden (never fall back to reqClean!).
+	if _, _, err := resolveServerIPv4(ctx, env.mockOVH, "ns1.ip.net", "192.0.2.99"); !errors.Is(err, errServerIPForbidden) {
+		t.Fatalf("expected errServerIPForbidden for unowned IP 192.0.2.99, got %v", err)
+	}
+	// 3. Invalid IP syntax returns errServerIPInvalid.
+	if _, _, err := resolveServerIPv4(ctx, env.mockOVH, "ns1.ip.net", "not-an-ip"); !errors.Is(err, errServerIPInvalid) {
+		t.Fatalf("expected errServerIPInvalid for bad IP, got %v", err)
+	}
+
+	// 4. End-to-end HTTP routes enforce 403 for foreign IP, 400 for malformed IP, and 200 for CIDR member IP.
+	recForeign := doReq(t, env.router, http.MethodGet, "/api/server-control/ns1.ip.net/ip-security?ip=192.0.2.99", nil, nil)
+	if recForeign.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for foreign IP on /ip-security, got %d %s", recForeign.Code, recForeign.Body.String())
+	}
+	recBad := doReq(t, env.router, http.MethodGet, "/api/server-control/ns1.ip.net/ip-security?ip=bad-ip", nil, nil)
+	if recBad.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid IP on /ip-security, got %d %s", recBad.Code, recBad.Body.String())
+	}
+	recCIDR := doReq(t, env.router, http.MethodGet, "/api/server-control/ns1.ip.net/ip-security?ip=203.0.113.20", nil, nil)
+	if recCIDR.Code != http.StatusOK {
+		t.Fatalf("expected 200 for owned /28 member IP on /ip-security, got %d %s", recCIDR.Code, recCIDR.Body.String())
 	}
 }

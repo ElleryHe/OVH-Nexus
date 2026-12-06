@@ -9,20 +9,38 @@ All notable changes to **OVH Nexus** are documented in this file following [Keep
 
 ---
 
-## [1.4.1] - 2026-12-06
+## [1.4.1] - 2026-12-07
 
 ### Security & Dependencies
 - **Go Toolchain & Backend Dependencies**:
-  - Upgraded `server/go.mod` minimum Go version from `1.27.1` to `1.27.4`, closing 12 reachable Go standard library vulnerabilities (`net/http`, HTTP/2, `crypto/tls`, `crypto/x509`, `net/textproto`) for source builds (`govulncheck` clean).
+  - Upgraded `server/go.mod` minimum Go version from `1.27.1` to `1.27.4` and pinned `ENV GOTOOLCHAIN=local` in `Dockerfile`, closing 12 reachable Go standard library vulnerabilities (`net/http`, HTTP/2, `crypto/tls`, `crypto/x509`, `net/textproto`) for source and container builds (`govulncheck` clean).
   - Updated `github.com/ovh/go-ovh` to `v1.10.0` and `modernc.org/sqlite` to `v1.63.0`.
 - **WebUI & Documentation Portal Dependencies**:
   - Updated WebUI minor/patch dependencies (`vite` `8.4.0`, `@tanstack/react-query` `5.108.4`, `lucide-react` `1.82.0`, `react-router-dom` `7.18.7`, `typescript-eslint` `8.74.0`, `postcss`, `autoprefixer`, etc.) and added targeted `package.json` `overrides` (`cross-spawn` `^7.1.2`, `glob` `^14.0.7`, `minimatch` `^11.0.10`), bringing root `npm audit` and all open Dependabot alerts (#36, #37, #38) to zero.
   - Updated documentation portal dependencies (`@astrojs/starlight` `^0.43.2`, `wrangler` `^4.171.0`), resolving the transitive `miniflare` / `ws` high-severity advisory (`GHSA-37g9-w4hg-h9qr`) and bringing `website/` `npm audit` to zero.
+- **Auth, CSRF, Network & Runtime Hardening**:
+  - Bound Cookie CSRF middleware strictly to Cookie-authenticated requests (allowing verified direct-loopback `X-API-Key` and `X-Internal-Token` calls even if a stale cookie is present) and rejected headerless (`Origin`, `Sec-Fetch-Site`, and `Referer` all absent) browser cookie mutations and auth mutations with `403 CSRF_ORIGIN_REQUIRED`.
+  - Made `bumpSessionEpoch` fail closed on SQLite persistence errors and propagated updated `SessionPayload` via request context so `HandleTOTPRegenerateRecovery` no longer overwrites the newly granted 5-minute `SudoUntil` window.
+  - Added outbound SMTP SSRF/DNS-rebinding protection via `net.Dialer.Control` (always hard-blocking `169.254.0.0/16` and `fe80::/10` link-local/cloud metadata ranges, blocking loopback/RFC1918/CGNAT by default with an opt-in `ALLOW_PRIVATE_SMTP=true` flag for self-hosted private mail relays).
+  - Hardened `resolveServerIPv4` in dedicated server IP security endpoints with `net/netip` CIDR prefix membership matching and strict `403` rejection when a requested IP does not belong to the target server.
+  - Added optional `SECRET_KEY` length (>= 16 chars) & weak-secret validation, removed default production trust for `localhost:19999` in `CORS_ORIGINS` (defaulting to strict same-origin), bounded login/2FA `slidingRateLimiter` IP buckets (`10,000` max), and synced `.env.example`.
 
 ### Changed & Optimized
-- **Documentation Portal Google Site Name & Structured Data SEO**:
-  - Injected homepage-only Schema.org `WebSite` (`name: "OVH Nexus"`, `alternateName: ["OVH-Nexus", "OVHNexus"]`) and `SoftwareApplication` JSON-LD across `/`, `/zh-cn/`, and `/fr/`.
-  - Refined locale homepage `<title>`, `og:title`, and `og:type="website"` to lead cleanly with the **OVH Nexus** brand name without a duplicated suffix.
+- **Catalog Promotions Engine & Cache Consistency**:
+  - Upgraded `BestPromoMode` to tiered scoring so recurring monthly discounts always outrank one-off setup-fee waivers, and backfilled computed savings & badges for pure voucher-only plans.
+  - Synchronized `bm:` bare-metal dictionary cache invalidation whenever `/api/servers` refreshes, extended `partialOutage` protection to cover single-sided `vps` catalog failures, and added scheduled promotion `StartDate`/`EndDate` boundary checks before SHA-256 short-circuiting.
+- **Procurement Validation, Zero Setup Fee Cap & Concurrency**:
+  - Aligned HTTP queue/quick-order validation with MCP (`pricingMode` enum enforcement plus finite non-negative checks rejecting negative, `NaN`, and `Inf` inputs).
+  - Added explicit zero setup-fee cap support (`maxSetupFee = 0` via backwards-compatible `max_setup_fee_set` column in `order_queue`, distinct from omitted/`null` unlimited caps) across HTTP and MCP `queue_add`.
+  - Removed ex-VAT fallback assignment into `WithTax` in `quoteLiveCart` and converted `inflightLocks` to a reference-counted lock map with automatic key eviction.
+  - Added `±20%` jitter and `Retry-After` header parsing to `ovhclient.CallWithRetry`, normalized SQLite `file:` URI construction with `filepath.Abs`, moved SKU fast-recheck state onto `monitor.Service` to avoid global map retention, and wired `sync.WaitGroup` worker draining into server shutdown.
+- **MCP Privacy Shield & Protocol Guardrails**:
+  - Added token-boundary checks on forward alias replacement (`ScrubText`) and fixed compressed IPv6 boundary matching (`::1`, `fe80::`, `2001:db8::/32`) without touching wall-clock timestamps.
+  - Added a `60s` per-request timeout context and a 20-item JSON-RPC 2.0 batch length ceiling on `/api/mcp`.
+- **WebUI & Documentation Portal Polish**:
+  - Switched browser catalog dictionary 12-hour TTL calculation to client-local `fetchedAt`, included the active account ID in `OrderPromoDebugPanel`'s `probeKey`, and wired `promotions` into `QuickMonitorDialog` on `MonitorPage` and `OVHAvailabilityPage`.
+  - Registered the 21st MCP tool (`catalog_promotions`) in `MCPGatewayPage`, added async clipboard error handling, and extracted all remaining hardcoded strings on `MCPGatewayPage` into the tri-lingual (`en` / `zh-CN` / `fr`) locale dictionaries.
+  - Injected homepage-only Schema.org `WebSite` (`name: "OVH Nexus"`, `alternateName: ["OVH-Nexus", "OVHNexus"]`) and `SoftwareApplication` JSON-LD across `/`, `/zh-cn/`, and `/fr/`, and refined locale homepage `<title>`, `og:title`, and `og:type="website"` for Google Site Name recognition.
 
 ---
 

@@ -226,9 +226,13 @@ func (s *Service) GetPromotions(ctx context.Context, opts PromotionsQueryOptions
 		}
 
 		var monthlySavings, setupSavings float64
+		var voucherMonthlySavings, voucherSetupSavings float64
 		bestPromoMode := ""
-		bestPromoScore := -1.0
+		bestPromoTier := 0
+		bestPromoPrimary := -1.0
+		bestPromoSecondary := -1.0
 		var fallbackBadge, fallbackDesc string
+		var voucherFallbackBadge, voucherFallbackDesc string
 
 		for _, m := range entry.PricingModes {
 			var activeRenew, activeSetup *PromoDetail
@@ -250,6 +254,7 @@ func (s *Service) GetPromotions(ctx context.Context, opts PromotionsQueryOptions
 				isPromoWindowAndQtyActive(m.PromoStartDate, m.PromoEndDate, false, nil, now)
 			modeHasRec := activeRenew != nil || (legacyActive && m.OriginalPeriodPrice > 0 && m.PeriodPrice < m.OriginalPeriodPrice)
 			modeHasSetup := activeSetup != nil || (legacyActive && m.OriginalSetupFee > 0 && m.SetupFee < m.OriginalSetupFee)
+			modeHasAuto := modeHasRec || modeHasSetup
 			for _, vp := range activeVouchers {
 				if vp.Capacity == "renew" {
 					modeHasRec = true
@@ -288,7 +293,7 @@ func (s *Service) GetPromotions(ctx context.Context, opts PromotionsQueryOptions
 					}
 				}
 
-				// Compute savings across ALL promoted modes (so commitment-only promos never report €0 savings).
+				// Compute automatic catalog savings across ALL promoted modes.
 				ms := 0.0
 				ss := 0.0
 				if activeRenew != nil || (legacyActive && m.OriginalMonthlyPrice > m.MonthlyEquivalentPrice) {
@@ -303,23 +308,129 @@ func (s *Service) GetPromotions(ctx context.Context, opts PromotionsQueryOptions
 				if ss > setupSavings {
 					setupSavings = ss
 				}
-				score := ms
-				if score <= 0 {
-					score = ss
+
+				// Compute voucher-derived savings separately so pure-voucher plans still display concrete savings & badges
+				// without inflating or overriding automatic catalog discounts when both coexist.
+				vms := 0.0
+				vss := 0.0
+				var bestVoucherForBadge *PromoDetail
+				bestVoucherSav := -1.0
+				for _, vp := range activeVouchers {
+					vSav := vp.DiscountAmount
+					if vp.Capacity == "renew" {
+						if vSav > 0 && m.IntervalMonths > 1 {
+							vSav = roundCents(vSav / float64(m.IntervalMonths))
+						} else if vSav <= 0 && strings.EqualFold(vp.Type, "percentage") && vp.Value > 0 {
+							baseMonthly := m.OriginalMonthlyPrice
+							if baseMonthly <= 0 {
+								baseMonthly = m.MonthlyEquivalentPrice
+							}
+							vSav = roundCents(baseMonthly * vp.Value / 100.0)
+						}
+						if vSav > vms {
+							vms = vSav
+						}
+						if bestVoucherForBadge == nil || bestVoucherForBadge.Capacity != "renew" || vSav > bestVoucherSav {
+							bestVoucherForBadge = vp
+							bestVoucherSav = vSav
+						}
+					} else if vp.Capacity == "installation" {
+						if vSav <= 0 && strings.EqualFold(vp.Type, "percentage") && vp.Value > 0 {
+							baseSetup := m.OriginalSetupFee
+							if baseSetup <= 0 {
+								baseSetup = m.SetupFee
+							}
+							vSav = roundCents(baseSetup * vp.Value / 100.0)
+						}
+						if vSav > vss {
+							vss = vSav
+						}
+						if bestVoucherForBadge == nil || (bestVoucherForBadge.Capacity != "renew" && vSav > bestVoucherSav) {
+							bestVoucherForBadge = vp
+							bestVoucherSav = vSav
+						}
+					}
 				}
-				if bestPromoMode == "" || score > bestPromoScore {
+				if vms > voucherMonthlySavings {
+					voucherMonthlySavings = vms
+				}
+				if vss > voucherSetupSavings {
+					voucherSetupSavings = vss
+				}
+
+				// Tiered BestPromoMode scoring:
+				// 4 = auto recurring discount > 3 = auto setup waiver > 2 = voucher recurring > 1 = voucher setup.
+				tier := 1
+				primary := vss
+				secondary := 0.0
+				switch {
+				case ms > 0 || (modeHasAuto && activeRenew != nil):
+					tier = 4
+					primary = ms
+					secondary = ss
+				case ss > 0 || modeHasAuto:
+					tier = 3
+					primary = ss
+					secondary = 0
+				case vms > 0 || modeHasRec:
+					tier = 2
+					primary = vms
+					secondary = vss
+				}
+
+				isBetter := bestPromoMode == "" ||
+					tier > bestPromoTier ||
+					(tier == bestPromoTier && primary > bestPromoPrimary) ||
+					(tier == bestPromoTier && primary == bestPromoPrimary && secondary > bestPromoSecondary)
+
+				if bestVoucherForBadge != nil {
+					vb := formatPromoDetailBadge(bestVoucherForBadge)
+					if voucherFallbackBadge == "" && vb != "" {
+						voucherFallbackBadge = vb
+					}
+					if voucherFallbackDesc == "" && bestVoucherForBadge.Description != "" {
+						voucherFallbackDesc = bestVoucherForBadge.Description
+					}
+				}
+
+				if isBetter {
 					bestPromoMode = m.Mode
-					bestPromoScore = score
+					bestPromoTier = tier
+					bestPromoPrimary = primary
+					bestPromoSecondary = secondary
 					if m.PromoBadge != "" {
 						fallbackBadge = m.PromoBadge
+					} else if tier <= 2 && bestVoucherForBadge != nil {
+						fallbackBadge = formatPromoDetailBadge(bestVoucherForBadge)
 					}
 					if m.PromoDescription != "" {
+						fallbackDesc = m.PromoDescription
+					} else if tier <= 2 && bestVoucherForBadge != nil {
+						fallbackDesc = bestVoucherForBadge.Description
+					}
+				} else {
+					if fallbackBadge == "" && m.PromoBadge != "" {
+						fallbackBadge = m.PromoBadge
+					}
+					if fallbackDesc == "" && m.PromoDescription != "" {
 						fallbackDesc = m.PromoDescription
 					}
 				}
 			} else {
 				missedPromoModes = append(missedPromoModes, m.Mode)
 			}
+		}
+
+		// Backfill computed savings and badge/description for pure voucher-only plans.
+		if monthlySavings == 0 && setupSavings == 0 && (voucherMonthlySavings > 0 || voucherSetupSavings > 0) {
+			monthlySavings = voucherMonthlySavings
+			setupSavings = voucherSetupSavings
+		}
+		if fallbackBadge == "" {
+			fallbackBadge = voucherFallbackBadge
+		}
+		if fallbackDesc == "" {
+			fallbackDesc = voucherFallbackDesc
 		}
 
 		if !hasRecurring && !hasSetup {

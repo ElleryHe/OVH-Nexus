@@ -44,6 +44,7 @@ import {
   parsePlanRegion,
 } from '@/utils/hardwareFormat';
 import type {
+  CatalogPromotionsResponse,
   ListingState,
   OVHAvailabilityRow,
   PlanConfigOption,
@@ -150,6 +151,7 @@ const OVHAvailabilityPage = () => {
   const { locale, t } = useLocale();
   const catalogDict = useCatalogDictionary();
   const [availabilities, setAvailabilities] = useState<OVHAvailabilityRow[]>([]);
+  const [promotions, setPromotions] = useState<CatalogPromotionsResponse | null>(null);
   const [skuChanges, setSkuChanges] = useState<SkuChangeRecord[]>([]);
   const [recentSkuMap, setRecentSkuMap] = useState<Record<string, string>>({});
   const [presaleSkuMap, setPresaleSkuMap] = useState<Record<string, string>>({});
@@ -423,11 +425,23 @@ const OVHAvailabilityPage = () => {
     }
   };
 
+  const fetchPromotions = useCallback(async () => {
+    try {
+      const res = await apiClient.get('/catalog/promotions');
+      if (res.data && Array.isArray(res.data.campaigns)) {
+        setPromotions(res.data as CatalogPromotionsResponse);
+      }
+    } catch {
+      // non-fatal
+    }
+  }, []);
+
   useEffect(() => {
     fetchEndpointConfig();
     fetchSkuChanges();
     fetchServerListingStates();
-  }, [fetchEndpointConfig, fetchSkuChanges, fetchServerListingStates]);
+    fetchPromotions();
+  }, [fetchEndpointConfig, fetchSkuChanges, fetchServerListingStates, fetchPromotions]);
 
   useEffect(() => {
     if (apiBaseUrl) {
@@ -2025,6 +2039,7 @@ const OVHAvailabilityPage = () => {
         initialDatacenters={quickMonitorTarget?.datacenters}
         initialConfig={quickMonitorTarget?.initialConfig}
         initialConfigs={quickMonitorTarget?.initialConfigs}
+        promotions={promotions}
       />
     </div>
   );

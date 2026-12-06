@@ -508,3 +508,33 @@ func TestStoreSystemLogsPruningAndQuery(t *testing.T) {
 		t.Fatalf("expected 0 logs after clear, got %d err=%v", len(afterClear), err)
 	}
 }
+
+func TestBacklogB06RelativeDataDirOpen(t *testing.T) {
+	origWD, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("os.Getwd: %v", err)
+	}
+	tmp := t.TempDir()
+	if err := os.Chdir(tmp); err != nil {
+		t.Fatalf("os.Chdir: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(origWD) })
+
+	v, err := vault.New("relative-path-test-key-1234567890")
+	if err != nil {
+		t.Fatalf("vault.New: %v", err)
+	}
+	st, err := Open("./rel-data", v)
+	if err != nil {
+		t.Fatalf("Open with relative dataDir failed: %v", err)
+	}
+	defer func() { _ = st.Close() }()
+
+	if err := st.SetSetting(context.Background(), "rel_test", "ok"); err != nil {
+		t.Fatalf("SetSetting on relative-path store failed: %v", err)
+	}
+	val, found, err := st.GetSetting(context.Background(), "rel_test")
+	if err != nil || !found || val != "ok" {
+		t.Fatalf("GetSetting mismatch: val=%q found=%v err=%v", val, found, err)
+	}
+}

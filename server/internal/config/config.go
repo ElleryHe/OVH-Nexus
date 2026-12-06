@@ -64,6 +64,7 @@ type Config struct {
 	LogFormat             string
 	CORSOrigins           []string
 	SessionSecretOverride string
+	AllowPrivateSMTP      bool
 	InternalToken         string
 
 	adminUsernameDigest [32]byte
@@ -200,10 +201,36 @@ func LoadFromEnv(lookup func(string) (string, bool)) (*Config, error) {
 		return nil, fmt.Errorf("invalid LOG_FORMAT %q: expected text or json", logFormat)
 	}
 
-	corsRaw := get("CORS_ORIGINS")
-	if corsRaw == "" {
-		corsRaw = "http://localhost:19999,http://127.0.0.1:19999"
+	allowPrivateSMTP := false
+	if rawAllowPrivateSMTP := get("ALLOW_PRIVATE_SMTP"); rawAllowPrivateSMTP != "" {
+		parsed, err := parseBoolFlexible(rawAllowPrivateSMTP)
+		if err != nil {
+			return nil, fmt.Errorf("invalid ALLOW_PRIVATE_SMTP %q: %w", rawAllowPrivateSMTP, err)
+		}
+		allowPrivateSMTP = parsed
 	}
+
+	sessionSecret := get("SECRET_KEY")
+	if sessionSecret != "" {
+		if len(sessionSecret) < 16 {
+			return nil, fmt.Errorf("SECRET_KEY is too short (%d chars); minimum is 16 characters when configured", len(sessionSecret))
+		}
+		if _, weak := weakEncryptionKeys[sessionSecret]; weak {
+			return nil, errors.New("SECRET_KEY uses a weak or placeholder value; configure a strong random secret or leave it unset")
+		}
+		if _, weakLower := weakEncryptionKeys[strings.ToLower(sessionSecret)]; weakLower {
+			return nil, errors.New("SECRET_KEY uses a weak or placeholder value; configure a strong random secret or leave it unset")
+		}
+		if _, weakAPI := weakAPISecretKeys[strings.ToLower(sessionSecret)]; weakAPI {
+			return nil, errors.New("SECRET_KEY uses a weak or placeholder value; configure a strong random secret or leave it unset")
+		}
+		sessDigest := sha256.Sum256([]byte(sessionSecret))
+		if subtle.ConstantTimeCompare(sessDigest[:], encDigest[:]) == 1 {
+			return nil, errors.New("SECRET_KEY must differ from DATA_ENCRYPTION_KEY")
+		}
+	}
+
+	corsRaw := get("CORS_ORIGINS")
 	var corsOrigins []string
 	for _, part := range strings.Split(corsRaw, ",") {
 		if trimmed := strings.TrimSpace(part); trimmed != "" {
@@ -231,7 +258,8 @@ func LoadFromEnv(lookup func(string) (string, bool)) (*Config, error) {
 		LogLevel:              logLevel,
 		LogFormat:             logFormat,
 		CORSOrigins:           corsOrigins,
-		SessionSecretOverride: get("SECRET_KEY"),
+		SessionSecretOverride: sessionSecret,
+		AllowPrivateSMTP:      allowPrivateSMTP,
 		InternalToken:         internalToken,
 		adminUsernameDigest:   adminUsernameDigest,
 		apiSecretDigest:       apiDigest,

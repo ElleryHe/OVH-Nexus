@@ -10,7 +10,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -375,7 +377,13 @@ func FetchPublicRawFromURL(ctx context.Context, client *http.Client, targetURL, 
 			}
 		}
 		errBody, _ := io.ReadAll(io.LimitReader(errReader, 4096))
-		return nil, fmt.Errorf("ovhclient: public GET %s returned HTTP %d: %s", displayPath, resp.StatusCode, strings.TrimSpace(string(errBody)))
+		retryAfter, _ := ParseRetryAfterHeader(resp.Header.Get("Retry-After"), time.Now())
+		return nil, &HTTPStatusError{
+			Path:            displayPath,
+			StatusCode:      resp.StatusCode,
+			Body:            strings.TrimSpace(string(errBody)),
+			RetryAfterDelay: retryAfter,
+		}
 	}
 
 	limit := int64(MaxPublicResponseBytes)
@@ -449,7 +457,13 @@ func (p *Pool) GetPublicJSON(ctx context.Context, endpoint, apiPath string, out 
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return fmt.Errorf("ovhclient: public GET %s returned HTTP %d: %s", apiPath, resp.StatusCode, strings.TrimSpace(string(body)))
+		retryAfter, _ := ParseRetryAfterHeader(resp.Header.Get("Retry-After"), time.Now())
+		return &HTTPStatusError{
+			Path:            apiPath,
+			StatusCode:      resp.StatusCode,
+			Body:            strings.TrimSpace(string(body)),
+			RetryAfterDelay: retryAfter,
+		}
 	}
 	if out != nil {
 		limited := &maxBytesReader{r: resp.Body, limit: int64(MaxPublicResponseBytes)}
@@ -472,6 +486,52 @@ func ExtractQueryID(err error) string {
 	return ""
 }
 
+// HTTPStatusError captures a non-2xx OVH public API HTTP response together with any parsed Retry-After delay.
+type HTTPStatusError struct {
+	Path            string
+	StatusCode      int
+	Body            string
+	RetryAfterDelay time.Duration
+}
+
+func (e *HTTPStatusError) Error() string {
+	return fmt.Sprintf("ovhclient: public GET %s returned HTTP %d: %s", e.Path, e.StatusCode, e.Body)
+}
+
+// RetryAfter implements retry-delay hinting for CallWithRetry.
+func (e *HTTPStatusError) RetryAfter() time.Duration {
+	if e == nil {
+		return 0
+	}
+	return e.RetryAfterDelay
+}
+
+type retryAfterHinter interface {
+	RetryAfter() time.Duration
+}
+
+// ParseRetryAfterHeader parses an HTTP Retry-After header value (delta-seconds or HTTP-date).
+func ParseRetryAfterHeader(raw string, now time.Time) (time.Duration, bool) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return 0, false
+	}
+	if secs, err := strconv.Atoi(trimmed); err == nil {
+		if secs <= 0 {
+			return 0, false
+		}
+		return time.Duration(secs) * time.Second, true
+	}
+	if parsed, err := http.ParseTime(trimmed); err == nil {
+		d := parsed.Sub(now)
+		if d <= 0 {
+			return 0, false
+		}
+		return d, true
+	}
+	return 0, false
+}
+
 // IsTransientError reports whether err is a transient network/429/5xx OVH error suitable for retry.
 func IsTransientError(err error) bool {
 	if err == nil {
@@ -480,6 +540,10 @@ func IsTransientError(err error) bool {
 	if errors.Is(err, ErrResponseTooLarge) || errors.Is(err, ErrCredentialsMissing) || errors.Is(err, ErrInvalidEndpoint) {
 		return false
 	}
+	var statusErr *HTTPStatusError
+	if errors.As(err, &statusErr) && statusErr != nil {
+		return statusErr.StatusCode == http.StatusTooManyRequests || statusErr.StatusCode >= 500
+	}
 	var apiErr *ovh.APIError
 	if errors.As(err, &apiErr) && apiErr != nil {
 		return apiErr.Code == http.StatusTooManyRequests || apiErr.Code >= 500
@@ -487,7 +551,28 @@ func IsTransientError(err error) bool {
 	return !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded)
 }
 
-// CallWithRetry executes fn up to maxAttempts with exponential backoff on transient failures.
+const maxRetryAfterCap = 30 * time.Second
+
+func computeRetryDelay(backoff time.Duration, err error) time.Duration {
+	var hinter retryAfterHinter
+	if errors.As(err, &hinter) {
+		if d := hinter.RetryAfter(); d > 0 {
+			if d > maxRetryAfterCap {
+				d = maxRetryAfterCap
+			}
+			return d
+		}
+	}
+	// Apply +-20% uniform jitter to prevent thundering-herd retry synchronization.
+	jitterFactor := 0.8 + 0.4*rand.Float64()
+	delay := time.Duration(float64(backoff) * jitterFactor)
+	if delay < 10*time.Millisecond {
+		delay = 10 * time.Millisecond
+	}
+	return delay
+}
+
+// CallWithRetry executes fn up to maxAttempts with jittered exponential backoff and Retry-After support on transient failures.
 func CallWithRetry(ctx context.Context, maxAttempts int, fn func() error) error {
 	if maxAttempts < 1 {
 		maxAttempts = 1
@@ -506,7 +591,8 @@ func CallWithRetry(ctx context.Context, maxAttempts int, fn func() error) error 
 		if attempt == maxAttempts || !IsTransientError(err) {
 			return err
 		}
-		timer := time.NewTimer(backoff)
+		wait := computeRetryDelay(backoff, err)
+		timer := time.NewTimer(wait)
 		select {
 		case <-ctx.Done():
 			timer.Stop()

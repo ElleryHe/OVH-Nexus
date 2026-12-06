@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -413,6 +414,30 @@ func TestDefaultPlainSMTPDelivery(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReplaceChannels failed: %v", err)
 	}
+
+	// B-07: Default policy MUST block loopback/private/metadata SMTP targets (ALLOW_PRIVATE_SMTP=false).
+	if err := defaultSMTPSend(context.Background(), SMTPMessage{
+		Host: host, Port: port, Security: "none", From: "nexus@example.com", Recipients: []string{"ops@example.com"}, AllowPrivateSMTP: false,
+	}); !errors.Is(err, ErrSMTPBlockedTarget) {
+		t.Fatalf("expected ErrSMTPBlockedTarget for loopback SMTP when AllowPrivateSMTP=false, got %v", err)
+	}
+	for _, blocked := range []string{"169.254.169.254", "fe80::1", "0.0.0.0"} {
+		if err := defaultSMTPSend(context.Background(), SMTPMessage{
+			Host: blocked, Port: 25, Security: "none", From: "nexus@example.com", Recipients: []string{"ops@example.com"}, AllowPrivateSMTP: true,
+		}); !errors.Is(err, ErrSMTPBlockedTarget) {
+			t.Fatalf("expected cloud metadata/link-local %s to remain unconditionally blocked even with AllowPrivateSMTP=true, got %v", blocked, err)
+		}
+	}
+	for _, priv := range []string{"10.0.0.1", "172.16.0.5", "192.168.1.10", "100.64.0.1", "fc00::1"} {
+		if err := defaultSMTPSend(context.Background(), SMTPMessage{
+			Host: priv, Port: 25, Security: "none", From: "nexus@example.com", Recipients: []string{"ops@example.com"}, AllowPrivateSMTP: false,
+		}); !errors.Is(err, ErrSMTPBlockedTarget) {
+			t.Fatalf("expected private address %s to be blocked when AllowPrivateSMTP=false, got %v", priv, err)
+		}
+	}
+
+	// Opt-in ALLOW_PRIVATE_SMTP=true permits self-hosted loopback/LAN relay cleanly.
+	disp.SetAllowPrivateSMTP(true)
 
 	if err := disp.EmitEvent(context.Background(), EventOrderSuccess, "", "", nil, WithTemplateData(map[string]any{
 		"orderId":    "999001",

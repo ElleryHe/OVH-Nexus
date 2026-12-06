@@ -366,6 +366,7 @@ export interface QueueItem {
   currency?: string;
   maxMonthlyPrice?: number;
   maxSetupFee?: number;
+  hasMaxSetupFee?: boolean;
   pricingMode?: string;
   duration?: string;
   coupon?: string;
@@ -396,6 +397,7 @@ export interface QuickOrderRequest {
   currency?: string;
   maxMonthlyPrice?: number;
   maxSetupFee?: number;
+  hasMaxSetupFee?: boolean;
   pricingMode?: string;
   duration?: string;
   coupon?: string;

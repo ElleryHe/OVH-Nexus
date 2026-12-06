@@ -271,15 +271,16 @@ type CatalogUpstreamDigests struct {
 
 // CatalogDictionary matches GET /api/catalog/dictionary consumed by src/utils/hardwareFormat.ts.
 type CatalogDictionary struct {
-	UpdatedAt       int64                                 `json:"updatedAt"`
-	Currency        string                                `json:"currency,omitempty"`
-	Plans           map[string]CatalogPlanEntry           `json:"plans"`
-	RealPlans       map[string]CatalogPlanEntry           `json:"realPlans,omitempty"`
-	PlanAliases     map[string]string                     `json:"planAliases,omitempty"`
-	AddonPrices     map[string]float64                    `json:"addonPrices,omitempty"`
-	AddonModePrices map[string]map[string]PlanPricingMode `json:"addonModePrices,omitempty"`
-	Options         map[string]any                        `json:"options"`
-	UpstreamDigests *CatalogUpstreamDigests               `json:"upstreamDigests,omitempty"`
+	UpdatedAt             int64                                 `json:"updatedAt"`
+	NextPromoTransitionAt int64                                 `json:"nextPromoTransitionAt,omitempty"`
+	Currency              string                                `json:"currency,omitempty"`
+	Plans                 map[string]CatalogPlanEntry           `json:"plans"`
+	RealPlans             map[string]CatalogPlanEntry           `json:"realPlans,omitempty"`
+	PlanAliases           map[string]string                     `json:"planAliases,omitempty"`
+	AddonPrices           map[string]float64                    `json:"addonPrices,omitempty"`
+	AddonModePrices       map[string]map[string]PlanPricingMode `json:"addonModePrices,omitempty"`
+	Options               map[string]any                        `json:"options"`
+	UpstreamDigests       *CatalogUpstreamDigests               `json:"upstreamDigests,omitempty"`
 }
 
 // RawAvailabilityDC represents one datacenter entry in OVH /dedicated/server/datacenter/availabilities.
@@ -823,15 +824,16 @@ func (s *Service) GetDictionary(ctx context.Context, endpoint, zone string, forc
 	now := time.Now().Unix()
 
 	if !forceRefresh {
+		nowTime := time.Unix(now, 0)
 		s.mu.RLock()
 		mem := s.dictCache[cacheKey]
 		s.mu.RUnlock()
-		if mem != nil && (now-mem.UpdatedAt) < int64(CatalogDictTTL.Seconds()) {
+		if mem != nil && (now-mem.UpdatedAt) < int64(CatalogDictTTL.Seconds()) && !dictCrossedPromoBoundary(mem, nowTime) {
 			return mem, nil
 		}
 
 		if diskDict, ok := readGzipJSONFile[CatalogDictionary](diskPath); ok {
-			if (now - diskDict.UpdatedAt) < int64(CatalogDictTTL.Seconds()) {
+			if (now-diskDict.UpdatedAt) < int64(CatalogDictTTL.Seconds()) && !dictCrossedPromoBoundary(&diskDict, nowTime) {
 				dPtr := &diskDict
 				s.mu.Lock()
 				s.dictCache[cacheKey] = dPtr
@@ -885,7 +887,9 @@ func (s *Service) GetDictionary(ctx context.Context, endpoint, zone string, forc
 			}
 
 			if existing != nil && prevDigest != nil {
-				partialOutage := (ecoRaw == nil && prevDigest.EcoHash != "") || (bmRaw == nil && prevDigest.BaremetalHash != "")
+				partialOutage := (ecoRaw == nil && prevDigest.EcoHash != "") ||
+					(bmRaw == nil && prevDigest.BaremetalHash != "") ||
+					(vpsRaw == nil && prevDigest.VPSHash != "")
 				if partialOutage {
 					clearRawBytes(ecoRaw, bmRaw, vpsRaw)
 					s.mu.Lock()
@@ -898,13 +902,14 @@ func (s *Service) GetDictionary(ctx context.Context, endpoint, zone string, forc
 					s.mu.Unlock()
 					if s.log != nil {
 						s.log.Warn(logger.SourceCatalog, "Partial OVH catalog fetch failed; keeping previous complete dictionary",
-							"endpoint", ep, "zone", zn, "ecoOk", ecoRaw != nil, "baremetalOk", bmRaw != nil)
+							"endpoint", ep, "zone", zn, "ecoOk", ecoRaw != nil, "baremetalOk", bmRaw != nil, "vpsOk", vpsRaw != nil)
 					}
 					return existing, nil
 				}
 				if prevDigest.EcoHash == ecoHash &&
 					prevDigest.BaremetalHash == bmHash &&
-					prevDigest.VPSHash == vpsHash {
+					prevDigest.VPSHash == vpsHash &&
+					!dictCrossedPromoBoundary(existing, time.Now()) {
 					clearRawBytes(ecoRaw, bmRaw, vpsRaw)
 					ts := time.Now().Unix()
 					updatedDict := *existing
@@ -989,14 +994,15 @@ func (s *Service) GetBaremetalDictionary(ctx context.Context, endpoint, zone str
 	now := time.Now().Unix()
 
 	if !forceRefresh {
+		nowTime := time.Unix(now, 0)
 		s.mu.RLock()
 		mem := s.dictCache[cacheKey]
 		s.mu.RUnlock()
-		if mem != nil && len(mem.RealPlans) > 0 && (now-mem.UpdatedAt) < int64(CatalogDictTTL.Seconds()) {
+		if mem != nil && len(mem.RealPlans) > 0 && (now-mem.UpdatedAt) < int64(CatalogDictTTL.Seconds()) && !dictCrossedPromoBoundary(mem, nowTime) {
 			return mem, nil
 		}
 		if diskDict, ok := readGzipJSONFile[CatalogDictionary](diskPath); ok && len(diskDict.RealPlans) > 0 {
-			if (now - diskDict.UpdatedAt) < int64(CatalogDictTTL.Seconds()) {
+			if (now-diskDict.UpdatedAt) < int64(CatalogDictTTL.Seconds()) && !dictCrossedPromoBoundary(&diskDict, nowTime) {
 				dPtr := &diskDict
 				s.mu.Lock()
 				s.dictCache[cacheKey] = dPtr
@@ -1062,7 +1068,7 @@ func (s *Service) GetBaremetalDictionary(ctx context.Context, endpoint, zone str
 					}
 					return existing, nil
 				}
-				if prevDigest.EcoHash == ecoHash && prevDigest.BaremetalHash == bmHash {
+				if prevDigest.EcoHash == ecoHash && prevDigest.BaremetalHash == bmHash && !dictCrossedPromoBoundary(existing, time.Now()) {
 					clearRawBytes(ecoRaw, bmRaw)
 					ts := time.Now().Unix()
 					updatedDict := *existing
@@ -1777,6 +1783,9 @@ func (s *Service) ListServers(ctx context.Context, opts ListServersOptions) (*Se
 			s.mu.Lock()
 			s.serversCache[cacheKey] = entry
 			s.mu.Unlock()
+			if opts.ForceRefresh {
+				s.invalidateBaremetalDictCache(ep, zn)
+			}
 			if s.log != nil {
 				s.log.Info(logger.SourceCatalog, "Loaded bare-metal server catalog", "endpoint", ep, "zone", zn, "servers", len(servers))
 			}
@@ -1821,6 +1830,15 @@ func (s *Service) RefreshCatalog(ctx context.Context, endpoint, zone string) (*S
 		Zone:         zn,
 		ForceRefresh: true,
 	})
+}
+
+func (s *Service) invalidateBaremetalDictCache(endpoint, zone string) {
+	bmCacheKey := "bm:" + endpoint + ":" + zone
+	s.mu.Lock()
+	delete(s.dictCache, bmCacheKey)
+	delete(s.catalogDigests, bmCacheKey)
+	s.mu.Unlock()
+	_ = os.Remove(s.bmDictCachePath(endpoint, zone))
 }
 
 func (s *Service) buildServerPlans(ctx context.Context, endpoint, zone string) ([]ServerPlan, error) {
@@ -1881,7 +1899,9 @@ func (s *Service) buildServerPlans(ctx context.Context, endpoint, zone string) (
 	}
 
 	partialOutage := existingDict != nil && len(existingDict.RealPlans) > 0 && prevDigest != nil &&
-		((ecoRaw == nil && prevDigest.EcoHash != "") || (bmRaw == nil && prevDigest.BaremetalHash != ""))
+		((ecoRaw == nil && prevDigest.EcoHash != "") ||
+			(bmRaw == nil && prevDigest.BaremetalHash != "") ||
+			(vpsRaw == nil && prevDigest.VPSHash != ""))
 
 	if partialOutage {
 		clearRawBytes(ecoRaw, bmRaw, vpsRaw)
@@ -1895,12 +1915,12 @@ func (s *Service) buildServerPlans(ctx context.Context, endpoint, zone string) (
 		s.mu.Unlock()
 		if s.log != nil {
 			s.log.Warn(logger.SourceCatalog, "Partial OVH catalog fetch failed during server list build; reusing previous complete dictionary",
-				"endpoint", endpoint, "zone", zone, "ecoOk", ecoRaw != nil, "baremetalOk", bmRaw != nil)
+				"endpoint", endpoint, "zone", zone, "ecoOk", ecoRaw != nil, "baremetalOk", bmRaw != nil, "vpsOk", vpsRaw != nil)
 		}
 		dict = existingDict
 	} else if existingDict != nil && len(existingDict.RealPlans) > 0 && prevDigest != nil &&
-		prevDigest.EcoHash == ecoHash && prevDigest.BaremetalHash == bmHash &&
-		(vpsHash == "" || prevDigest.VPSHash == vpsHash) {
+		prevDigest.EcoHash == ecoHash && prevDigest.BaremetalHash == bmHash && prevDigest.VPSHash == vpsHash &&
+		!dictCrossedPromoBoundary(existingDict, time.Now()) {
 		clearRawBytes(ecoRaw, bmRaw, vpsRaw)
 		ts := time.Now().Unix()
 		updatedDict := *existingDict
@@ -1936,6 +1956,8 @@ func (s *Service) buildServerPlans(ctx context.Context, endpoint, zone string) (
 			UpdatedAt:     dict.UpdatedAt,
 		}
 		s.mu.Unlock()
+		// Keep baremetal-only promo dictionary synchronized with freshly rebuilt server catalog.
+		s.invalidateBaremetalDictCache(endpoint, zone)
 	}
 
 	// Index datacenter availabilities and raw items by planCode.
