@@ -3,15 +3,34 @@ title: Changelog
 description: Release history and notable changes for OVH Nexus.
 ---
 
-:::note[Latest Release: v1.4.1]
+:::note[Latest Release: v1.4.2]
 Track official tagged releases and multi-architecture container builds on [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) and [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus).
 :::
 
-:::tip[Subscribe via RSS]
-Subscribe to OVH Nexus version release notes in any RSS reader (Feedly, Inoreader, NetNewsWire, Follow, etc.): **[`/rss.xml`](https://ovh-nexus.ellery.me/rss.xml)** (Alias: [`/feed.xml`](https://ovh-nexus.ellery.me/feed.xml) · [简体中文 `/zh-cn/rss.xml`](https://ovh-nexus.ellery.me/zh-cn/rss.xml) · [Français `/fr/rss.xml`](https://ovh-nexus.ellery.me/fr/rss.xml)).
-:::
-
 All notable changes to **OVH Nexus** are documented on this page following the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format and [Semantic Versioning](https://semver.org/).
+
+## [1.4.2] - 2026-12-10 — CI Type/Lint Gates, Astro Check & Dependency Maintenance
+
+### Security & Dependencies
+
+- **Backend & WebUI Updates**:
+  - Updated `modernc.org/sqlite` from `v1.63.0` to `v1.64.0` (#43).
+  - Updated WebUI dependencies (`axios` `1.22.0`, `lucide-react` `1.87.0`, `autoprefixer` `10.7.1`, `vite` `8.4.1`) (#44).
+- **Documentation Portal Security**:
+  - Added `css-select` (`>=7.0.0`) and `css-what` (`>=8.1.0`) overrides in `website/package.json` to clear transitive `css-what` moderate advisories (`GHSA-4x64-245j-54h4`, `GHSA-2xp8-p559-r942`, `GHSA-9j36-46c5-8qff`), keeping both root and docs `npm audit` at zero vulnerabilities.
+
+### CI, Quality Gates & Tooling
+
+- **WebUI TypeScript & ESLint Gate**:
+  - Added `npm run typecheck` (`tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit`) to run full TypeScript checking across both app and tooling configs.
+  - Fixed 16 genuine ESLint errors (`no-unused-expressions`, `no-empty`, `prefer-const`, and ESM import for `tailwindcss-animate` in `tailwind.config.ts`), excluded `website/**` and `server/**` in `eslint.config.js`, set `@typescript-eslint/no-explicit-any` to `warn`, and ratcheted `npm run lint` with `--max-warnings 193` ahead of v1.5.0 typing cleanup.
+  - Added a parallel **`WebUI Type Check & Lint`** (`webui-quality`) job to `.github/workflows/ci.yml` alongside `build-and-test` and `docs-build`.
+- **Documentation `astro check`, RSS UX & Dependabot Grouping**:
+  - Installed `@astrojs/check` and `typescript` in `website/`, added `npm run check` (`astro check`), and enforced it in the `docs-build` CI job.
+  - Added a locale-aware RSS icon beside GitHub in the documentation header (`/rss.xml`, `/zh-cn/rss.xml`, `/fr/rss.xml`), removed the redundant `Subscribe via RSS` callout from changelog pages, and pointed RSS `<item><link>` URLs to each version's GitHub Tag Release page (`https://github.com/ElleryHe/OVH-Nexus/releases/tag/v<version>`).
+  - Grouped lint and type-check dependencies into separate Dependabot groups (`webui-lint-toolchain` and `docs-check-toolchain`) in `.github/dependabot.yml` so linter updates do not block runtime dependency PRs.
+
+---
 
 ## [1.4.1] - 2026-12-07 — Security Hardening, Backlog Polish & Documentation Site Name SEO
 

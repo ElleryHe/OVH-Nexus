@@ -488,7 +488,7 @@ const QueuePage = () => {
 
   const formatOptionDisplay = (option: ServerOption, groupName: string) => {
     let displayLabel = option.label;
-    let detailLabel = option.value;
+    const detailLabel = option.value;
     if (groupName === "内存" && option.value.includes("ram-")) {
       const ramMatch = option.value.match(/ram-(\d+)g/i);
       if (ramMatch) {

@@ -1,14 +1,15 @@
 {
   "name": "ovh-nexus",
   "private": true,
-  "version": "1.4.1",
+  "version": "1.4.2",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "build:dev": "vite build --mode development",
-    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "lint": "eslint . --max-warnings 193",
     "preview": "vite preview"
   },
   "dependencies": {
