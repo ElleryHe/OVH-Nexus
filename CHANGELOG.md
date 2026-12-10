@@ -9,6 +9,27 @@ All notable changes to **OVH Nexus** are documented in this file following [Keep
 
 ---
 
+## [1.4.2] - 2026-12-10
+
+### Security & Dependencies
+- **Backend & WebUI Routine Updates**:
+  - Updated `modernc.org/sqlite` from `v1.63.0` to `v1.64.0` (#43).
+  - Updated WebUI dependencies (`axios` `1.22.0`, `lucide-react` `1.87.0`, `autoprefixer` `10.7.1`, `vite` `8.4.1`) (#44).
+- **Documentation Portal Dependency Security**:
+  - Added `css-select` (`>=7.0.0`) and `css-what` (`>=8.1.0`) overrides in `website/package.json` to resolve transitive `css-what` moderate advisories (`GHSA-4x64-245j-54h4`, `GHSA-2xp8-p559-r942`, `GHSA-9j36-46c5-8qff`), keeping `npm audit` at zero vulnerabilities across both the root WebUI and documentation site.
+
+### CI, Quality Gates & Tooling
+- **Real TypeScript Type-Checking & ESLint Ratchet**:
+  - Added `npm run typecheck` (`tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit`) to check both application and Vite configs instead of the project-reference no-op root `tsc --noEmit`.
+  - Fixed 16 genuine ESLint errors across WebUI source files (`no-unused-expressions`, `no-empty`, `prefer-const`, and converting `require("tailwindcss-animate")` in `tailwind.config.ts` to an ESM import), excluded `website/**` and `server/**` in `eslint.config.js`, downgraded `@typescript-eslint/no-explicit-any` to `warn`, and locked `npm run lint` with `--max-warnings 193` (no-regression ratchet ahead of v1.5.0 cleanup).
+  - Added a dedicated parallel **`WebUI Type Check & Lint`** (`webui-quality`) job to `.github/workflows/ci.yml` so Dependabot and PR checks catch type and lint regressions independently of `vite build` (SWC) and Go tests.
+- **Documentation Type Check, RSS UX & Dependabot Toolchain Grouping**:
+  - Added `@astrojs/check`, `typescript`, and `npm run check` (`astro check`) to `website/` and wired it into the `docs-build` job in `.github/workflows/ci.yml`.
+  - Added a locale-aware RSS icon beside GitHub in the documentation header (opening `/rss.xml`, `/zh-cn/rss.xml`, or `/fr/rss.xml` for the active language), removed the redundant `Subscribe via RSS` callout from changelog pages, and updated RSS `<item><link>` targets to point directly to each release's GitHub Tag Release page (`https://github.com/ElleryHe/OVH-Nexus/releases/tag/v<version>`).
+  - Split lint and type-check packages into dedicated Dependabot groups (`webui-lint-toolchain` and `docs-check-toolchain`) in `.github/dependabot.yml` so linter rule bumps do not block routine runtime dependency upgrades.
+
+---
+
 ## [1.4.1] - 2026-12-07
 
 ### Security & Dependencies

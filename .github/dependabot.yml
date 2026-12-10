@@ -11,7 +11,25 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
+      webui-lint-toolchain:
+        patterns:
+          - "eslint"
+          - "@eslint/*"
+          - "eslint-plugin-*"
+          - "typescript-eslint"
+          - "typescript"
+          - "globals"
+        update-types:
+          - "minor"
+          - "patch"
       webui-minor-and-patch:
+        exclude-patterns:
+          - "eslint"
+          - "@eslint/*"
+          - "eslint-plugin-*"
+          - "typescript-eslint"
+          - "typescript"
+          - "globals"
         update-types:
           - "minor"
           - "patch"
@@ -46,7 +64,17 @@ updates:
     commit-message:
       prefix: "chore(deps-docs)"
     groups:
+      docs-check-toolchain:
+        patterns:
+          - "@astrojs/check"
+          - "typescript"
+        update-types:
+          - "minor"
+          - "patch"
       docs-minor-and-patch:
+        exclude-patterns:
+          - "@astrojs/check"
+          - "typescript"
         update-types:
           - "minor"
           - "patch"

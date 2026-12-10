@@ -5485,7 +5485,7 @@ const ServerControlPage: React.FC = () => {
                     }}
                   >
                     <button
-                      onClick={() => { setAdvancedTab('burst'); selectedServer && fetchBurst(selectedServer.serviceName); }}
+                      onClick={() => { setAdvancedTab('burst'); if (selectedServer) fetchBurst(selectedServer.serviceName); }}
                       className={`min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all duration-200 whitespace-nowrap flex items-center justify-center gap-1.5 sm:gap-1 active:scale-95 flex-shrink-0 ${
                         advancedTab === 'burst'
                           ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/40 shadow-sm shadow-yellow-500/20'
@@ -5497,7 +5497,7 @@ const ServerControlPage: React.FC = () => {
                       <span className="hidden sm:inline md:hidden">突发</span>
                     </button>
                     <button
-                      onClick={() => { setAdvancedTab('firewall'); selectedServer && fetchFirewall(selectedServer.serviceName); }}
+                      onClick={() => { setAdvancedTab('firewall'); if (selectedServer) fetchFirewall(selectedServer.serviceName); }}
                       className={`min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all duration-200 whitespace-nowrap flex items-center justify-center gap-1.5 sm:gap-1 active:scale-95 flex-shrink-0 ${
                         advancedTab === 'firewall'
                           ? 'bg-red-500/20 text-red-400 border border-red-500/40 shadow-sm shadow-red-500/20'
@@ -5509,7 +5509,7 @@ const ServerControlPage: React.FC = () => {
                       <span className="hidden sm:inline md:hidden">防火墙</span>
                     </button>
                     <button
-                      onClick={() => { setAdvancedTab('backup'); selectedServer && fetchBackupFtp(selectedServer.serviceName); }}
+                      onClick={() => { setAdvancedTab('backup'); if (selectedServer) fetchBackupFtp(selectedServer.serviceName); }}
                       className={`min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all duration-200 whitespace-nowrap flex items-center justify-center gap-1.5 sm:gap-1 active:scale-95 flex-shrink-0 ${
                         advancedTab === 'backup'
                           ? 'bg-blue-500/20 text-blue-400 border border-blue-500/40 shadow-sm shadow-blue-500/20'
@@ -5521,7 +5521,7 @@ const ServerControlPage: React.FC = () => {
                       <span className="hidden sm:inline md:hidden">备份</span>
                     </button>
                     <button
-                      onClick={() => { setAdvancedTab('dns'); selectedServer && fetchSecondaryDns(selectedServer.serviceName); }}
+                      onClick={() => { setAdvancedTab('dns'); if (selectedServer) fetchSecondaryDns(selectedServer.serviceName); }}
                       className={`min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all duration-200 whitespace-nowrap flex items-center justify-center gap-1.5 sm:gap-1 active:scale-95 flex-shrink-0 ${
                         advancedTab === 'dns'
                           ? 'bg-green-500/20 text-green-400 border border-green-500/40 shadow-sm shadow-green-500/20'
@@ -5533,7 +5533,7 @@ const ServerControlPage: React.FC = () => {
                       <span className="hidden sm:inline md:hidden">DNS</span>
                     </button>
                     <button
-                      onClick={() => { setAdvancedTab('vmac'); selectedServer && fetchVirtualMacs(selectedServer.serviceName); }}
+                      onClick={() => { setAdvancedTab('vmac'); if (selectedServer) fetchVirtualMacs(selectedServer.serviceName); }}
                       className={`min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all duration-200 whitespace-nowrap flex items-center justify-center gap-1.5 sm:gap-1 active:scale-95 flex-shrink-0 ${
                         advancedTab === 'vmac'
                           ? 'bg-purple-500/20 text-purple-400 border border-purple-500/40 shadow-sm shadow-purple-500/20'
@@ -5545,7 +5545,7 @@ const ServerControlPage: React.FC = () => {
                       <span className="hidden sm:inline md:hidden">MAC</span>
                     </button>
                     <button
-                      onClick={() => { setAdvancedTab('vrack'); selectedServer && fetchVracks(selectedServer.serviceName); }}
+                      onClick={() => { setAdvancedTab('vrack'); if (selectedServer) fetchVracks(selectedServer.serviceName); }}
                       className={`min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all duration-200 whitespace-nowrap flex items-center justify-center gap-1.5 sm:gap-1 active:scale-95 flex-shrink-0 ${
                         advancedTab === 'vrack'
                           ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/40 shadow-sm shadow-indigo-500/20'
@@ -5556,7 +5556,7 @@ const ServerControlPage: React.FC = () => {
                       <span className="hidden sm:inline">vRack</span>
                     </button>
                     <button
-                      onClick={() => { setAdvancedTab('orderable'); selectedServer && fetchOrderable(selectedServer.serviceName); }}
+                      onClick={() => { setAdvancedTab('orderable'); if (selectedServer) fetchOrderable(selectedServer.serviceName); }}
                       className={`min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all duration-200 whitespace-nowrap flex items-center justify-center gap-1.5 sm:gap-1 active:scale-95 flex-shrink-0 ${
                         advancedTab === 'orderable'
                           ? 'bg-pink-500/20 text-pink-400 border border-pink-500/40 shadow-sm shadow-pink-500/20'
@@ -5568,7 +5568,7 @@ const ServerControlPage: React.FC = () => {
                       <span className="hidden sm:inline md:hidden">订购</span>
                     </button>
                     <button
-                      onClick={() => { setAdvancedTab('options'); selectedServer && fetchServerOptions(selectedServer.serviceName); }}
+                      onClick={() => { setAdvancedTab('options'); if (selectedServer) fetchServerOptions(selectedServer.serviceName); }}
                       className={`min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all duration-200 whitespace-nowrap flex items-center justify-center gap-1.5 sm:gap-1 active:scale-95 flex-shrink-0 ${
                         advancedTab === 'options'
                           ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 shadow-sm shadow-cyan-500/20'
@@ -5579,7 +5579,7 @@ const ServerControlPage: React.FC = () => {
                       <span className="hidden sm:inline">选项</span>
                     </button>
                     <button
-                      onClick={() => { setAdvancedTab('ip'); selectedServer && fetchIpSpecs(selectedServer.serviceName); }}
+                      onClick={() => { setAdvancedTab('ip'); if (selectedServer) fetchIpSpecs(selectedServer.serviceName); }}
                       className={`min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all duration-200 whitespace-nowrap flex items-center justify-center gap-1.5 sm:gap-1 active:scale-95 flex-shrink-0 ${
                         advancedTab === 'ip'
                           ? 'bg-teal-500/20 text-teal-400 border border-teal-500/40 shadow-sm shadow-teal-500/20'
@@ -5875,7 +5875,9 @@ const ServerControlPage: React.FC = () => {
                                 const response = await api.post(`/server-control/${selectedServer?.serviceName}/backup-ftp`);
                                 if (response.data.success) {
                                   showToast({ type: 'success', title: '备份FTP已激活' });
-                                  selectedServer && fetchBackupFtp(selectedServer.serviceName);
+                                  if (selectedServer) {
+                                    fetchBackupFtp(selectedServer.serviceName);
+                                  }
                                 }
                               } catch (error: any) {
                                 if (error?.response?.data?.notAvailable) {

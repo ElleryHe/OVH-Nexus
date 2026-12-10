@@ -5,8 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SITE_URL = 'https://ovh-nexus.ellery.me';
+const GITHUB_RELEASES_TAG_URL = 'https://github.com/ElleryHe/OVH-Nexus/releases/tag';
 
 const FALLBACK_RELEASE_DATES = {
+  '1.4.2': '2026-12-10',
   '1.4.1': '2026-12-06',
   '1.4.0': '2026-11-22',
   '1.3.4': '2026-11-18',
@@ -175,9 +177,6 @@ function parseChangelogReleases(rawMarkdown, localePrefix = '', fallbackDate = '
     });
   }
 
-  const changelogUrl = localePrefix
-    ? `${SITE_URL}/${localePrefix}/about/changelog/`
-    : `${SITE_URL}/about/changelog/`;
   const localeKey = localePrefix || 'en';
 
   return matches.map((entry, idx) => {
@@ -196,7 +195,6 @@ function parseChangelogReleases(rawMarkdown, localePrefix = '', fallbackDate = '
 
     const cleanSubtitle = subtitle.replace(/`([^`]+)`/g, '$1').trim();
     const title = cleanSubtitle ? `OVH Nexus v${entry.version} — ${cleanSubtitle}` : `OVH Nexus v${entry.version}`;
-    const anchor = entry.version.replace(/[^0-9a-zA-Z]/g, '');
     const pubDate = new Date(`${dateStr}T00:00:00Z`).toUTCString();
     const htmlDescription = markdownReleaseNotesToHtml(sectionMarkdown, localePrefix).replace(
       /]]>/g,
@@ -208,7 +206,7 @@ function parseChangelogReleases(rawMarkdown, localePrefix = '', fallbackDate = '
       date: dateStr,
       pubDate,
       title,
-      link: `${changelogUrl}#${anchor}`,
+      link: `${GITHUB_RELEASES_TAG_URL}/v${entry.version}`,
       guid: `ovh-nexus-${localeKey}-v${entry.version}`,
       htmlDescription,
     };
@@ -635,7 +633,7 @@ function nexusSeoSitemapIntegration() {
         //    and brand-first <title> / og:title / og:type="website" for Google Site Names recognition.
         try {
           const pkgRaw = await fs.readFile(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf-8');
-          const softwareVersion = JSON.parse(pkgRaw).version || '1.4.1';
+          const softwareVersion = JSON.parse(pkgRaw).version || '1.4.2';
           const homepageConfigs = [
             {
               htmlPath: path.join(outDir, 'index.html'),
@@ -744,6 +742,9 @@ export default defineConfig({
       },
       favicon: '/favicon.svg',
       customCss: ['./src/styles/custom.css'],
+      components: {
+        SocialIcons: './src/components/SocialIcons.astro',
+      },
       head: [
         {
           tag: 'meta',

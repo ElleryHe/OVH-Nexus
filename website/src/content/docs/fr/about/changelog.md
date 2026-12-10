@@ -3,15 +3,34 @@ title: Journal des Modifications (Changelog)
 description: Historique des versions et nouveautés d'OVH Nexus.
 ---
 
-:::note[Dernière version : v1.4.1]
+:::note[Dernière version : v1.4.2]
 Retrouvez les versions officielles et les images Docker multi-architecture sur [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) et [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus).
 :::
 
-:::tip[Flux RSS du Journal des Modifications]
-Abonnez-vous aux notes de version d'OVH Nexus depuis votre lecteur RSS (Feedly, Inoreader, NetNewsWire, Follow, etc.) : **[`/fr/rss.xml`](https://ovh-nexus.ellery.me/fr/rss.xml)** (Anglais : [`/rss.xml`](https://ovh-nexus.ellery.me/rss.xml) · [`/feed.xml`](https://ovh-nexus.ellery.me/feed.xml) · Chinois : [`/zh-cn/rss.xml`](https://ovh-nexus.ellery.me/zh-cn/rss.xml)).
-:::
-
 Toutes les modifications notables d'**OVH Nexus** sont documentées sur cette page selon le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la [Gestion Sémantique de Version (SemVer)](https://semver.org/lang/fr/).
+
+## [1.4.2] - 2026-12-10 — Contrôles TypeScript/Lint en CI, Astro Check & Maintenance des Dépendances
+
+### Sécurité & Dépendances (Security & Dependencies)
+
+- **Mises à jour Backend & WebUI** :
+  - Mise à jour de `modernc.org/sqlite` de `v1.63.0` vers `v1.64.0` (#43).
+  - Mise à jour des dépendances WebUI (`axios` `1.22.0`, `lucide-react` `1.87.0`, `autoprefixer` `10.7.1`, `vite` `8.4.1`) (#44).
+- **Sécurité des Dépendances du Portail de Documentation** :
+  - Ajout des `overrides` `css-select` (`>=7.0.0`) et `css-what` (`>=8.1.0`) dans `website/package.json` afin de corriger les avis modérés transitifs de `css-what` (`GHSA-4x64-245j-54h4`, `GHSA-2xp8-p559-r942`, `GHSA-9j36-46c5-8qff`), maintenant `npm audit` à zéro vulnérabilité sur la racine et la documentation.
+
+### CI, Qualité & Outillage (CI, Quality Gates & Tooling)
+
+- **Vérification TypeScript complète & Cliquet ESLint WebUI** :
+  - Ajout du script `npm run typecheck` (`tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit`) remplaçant le `tsc --noEmit` racine inopérant à cause des références de projet.
+  - Correction de 16 erreurs ESLint réelles (`no-unused-expressions`, `no-empty`, `prefer-const`, et passage à l'import ESM pour `tailwindcss-animate` dans `tailwind.config.ts`), exclusion de `website/**` et `server/**` dans `eslint.config.js`, passage temporaire de `@typescript-eslint/no-explicit-any` en `warn` et verrouillage de `npm run lint` via `--max-warnings 193` avant le nettoyage v1.5.0.
+  - Ajout d'un job parallèle dédié **`WebUI Type Check & Lint`** (`webui-quality`) dans `.github/workflows/ci.yml` pour valider types et règles Lint indépendamment du build Vite/SWC et des tests Go.
+- **Astro Check, Expérience RSS & Regroupement Dependabot** :
+  - Ajout de `@astrojs/check`, `typescript` et `npm run check` (`astro check`) dans `website/`, intégré au job CI `docs-build`.
+  - Ajout d'une icône RSS adaptée à la langue active à côté de GitHub dans l'en-tête (`/rss.xml`, `/zh-cn/rss.xml`, `/fr/rss.xml`), suppression de l'encadré redondant d'abonnement RSS dans les pages Changelog et redirection des liens `<item><link>` des flux RSS vers la page GitHub Release du tag correspondant (`https://github.com/ElleryHe/OVH-Nexus/releases/tag/v<version>`).
+  - Séparation des outils de lint et de typage dans des groupes Dependabot dédiés (`webui-lint-toolchain` et `docs-check-toolchain`) dans `.github/dependabot.yml` afin d'éviter que des changements de règles ne bloquent les mises à jour runtime.
+
+---
 
 ## [1.4.1] - 2026-12-07 — Durcissement Sécurité, Finitions Techniques & SEO Nom de Site Google
 

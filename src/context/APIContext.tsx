@@ -116,7 +116,11 @@ export const API_Provider = ({ children }: { children: ReactNode }) => {
       if (useId) {
         setCurrentAccountIdState(useId);
         localStorage.setItem('current_account_id', useId);
-        try { await checkAuthentication(); } catch {}
+        try {
+          await checkAuthentication();
+        } catch {
+          // Authentication check failure is already surfaced via context state
+        }
       } else {
         setCurrentAccountIdState('');
         localStorage.removeItem('current_account_id');
@@ -126,7 +130,11 @@ export const API_Provider = ({ children }: { children: ReactNode }) => {
     } catch (e: any) {
       setAccounts([]);
       const msg = e?.response?.data?.error || '无法获取账户列表，请先在“系统设置”配置访问密钥';
-      try { (window as any).console?.warn(msg); } catch {}
+      try {
+        (window as any).console?.warn(msg);
+      } catch {
+        // Ignore logging errors in restricted browser environments
+      }
     }
   };
 
@@ -211,7 +219,11 @@ export const API_Provider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!currentAccountId) return;
     (async () => {
-      try { await checkAuthentication(); } catch {}
+      try {
+        await checkAuthentication();
+      } catch {
+        // Ignore transient auth check errors during account switch sync
+      }
     })();
   }, [currentAccountId]);
 

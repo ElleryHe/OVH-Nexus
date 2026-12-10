@@ -3,15 +3,34 @@ title: 版本更新日志 (Changelog)
 description: OVH Nexus 的版本发布历史与功能演进记录。
 ---
 
-:::note[当前最新版本：v1.4.1]
+:::note[当前最新版本：v1.4.2]
 您可以在 [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) 与 [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus) 查看所有正式版发布包与多架构容器镜像。
 :::
 
-:::tip[RSS 订阅版本更新日志]
-支持在任意 RSS 阅读器（Feedly、Inoreader、NetNewsWire、Follow 等）中订阅 OVH Nexus 版本发布通知：**[`/zh-cn/rss.xml`](https://ovh-nexus.ellery.me/zh-cn/rss.xml)**（英文主源：[`/rss.xml`](https://ovh-nexus.ellery.me/rss.xml) · [`/feed.xml`](https://ovh-nexus.ellery.me/feed.xml) · 法文：[`/fr/rss.xml`](https://ovh-nexus.ellery.me/fr/rss.xml)）。
-:::
-
 本页面遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与 [语义化版本 (SemVer)](https://semver.org/lang/zh-CN/) 记录 **OVH Nexus** 的重要变更。
+
+## [1.4.2] - 2026-12-10 — CI 类型/Lint 门禁增强、文档站 Astro Check 与依赖维护
+
+### 安全与依赖升级 (Security & Dependencies)
+
+- **后端与前端常规依赖升级**：
+  - 升级 `modernc.org/sqlite` 从 `v1.63.0` 至 `v1.64.0`（#43）。
+  - 升级 WebUI 依赖组：`axios` `1.22.0`、`lucide-react` `1.87.0`、`autoprefixer` `10.7.1`、`vite` `8.4.1`（#44）。
+- **文档站依赖安全加固**：
+  - 在 `website/package.json` 的 `overrides` 中新增 `css-select`（`>=7.0.0`）与 `css-what`（`>=8.1.0`），消除 `svgo` 传递依赖 `css-what` 的中危公告（`GHSA-4x64-245j-54h4`、`GHSA-2xp8-p559-r942`、`GHSA-9j36-46c5-8qff`），确保根目录与文档站 `npm audit` 均为 0 漏洞。
+
+### CI 门禁与工程质量 (CI, Quality Gates & Tooling)
+
+- **WebUI 完整 TypeScript 类型检查与 ESLint 棘轮门禁**：
+  - 在根目录 `package.json` 新增 `npm run typecheck`（`tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit`），替代此前因项目引用 `files: []` 实际空跑的根 `tsc --noEmit`。
+  - 修复前端 16 处真实 Lint 错误（`no-unused-expressions`、`no-empty`、`prefer-const`，以及将 `tailwind.config.ts` 中的 `require("tailwindcss-animate")` 改为 ESM `import`）；在 `eslint.config.js` 中忽略 `website/**`、`server/**`、`dist`，将 `@typescript-eslint/no-explicit-any` 暂降为 `warn`，并用 `--max-warnings 193` 锁死基线（只许减不许增，完整 `any` 清理排期 v1.5.0）。
+  - 在 `.github/workflows/ci.yml` 中新增独立并行 Job **`WebUI Type Check & Lint`**（`webui-quality`），让 Dependabot 与贡献者 PR 的类型与代码规范回归检查独立于 SWC 打包与 Go 测试。
+- **文档站 `astro check`、RSS 入口优化与 Dependabot 工具链分组**：
+  - 为 `website/` 引入 `@astrojs/check` 与 `typescript`，新增 `npm run check`（`astro check`）并接入 `docs-build` CI 流水线。
+  - 在文档站顶栏 GitHub 图标旁新增随当前语言自动切换的 RSS 图标（对应 `/rss.xml`、`/zh-cn/rss.xml`、`/fr/rss.xml`），移除三语更新日志页冗余的 RSS 提示框，并将 RSS 每条 `<item><link>` 原文链接改为指向对应版本的 GitHub Tag Release 页面（`https://github.com/ElleryHe/OVH-Nexus/releases/tag/v<version>`）。
+  - 在 `.github/dependabot.yml` 中将 Lint 与类型检查工具链拆分为独立分组（`webui-lint-toolchain` 与 `docs-check-toolchain`），避免规则升级意外卡住常规运行时依赖 PR。
+
+---
 
 ## [1.4.1] - 2026-12-07 — 安全加固、全栈技术债收口与文档站 Google 站点名 SEO 优化
 

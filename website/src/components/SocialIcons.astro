@@ -1,0 +1,39 @@
+---
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+import { Icon } from '@astrojs/starlight/components';
+
+const locale = Astro.locals.starlightRoute.locale;
+
+const rssFeed =
+  locale === 'zh-cn'
+    ? { href: '/zh-cn/rss.xml', label: '更新日志 RSS' }
+    : locale === 'fr'
+      ? { href: '/fr/rss.xml', label: 'Flux RSS du journal des modifications' }
+      : { href: '/rss.xml', label: 'Changelog RSS' };
+---
+
+<Default />
+<a
+  href={rssFeed.href}
+  title={rssFeed.label}
+  aria-label={rssFeed.label}
+  target="_blank"
+  rel="noopener noreferrer"
+  class="sl-flex nexus-rss-link"
+>
+  <span class="sr-only">{rssFeed.label}</span>
+  <Icon name="rss" />
+</a>
+
+<style>
+  @layer starlight.core {
+    .nexus-rss-link {
+      color: var(--sl-color-text-accent);
+      padding: 0.5em;
+      margin: -0.5em;
+    }
+    .nexus-rss-link:hover {
+      color: var(--sl-color-white);
+    }
+  }
+</style>

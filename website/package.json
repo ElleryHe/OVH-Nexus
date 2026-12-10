@@ -1,11 +1,12 @@
 {
   "name": "ovh-nexus-docs",
   "type": "module",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
+    "check": "astro check",
     "build": "astro build",
     "preview": "astro preview",
     "preview:worker": "wrangler dev",
@@ -18,12 +19,16 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^5.9.3",
     "wrangler": "^4.171.0"
   },
   "overrides": {
     "astro": "^7.4.7",
     "sharp": "^0.35.5",
     "zod": ">=4.6.6",
-    "esbuild": ">=0.28.1"
+    "esbuild": ">=0.28.1",
+    "css-select": ">=7.0.0",
+    "css-what": ">=8.1.0"
   }
 }

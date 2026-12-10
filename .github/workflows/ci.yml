@@ -14,6 +14,29 @@ permissions:
   contents: read
 
 jobs:
+  webui-quality:
+    name: WebUI Type Check & Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+
+      - name: Install WebUI dependencies
+        run: npm ci
+
+      - name: Run TypeScript type check
+        run: npm run typecheck
+
+      - name: Run ESLint check
+        run: npm run lint
+
   build-and-test:
     name: WebUI Build & Go Backend Test Suite
     runs-on: ubuntu-latest
@@ -74,6 +97,10 @@ jobs:
       - name: Install website dependencies
         working-directory: website
         run: npm ci
+
+      - name: Run Astro type check
+        working-directory: website
+        run: npm run check
 
       - name: Build tri-lingual documentation & Pagefind index
         working-directory: website

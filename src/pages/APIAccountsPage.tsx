@@ -100,7 +100,9 @@ const APIAccountsPage = () => {
               aliasVal = r.data.email || idVal || '';
             }
           }
-        } catch {}
+        } catch {
+          // Optional account metadata auto-fill; user can still submit manually
+        }
       }
 
       const payload: any = {
