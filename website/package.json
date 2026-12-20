@@ -14,14 +14,14 @@
     "indexnow": "node ./scripts/indexnow.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.2",
+    "@astrojs/starlight": "^0.43.3",
     "astro": "^7.4.7",
     "sharp": "^0.35.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "typescript": "^5.9.3",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.173.1"
   },
   "overrides": {
     "astro": "^7.4.7",
