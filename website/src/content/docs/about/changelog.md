@@ -3,11 +3,32 @@ title: Changelog
 description: Release history and notable changes for OVH Nexus.
 ---
 
-:::note[Latest Release: v1.4.2]
+:::note[Latest Release: v1.4.3]
 Track official tagged releases and multi-architecture container builds on [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) and [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus).
 :::
 
 All notable changes to **OVH Nexus** are documented on this page following the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format and [Semantic Versioning](https://semver.org/).
+
+## [1.4.3] - 2026-12-20 — Go 1.27.5 & Astro/Vite Security Patches and CI Security Audit Gate
+
+### Security & Dependencies
+
+- **Go 1.27.5 Security Patch (Source & Docker Image)**:
+  - Upgraded `server/go.mod` and `Dockerfile` (`golang:1.27.5-alpine`) from Go `1.27.4` to `1.27.5`, resolving 4 Go standard library vulnerabilities (`GO-2026-7052`, `GO-2026-7051`, `GO-2026-7049`, `GO-2026-7038`) and returning `govulncheck` to zero.
+- **Documentation Portal Astro 7.5.2 & Vite Security Patch**:
+  - Upgraded `astro` to `^7.5.2` in `website/package.json` (lifting transitive `vite` from `8.3.6` to `8.4.4`) and aligned scoped `@napi-rs/wasm-runtime` `@emnapi` overrides (`2.0.0-beta.3`), resolving the critical Vite dev-server advisory (`GHSA-p4f5-76q4-ffq7`) with zero `npm audit` vulnerabilities.
+- **Routine Dependency Updates**:
+  - Backend: updated `golang.org/x/crypto` (`v0.61.0`) and `golang.org/x/sys` (`v0.51.0`) (#46, #48).
+  - WebUI & Lint Toolchain: updated Radix UI primitives ×6, `@tanstack/react-query` (`5.108.7`), `lucide-react` (`1.94.0`), `react-router-dom` (`7.18.8`), `@types/node` (`22.20.8`), `postcss` (`8.5.35`), `typescript-eslint` (`8.75.0`), and `vite` (`8.4.4`) (#47, #49, #52).
+  - Documentation Portal: updated `@astrojs/starlight` (`0.43.3`) and `wrangler` (`4.173.1`) (#50).
+
+### CI & Security Automation
+
+- **Security Audit Job & Weekly Schedule**:
+  - Added a blocking parallel **`Security Audit`** (`security-audit`) job to `.github/workflows/ci.yml` running `npm audit --audit-level=high` (root + `website/`) and `govulncheck ./...` (`server/`), alongside a weekly Monday `02:00 UTC` schedule trigger (`cron: "0 2 * * 1"`).
+  - Switched `actions/setup-go` to `go-version-file: server/go.mod` to keep CI, local development, and container builds strictly aligned on the exact Go patch version.
+
+---
 
 ## [1.4.2] - 2026-12-10 — CI Type/Lint Gates, Astro Check & Dependency Maintenance
 
