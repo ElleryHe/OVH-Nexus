@@ -103,7 +103,7 @@ func (d *Dispatcher) postTelegramJSON(ctx context.Context, targetURL string, pay
 		return 0, "", fmt.Errorf("build telegram request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "ovh-nexus/1.4.2")
+	req.Header.Set("User-Agent", "ovh-nexus/1.4.3")
 
 	client := d.httpClient
 	if client == nil {

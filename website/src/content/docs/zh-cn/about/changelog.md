@@ -3,11 +3,32 @@ title: 版本更新日志 (Changelog)
 description: OVH Nexus 的版本发布历史与功能演进记录。
 ---
 
-:::note[当前最新版本：v1.4.2]
+:::note[当前最新版本：v1.4.3]
 您可以在 [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) 与 [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus) 查看所有正式版发布包与多架构容器镜像。
 :::
 
 本页面遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与 [语义化版本 (SemVer)](https://semver.org/lang/zh-CN/) 记录 **OVH Nexus** 的重要变更。
+
+## [1.4.3] - 2026-12-20 — Go 1.27.5 与 Astro/Vite 安全补丁、CI 安全审计门禁
+
+### 安全与依赖升级 (Security & Dependencies)
+
+- **Go 1.27.5 安全补丁（源码与 Docker 镜像）**：
+  - 将 `server/go.mod` 与 `Dockerfile`（`golang:1.27.5-alpine`）从 Go `1.27.4` 升级至 `1.27.5`，修复 4 个可达 Go 标准库漏洞（`GO-2026-7052`、`GO-2026-7051`、`GO-2026-7049`、`GO-2026-7038`，涉及 `net/http`、`net/http/httputil` 与 `encoding/json`），`govulncheck` 归零。
+- **文档站 Astro 7.5.2 与 Vite 安全补丁**：
+  - 将 `website/package.json` 中的 `astro` 升级至 `^7.5.2`（传递依赖 `vite` 由 `8.3.6` 升至 `8.4.4`），并通过定向 `@napi-rs/wasm-runtime` overrides 对齐 `@emnapi/core` / `@emnapi/runtime`（`2.0.0-beta.3`），修复 Vite 开发服务器严重漏洞（`GHSA-p4f5-76q4-ffq7`），文档站 `astro check` 与 `npm audit` 均保持 0 问题。
+- **常规依赖更新**：
+  - 后端：升级 `golang.org/x/crypto` 至 `v0.61.0`、`golang.org/x/sys` 至 `v0.51.0`（#46、#48）。
+  - WebUI 与 Lint 工具链：升级 6 项 Radix UI 组件、`@tanstack/react-query`（`5.108.7`）、`lucide-react`（`1.94.0`）、`react-router-dom`（`7.18.8`）、`@types/node`（`22.20.8`）、`postcss`（`8.5.35`）、`typescript-eslint`（`8.75.0`）与 `vite`（`8.4.4`）（#47、#49、#52）。
+  - 文档站：升级 `@astrojs/starlight` 至 `0.43.3`、`wrangler` 至 `4.173.1`（#50）。
+
+### CI 安全审计与自动化 (CI & Security Automation)
+
+- **阻断式 Security Audit Job 与每周定时巡检**：
+  - 在 `.github/workflows/ci.yml` 中新增并行 Job **`Security Audit`**（`security-audit`），对根目录与 `website/` 执行 `npm audit --audit-level=high`，对 `server/` 执行 `govulncheck ./...`，并新增每周一 UTC 02:00 定时触发（`cron: "0 2 * * 1"`），在无 PR 期间也能第一时间发现新披露漏洞。
+  - 将 CI 中 `actions/setup-go` 改为 `go-version-file: server/go.mod`，确保 CI、本地构建与 `Dockerfile` 使用完全一致的 Go 补丁版本。
+
+---
 
 ## [1.4.2] - 2026-12-10 — CI 类型/Lint 门禁增强、文档站 Astro Check 与依赖维护
 

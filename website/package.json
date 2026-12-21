@@ -1,7 +1,7 @@
 {
   "name": "ovh-nexus-docs",
   "type": "module",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "private": true,
   "scripts": {
     "dev": "astro dev",
@@ -14,21 +14,25 @@
     "indexnow": "node ./scripts/indexnow.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.2",
-    "astro": "^7.4.7",
+    "@astrojs/starlight": "^0.43.3",
+    "astro": "^7.5.2",
     "sharp": "^0.35.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "typescript": "^5.9.3",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.173.1"
   },
   "overrides": {
-    "astro": "^7.4.7",
+    "astro": "^7.5.2",
     "sharp": "^0.35.5",
     "zod": ">=4.6.6",
     "esbuild": ">=0.28.1",
     "css-select": ">=7.0.0",
-    "css-what": ">=8.1.0"
+    "css-what": ">=8.1.0",
+    "@napi-rs/wasm-runtime": {
+      "@emnapi/core": "2.0.0-beta.3",
+      "@emnapi/runtime": "2.0.0-beta.3"
+    }
   }
 }

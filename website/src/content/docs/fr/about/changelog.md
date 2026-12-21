@@ -3,11 +3,32 @@ title: Journal des Modifications (Changelog)
 description: Historique des versions et nouveautés d'OVH Nexus.
 ---
 
-:::note[Dernière version : v1.4.2]
+:::note[Dernière version : v1.4.3]
 Retrouvez les versions officielles et les images Docker multi-architecture sur [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) et [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus).
 :::
 
 Toutes les modifications notables d'**OVH Nexus** sont documentées sur cette page selon le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la [Gestion Sémantique de Version (SemVer)](https://semver.org/lang/fr/).
+
+## [1.4.3] - 2026-12-20 — Correctifs de Sécurité Go 1.27.5 & Astro/Vite et Audit Sécurité CI
+
+### Sécurité & Dépendances (Security & Dependencies)
+
+- **Correctif de sécurité Go 1.27.5 (Sources & Image Docker)** :
+  - Mise à niveau de `server/go.mod` et `Dockerfile` (`golang:1.27.5-alpine`) de Go `1.27.4` vers `1.27.5`, corrigeant 4 vulnérabilités atteignables de la bibliothèque standard (`GO-2026-7052`, `GO-2026-7051`, `GO-2026-7049`, `GO-2026-7038` dans `net/http`, `net/http/httputil` et `encoding/json`) et ramenant `govulncheck` à zéro.
+- **Correctif Astro 7.5.2 & Vite sur le Portail de Documentation** :
+  - Mise à niveau de `astro` vers `^7.5.2` dans `website/package.json` (faisant passer `vite` de `8.3.6` à `8.4.4`) avec alignement ciblé des overrides `@emnapi` sous `@napi-rs/wasm-runtime` (`2.0.0-beta.3`), résolvant la faille critique du serveur de développement Vite (`GHSA-p4f5-76q4-ffq7`) tout en conservant `astro check` et `npm audit` à zéro.
+- **Mises à jour courantes des dépendances** :
+  - Backend : `golang.org/x/crypto` (`v0.61.0`) et `golang.org/x/sys` (`v0.51.0`) (#46, #48).
+  - WebUI & Outillage Lint : 6 paquets Radix UI, `@tanstack/react-query` (`5.108.7`), `lucide-react` (`1.94.0`), `react-router-dom` (`7.18.8`), `@types/node` (`22.20.8`), `postcss` (`8.5.35`), `typescript-eslint` (`8.75.0`) et `vite` (`8.4.4`) (#47, #49, #52).
+  - Documentation : `@astrojs/starlight` (`0.43.3`) et `wrangler` (`4.173.1`) (#50).
+
+### CI & Automatisation Sécurité (CI & Security Automation)
+
+- **Job bloquant Security Audit & Planification Hebdomadaire** :
+  - Ajout d'un job parallèle dédié **`Security Audit`** (`security-audit`) dans `.github/workflows/ci.yml` exécutant `npm audit --audit-level=high` (racine et `website/`) ainsi que `govulncheck ./...` (`server/`), accompagné d'un déclencheur hebdomadaire chaque lundi à 02:00 UTC (`cron: "0 2 * * 1"`).
+  - Passage de `actions/setup-go` à `go-version-file: server/go.mod` afin de garantir l'alignement strict de la version corrective de Go entre la CI, le développement local et `Dockerfile`.
+
+---
 
 ## [1.4.2] - 2026-12-10 — Contrôles TypeScript/Lint en CI, Astro Check & Maintenance des Dépendances
 

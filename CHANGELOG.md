@@ -9,6 +9,26 @@ All notable changes to **OVH Nexus** are documented in this file following [Keep
 
 ---
 
+## [1.4.3] - 2026-12-20
+
+### Security & Dependencies
+- **Go 1.27.5 Security Patch (Source & Docker Image)**:
+  - Upgraded `server/go.mod` and `Dockerfile` (`golang:1.27.5-alpine`) from Go `1.27.4` to `1.27.5`, resolving 4 reachable Go standard library vulnerabilities (`GO-2026-7052` in `net/http/httputil`, `GO-2026-7051` and `GO-2026-7049` in `net/http`, and `GO-2026-7038` in `encoding/json`) and returning `govulncheck` to zero.
+- **Documentation Portal Astro 7.5.2 & Vite Security Patch**:
+  - Upgraded `astro` from `^7.4.7` to `^7.5.2` in `website/package.json` (lifting transitive `vite` from `8.3.6` to `8.4.4`) and pinned scoped `@napi-rs/wasm-runtime` `@emnapi/core`/`@emnapi/runtime` overrides (`2.0.0-beta.3`), resolving the critical Vite dev-server RCE advisory (`GHSA-p4f5-76q4-ffq7`) while keeping `astro check` and `npm audit` clean.
+- **Routine Dependency Updates**:
+  - Backend: updated `golang.org/x/crypto` (`v0.59.0` → `v0.61.0`) and `golang.org/x/sys` (`v0.50.0` → `v0.51.0`) (#46, #48).
+  - WebUI & Lint Toolchain: updated Radix UI primitives (`alert-dialog` `1.2.5`, `progress` `1.2.4`, `slot` `1.5.3`, `tabs` `1.2.5`, `toast` `1.3.5`, `tooltip` `1.5.0`), `@tanstack/react-query` (`5.108.7`), `lucide-react` (`1.94.0`), `react-router-dom` (`7.18.8`), `@types/node` (`22.20.8`), `postcss` (`8.5.35`), `typescript-eslint` (`8.75.0`), and `vite` (`8.4.4`) (#47, #49, #52).
+  - Documentation Portal: updated `@astrojs/starlight` (`0.43.3`) and `wrangler` (`4.173.1`) (#50).
+
+### CI & Security Automation
+- **Blocking Security Audit Job & Weekly Schedule**:
+  - Added a dedicated parallel **`Security Audit`** (`security-audit`) job to `.github/workflows/ci.yml` executing `npm audit --audit-level=high` for both root and `website/` plus `govulncheck ./...` for `server/`.
+  - Added a weekly scheduled trigger (`cron: "0 2 * * 1"`, Mondays at 02:00 UTC) so newly disclosed npm or Go advisories surface automatically even when no PRs are open.
+  - Switched `actions/setup-go` to `go-version-file: server/go.mod` so CI, local builds, and `Dockerfile` stay locked to the same Go patch release.
+
+---
+
 ## [1.4.2] - 2026-12-10
 
 ### Security & Dependencies
