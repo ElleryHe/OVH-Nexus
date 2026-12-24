@@ -9,6 +9,24 @@ Track official tagged releases and multi-architecture container builds on [GitHu
 
 All notable changes to **OVH Nexus** are documented on this page following the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Dependencies
+
+- **Backend**: Updated `golang.org/x/crypto` (`v0.62.0`) (#54).
+- **WebUI & Lint Toolchain**: Updated Radix UI primitives ×6, `@tanstack/react-query` (`5.108.9`), and `typescript-eslint` (`8.76.0`) (#55, #57).
+- **Documentation Portal**: Updated `wrangler` (`4.176.0`), `astro` (`7.5.3`, with `vite` `8.4.5`), `sharp` (`0.35.6`), and `@astrojs/starlight` (`0.43.4`) (#56).
+
+### Fixed
+
+- **Documentation Dependabot `EOVERRIDE` Failure**: Converted `website/package.json` direct-dependency overrides to `"$astro"` and `"$sharp"` references (and dropped the obsolete `@napi-rs/wasm-runtime` override), fixing weekly `/website` Dependabot runs that had silently failed with `EOVERRIDE`.
+
+### CI & Tooling
+
+- **Overrides Compatibility Check**: Added a verification step in the `Security Audit` CI job ensuring direct-dependency npm `overrides` always use `$<pkg>` references.
+
+---
+
 ## [1.4.3] - 2026-12-20 — Go 1.27.5 & Astro/Vite Security Patches and CI Security Audit Gate
 
 ### Security & Dependencies

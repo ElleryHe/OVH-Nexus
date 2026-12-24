@@ -9,6 +9,24 @@ description: OVH Nexus 的版本发布历史与功能演进记录。
 
 本页面遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与 [语义化版本 (SemVer)](https://semver.org/lang/zh-CN/) 记录 **OVH Nexus** 的重要变更。
 
+## [Unreleased]
+
+### 依赖更新 (Dependencies)
+
+- **后端**：升级 `golang.org/x/crypto` 至 `v0.62.0`（#54）。
+- **WebUI 与 Lint 工具链**：升级 6 项 Radix UI 组件、`@tanstack/react-query`（`5.108.9`）与 `typescript-eslint`（`8.76.0`）（#55、#57）。
+- **文档站**：升级 `wrangler`（`4.176.0`）、`astro`（`7.5.3`，同步带入 `vite` `8.4.5`）、`sharp`（`0.35.6`）与 `@astrojs/starlight`（`0.43.4`）（#56）。
+
+### 问题修复 (Fixed)
+
+- **文档站 Dependabot 静默失败修复**：将 `website/package.json` 中直接依赖的 `overrides` 改为引用写法（`"astro": "$astro"`、`"sharp": "$sharp"`）并移除已不再需要的 `@napi-rs/wasm-runtime` override，修复每周 `npm_and_yarn in /website` 任务因 `EOVERRIDE` 静默失败的问题。
+
+### CI 与工程工具 (CI & Tooling)
+
+- **Overrides 兼容性校验**：在 `.github/workflows/ci.yml` 的 `Security Audit` Job 中新增检查步骤，防止直接依赖在 `overrides` 中被写死版本号而再次阻断 Dependabot。
+
+---
+
 ## [1.4.3] - 2026-12-20 — Go 1.27.5 与 Astro/Vite 安全补丁、CI 安全审计门禁
 
 ### 安全与依赖升级 (Security & Dependencies)

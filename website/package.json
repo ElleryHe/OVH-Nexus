@@ -14,9 +14,9 @@
     "indexnow": "node ./scripts/indexnow.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.3",
-    "astro": "^7.5.2",
-    "sharp": "^0.35.5"
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.3",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
@@ -24,15 +24,11 @@
     "wrangler": "^4.176.0"
   },
   "overrides": {
-    "astro": "^7.5.2",
-    "sharp": "^0.35.5",
+    "astro": "$astro",
+    "sharp": "$sharp",
     "zod": ">=4.6.6",
     "esbuild": ">=0.28.1",
     "css-select": ">=7.0.0",
-    "css-what": ">=8.1.0",
-    "@napi-rs/wasm-runtime": {
-      "@emnapi/core": "2.0.0-beta.3",
-      "@emnapi/runtime": "2.0.0-beta.3"
-    }
+    "css-what": ">=8.1.0"
   }
 }

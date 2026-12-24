@@ -9,6 +9,24 @@ Retrouvez les versions officielles et les images Docker multi-architecture sur [
 
 Toutes les modifications notables d'**OVH Nexus** sont documentées sur cette page selon le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la [Gestion Sémantique de Version (SemVer)](https://semver.org/lang/fr/).
 
+## [Unreleased]
+
+### Dépendances (Dependencies)
+
+- **Backend** : mise à jour de `golang.org/x/crypto` (`v0.62.0`) (#54).
+- **WebUI & Outillage Lint** : mise à jour de 6 paquets Radix UI, `@tanstack/react-query` (`5.108.9`) et `typescript-eslint` (`8.76.0`) (#55, #57).
+- **Portail de Documentation** : mise à jour de `wrangler` (`4.176.0`), `astro` (`7.5.3`, avec `vite` `8.4.5`), `sharp` (`0.35.6`) et `@astrojs/starlight` (`0.43.4`) (#56).
+
+### Corrections (Fixed)
+
+- **Échec silencieux Dependabot sur la documentation** : conversion des `overrides` de dépendances directes dans `website/package.json` vers la syntaxe de référence (`"$astro"`, `"$sharp"`) et suppression de l'override obsolète `@napi-rs/wasm-runtime`, débloquant les exécutions hebdomadaires `npm_and_yarn in /website` bloquées par `EOVERRIDE`.
+
+### CI & Outillage (CI & Tooling)
+
+- **Vérification des `overrides` npm** : ajout d'une étape dans le job CI `Security Audit` garantissant que tout override portant sur une dépendance directe utilise la syntaxe `$<paquet>`.
+
+---
+
 ## [1.4.3] - 2026-12-20 — Correctifs de Sécurité Go 1.27.5 & Astro/Vite et Audit Sécurité CI
 
 ### Sécurité & Dépendances (Security & Dependencies)

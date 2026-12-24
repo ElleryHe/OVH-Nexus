@@ -9,6 +9,21 @@ All notable changes to **OVH Nexus** are documented in this file following [Keep
 
 ---
 
+## [Unreleased]
+
+### Dependencies
+- **Backend**: Updated `golang.org/x/crypto` from `v0.61.0` to `v0.62.0` (#54).
+- **WebUI & Lint Toolchain**: Updated Radix UI primitives (`alert-dialog` `1.2.6`, `progress` `1.2.5`, `slot` `1.5.4`, `tabs` `1.2.6`, `toast` `1.3.6`, `tooltip` `1.5.1`), `@tanstack/react-query` (`5.108.9`), and `typescript-eslint` (`8.76.0`) (#55, #57).
+- **Documentation Portal**: Updated `wrangler` (`4.176.0`), `astro` (`7.5.3`, pulling `vite` `8.4.5`), `sharp` (`0.35.6`), and `@astrojs/starlight` (`0.43.4`) (#56).
+
+### Fixed
+- **Documentation Dependabot `EOVERRIDE` Failure**: Switched direct-dependency overrides in `website/package.json` from pinned ranges to reference syntax (`"astro": "$astro"`, `"sharp": "$sharp"`) and removed the no-longer-needed `@napi-rs/wasm-runtime` override, unblocking weekly `npm_and_yarn in /website` Dependabot runs that had been failing silently since 2026-11-30.
+
+### CI & Tooling
+- **Dependabot-Compatible Overrides Guard**: Added a check step to the `Security Audit` job in `.github/workflows/ci.yml` verifying that direct-dependency overrides in `package.json` and `website/package.json` always use `$<pkg>` reference syntax.
+
+---
+
 ## [1.4.3] - 2026-12-20
 
 ### Security & Dependencies
