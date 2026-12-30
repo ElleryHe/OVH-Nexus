@@ -1,6 +1,8 @@
 ---
 title: Veille Publique des Changements SKU
 description: Détectez sans clé API les nouveaux modèles de serveurs OVHcloud mis en baie ou retirés du catalogue.
+sidebar:
+  label: Veille des Changements SKU
 ---
 
 Avant qu'OVHcloud ne lance une nouvelle génération de serveurs ou une série limitée (comme `27skle01-v1` ou `27risele01-v1`), les équipes techniques mettent généralement les machines en baie et enregistrent le SKU dans l'API publique `/dedicated/server/datacenter/availabilities` (souvent avec le statut `unavailable`) plusieurs heures ou jours avant son apparition sur le site commercial.
@@ -29,7 +31,7 @@ Les API publiques de disponibilité pouvant parfois subir des anomalies temporai
 
 ## Règles de Surveillance Configurables
 
-Dans **Surveillance Stock & SKU (`/monitor`)** ou **Centre de Notifications (`/notifications`)**, vous pouvez personnaliser :
+Dans **Surveillance Stock & SKU (`/monitor`)** ou [Centre de Notifications](/fr/features/notification-center/) (`/notifications`), vous pouvez personnaliser :
 
 | Paramètre | Clé | Défaut | Description |
 | :--- | :--- | :--- | :--- |
@@ -41,4 +43,11 @@ Dans **Surveillance Stock & SKU (`/monitor`)** ou **Centre de Notifications (`/n
 
 ## Consulter la Chronologie des Changements SKU
 
-La page **Surveillance Stock & SKU (`/monitor`)** et la **Matrice de Disponibilité en Direct (`/availability`)** affichent la **Chronologie des Changements SKU** (persistée dans `/data/nexus.db` et exposée aux clients IA via l'outil MCP `catalog_sku_changes`) avec horodatage, badges (**Nouveau**, **Annoncé**, **Prévente**, **Mise en vente**, **Remplacé (`oldCode → newCode`)**, **Retiré**), nom commercial, spécifications CPU/RAM/stockage et tarif mensuel HT.
+La page **Surveillance Stock & SKU (`/monitor`)** et la [Matrice de Disponibilité en Direct](/fr/features/availability-matrix/) (`/availability`) affichent la **Chronologie des Changements SKU** (persistée dans `/data/nexus.db` — voir [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/) — et exposée aux clients IA via l'outil `catalog_sku_changes` de la [Passerelle IA MCP](/fr/features/mcp-gateway/)) avec horodatage, badges (**Nouveau**, **Annoncé**, **Prévente**, **Mise en vente**, **Remplacé (`oldCode → newCode`)**, **Retiré**), nom commercial, spécifications CPU/RAM/stockage et tarif mensuel HT.
+
+## Guides Associés
+
+- Consultez le stock datacenter en direct et les prix par configuration dans [Matrice de Disponibilité en Direct & Tarification](/fr/features/availability-matrix/).
+- Abonnez-vous aux alertes `sku.changed` Telegram ou SMTP dans [Centre de Notifications Multi-Canaux](/fr/features/notification-center/).
+- Interrogez les changements SKU depuis vos assistants IA via la [Passerelle IA MCP & Sandbox de Confidentialité](/fr/features/mcp-gateway/).
+- Découvrez pourquoi les nouveaux SKU peuvent temporairement ne pas afficher de prix dans la [Foire Aux Questions (FAQ)](/fr/operations/faq/).

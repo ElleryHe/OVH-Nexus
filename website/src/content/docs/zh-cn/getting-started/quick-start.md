@@ -47,6 +47,7 @@ TRUSTED_PROXIES=
 PUID=65532
 PGID=65532
 EOF
+chmod 600 .env
 ```
 
 :::caution[强口令、独立加密主密钥与自动目录权限初始化]
@@ -71,13 +72,23 @@ services:
       - DEFAULT_LOCALE=${DEFAULT_LOCALE:-zh-CN}
       - TZ=${TZ:-UTC}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=${LOG_FORMAT:-text}
       - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
+      - SECRET_KEY=${SECRET_KEY:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-}
+      - ALLOW_PRIVATE_SMTP=${ALLOW_PRIVATE_SMTP:-false}
       - PUID=${PUID:-65532}
       - PGID=${PGID:-65532}
+      - GOMEMLIMIT=${GOMEMLIMIT:-256MiB}
+      - GOGC=${GOGC:-50}
     volumes:
       - ./data:/data
     restart: unless-stopped
 ```
+
+:::tip[公网 VPS 端口绑定安全建议]
+在公网 VPS 上配合 HTTPS 反向代理（Nginx、Caddy 或 Traefik）部署时，建议将端口映射修改为回环地址 `"127.0.0.1:20000:8080"`，避免将 `20000` 端口直接暴露到公网。完整反代配置请参阅 [反向代理与 HTTPS 配置](/zh-cn/getting-started/reverse-proxy/)。
+:::
 
 ## 3. 启动容器
 
@@ -89,7 +100,7 @@ docker compose up -d
 
 ```bash
 curl -s http://localhost:20000/api/health
-# 预期输出: {"status":"ok"}
+# 预期输出: {"status":"ok","version":"1.4.4"}
 ```
 
 ## 4. 登录 Web 控制台
@@ -98,6 +109,25 @@ curl -s http://localhost:20000/api/health
 2. 输入登录用户名 `Nexus`（或自定义的 `ADMIN_USERNAME`，严格区分大小写）与 `.env` 文件中的 `API_SECRET_KEY`（可通过 `grep API_SECRET_KEY .env` 查看）。
 3. 您随时可以在登录页右上角或左侧导航栏底部切换界面语言（`EN` / `FR` / `中文`）与主题模式（`跟随系统` / `浅色` / `深色`）。
 
-:::tip[免 API Key 即可使用公共监控]
-登录后，即使尚未配置 OVHcloud API 密钥，您也可以立即使用**全球实时库存矩阵**、**公开货架 SKU 变动监控**与**多通道通知中心**。若需管理已购独服/VPS、查看订单交付进度或开启自动下单，请参阅 [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/)。
+## 5. 启用双因素认证 (2FA)
+
+在绑定 OVHcloud API 凭据或执行高危资产运维操作前，请先启用 TOTP 双因素认证以解锁受保护功能：
+
+1. 在 Web 控制台左侧导航栏进入 **系统与安全设置（`/settings`）→ 双因素认证**。
+2. 使用任意支持 RFC 6238 的验证器应用（如 1Password、Bitwarden、Authy、Google Authenticator）扫描二维码或手动输入密钥，并填入 6 位动态码完成绑定。
+3. 将系统生成的 **8 个一次性应急恢复码** 妥善离线备份至密码管理器或安全位置。
+
+:::caution[添加 OVHcloud API 账户前必须先启用 2FA]
+在未启用 TOTP 2FA 前，添加或删除 OVHcloud API 账户（`POST /api/accounts`、`DELETE /api/accounts/{id}`）以及更新 API 凭据（`POST /api/settings`）均会被安全门禁拦截并返回 `403 TOTP_SETUP_REQUIRED`。完整的 `strict` / `sudo` 分级验证模型请参阅 [安全架构与加固建议](/zh-cn/operations/security/)。
 :::
+
+:::tip[公共监控与 API 账户配置的区别]
+登录后，即使尚未启用 2FA 或配置 OVHcloud API 密钥，您也可以立即使用公共监控功能——**全球实时库存矩阵**、**公开货架 SKU 变动监控**与**多通道通知中心**。若需管理已购独服/VPS、查看订单交付进度或开启自动下单，请先完成 TOTP 2FA 绑定（参见 [安全架构与加固建议](/zh-cn/operations/security/)），再前往 [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/) 配置密钥。
+:::
+
+## 下一步
+
+- 阅读 [反向代理与 HTTPS 配置](/zh-cn/getting-started/reverse-proxy/)，通过 Caddy、Nginx 或 Cloudflare Tunnel 安全暴露 HTTPS 访问。
+- 阅读 [安全架构与加固建议](/zh-cn/operations/security/)，了解 2FA 分级验证与生产环境安全加固清单。
+- 阅读 [环境变量参考](/zh-cn/configuration/environment-variables/)，查看全部 `.env` 配置项与调优参数。
+- 阅读 [日志查看与故障排查](/zh-cn/operations/troubleshooting/)，快速定位启动、Cookie 或 API 凭据问题。

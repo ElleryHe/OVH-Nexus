@@ -1,6 +1,8 @@
 ---
 title: Centre de Notifications Multi-Canaux
 description: Configurez des canaux sortants Telegram Bot et Email SMTP avec modèles trilingues et abonnement à 8 événements.
+sidebar:
+  label: Centre de Notifications
 ---
 
 Le **Centre de Notifications** (`/notifications`, propulsé par `internal/notify`) fournit un répartiteur multi-canaux purement **sortant** prenant en charge simultanément plusieurs **Bots Telegram** et comptes **Email SMTP**.
@@ -8,7 +10,7 @@ Le **Centre de Notifications** (`/notifications`, propulsé par `internal/notify
 ## Modèles Trilingues & Fuseau Horaire
 
 - **Langue de Notification (`locale`)** : Sélectionnez **`en`** (English, défaut), **`fr`** (Français) ou **`zh-CN`** (简体中文) dans le **Centre de Notifications** pour recevoir les alertes Telegram et Email dans votre langue, indépendamment de la langue de l'interface web.
-- **Fuseau Horaire (`TZ`)** : Les horodatages des notifications utilisent la variable `TZ` du conteneur (par défaut `UTC`, ex. `Europe/Paris` ou `Asia/Shanghai`).
+- **Fuseau Horaire (`TZ`)** : Les horodatages des notifications utilisent la variable `TZ` du conteneur (par défaut `UTC`, ex. `Europe/Paris` ou `Asia/Shanghai`, voir [Variables d'Environnement](/fr/configuration/environment-variables/)).
 
 ## Les 8 Types d'Événements Pris en Charge
 
@@ -44,11 +46,23 @@ OVH Nexus intègre un moteur SMTP (`internal/notify`) qui envoie des e-mails mul
 | **Hôte SMTP (`host`)** | `smtp.gmail.com` / `mail.domaine.fr` | Nom d'hôte du serveur SMTP sortant. |
 | **Port SMTP (`port`)** | `465` (SSL/TLS) ou `587` (STARTTLS) | Port du serveur SMTP. |
 | **Chiffrement (`security`)** | `ssl` (`465`), `starttls` (`587`) ou `none` (`25`) | Mode de sécurité de transport vérifié via le magasin CA système (`ca-certificates`). |
-| **Nom d'utilisateur (`username`)** | `alerts@example.com` | Identifiant de connexion SMTP (optionnel pour un relais local sans authentification). |
+| **Nom d'utilisateur (`username`)** | `alerts@example.com` | Identifiant de connexion SMTP (optionnel pour un relais local sans authentification ; les relais locaux/RFC1918 nécessitent `ALLOW_PRIVATE_SMTP=true`). |
 | **Mot de passe (`password`)** | `mot-de-passe-application` | Mot de passe SMTP (chiffré au repos via `AES-256-GCM` et masqué sous la forme `****`). |
 | **Adresse d'expéditeur (`fromAddress`)** | `alerts@example.com` | Adresse d'expéditeur (`From`). |
 | **Destinataires (`recipients`)** | `ops@example.com, admin@example.com` | Liste d'adresses e-mail destinataires séparées par des virgules. |
 
+:::note[Relais SMTP Locaux et Réseaux Privés]
+Par protection SSRF, les connexions SMTP sortantes vers les adresses locales (loopback), privées RFC1918 et CGNAT (`100.64.0.0/10`) sont bloquées par défaut. Si votre relais mail est hébergé sur une adresse locale ou privée, définissez `ALLOW_PRIVATE_SMTP=true` dans `.env` (voir [Variables d'Environnement](/fr/configuration/environment-variables/) et [Journaux & Dépannage](/fr/operations/troubleshooting/)). Les plages link-local et de métadonnées cloud (`169.254.0.0/16`, `fe80::/10`) restent bloquées de manière inconditionnelle.
+:::
+
 ## Masquage des Secrets (`****`)
 
-Lorsque l'interface web récupère la configuration des notifications (`GET /api/notifications`), OVH Nexus masque systématiquement tous les champs sensibles (`token` pour Telegram, `password` pour SMTP) sous la forme `abcd****wxyz`. Lorsque vous modifiez un canal et cliquez sur **Enregistrer** ou **Tester**, le serveur conserve automatiquement le secret chiffré stocké dans `/data/nexus.db` sans que vous ayez à le ressaisir.
+Lorsque l'interface web récupère la configuration des notifications (`GET /api/notifications`), OVH Nexus masque systématiquement tous les champs sensibles (`token` pour Telegram, `password` pour SMTP) sous la forme `abcd****wxyz`. Lorsque vous modifiez un canal et cliquez sur **Enregistrer** ou **Tester**, le serveur conserve automatiquement le secret chiffré stocké dans `/data/nexus.db` (voir [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/)) sans que vous ayez à le ressaisir.
+
+## Guides Associés
+
+- Configurez `TZ` et `ALLOW_PRIVATE_SMTP` dans [Variables d'Environnement](/fr/configuration/environment-variables/).
+- Vérifiez le chiffrement des jetons et mots de passe SMTP dans [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/).
+- Résolvez les erreurs de relais SMTP privés bloqués dans [Journaux & Dépannage](/fr/operations/troubleshooting/).
+- Déclenchez des alertes `order.success` et `stock.available` depuis [Approvisionnement Automatisé & File d'Achat](/fr/features/auto-order-queue/).
+- Activez les alertes `service.expiring` pour la [Matrice d'Expiration & Renouvellement des Services](/fr/features/renewals/).

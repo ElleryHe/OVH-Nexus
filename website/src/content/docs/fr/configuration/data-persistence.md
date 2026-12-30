@@ -1,6 +1,8 @@
 ---
 title: Persistance des Données & Sauvegarde
 description: Architecture mono-volume SQLite WAL, chiffrement colonne par colonne et procédures de sauvegarde.
+sidebar:
+  label: Persistance & Sauvegarde
 ---
 
 OVH Nexus regroupe l'ensemble de la configuration, des secrets chiffrés, des files d'achat, des états de veille et des journaux structurés dans **un unique volume persistant (`./data:/data`)** géré par une base **SQLite embarquée pure Go en mode WAL** (`/data/nexus.db`).
@@ -12,7 +14,7 @@ OVH Nexus regroupe l'ensemble de la configuration, des secrets chiffrés, des fi
 | `./data` | `/data` | Stocke `nexus.db` (ainsi que les fichiers SQLite `-wal` et `-shm`) contenant tout l'état persistant. |
 
 :::note[Initialisation Automatique Non-Root (`su-exec`, `PUID`/`PGID`)]
-Au démarrage du conteneur, `/usr/local/bin/docker-entrypoint.sh` crée et configure automatiquement `/data` avec les permissions `0700` et l'appartenance `PUID:PGID` (`65532:65532` par défaut, `nexus:nexus`), puis abaisse les privilèges via `su-exec` avant qu'`ovh-nexus` n'ouvre `/data/nexus.db` en mode `0600` (`rw-------`). Aucun `chown` manuel sur l'hôte n'est requis. Les utilisateurs Linux non-root peuvent optionnellement définir `PUID`/`PGID` dans `.env`. Si le conteneur démarre déjà avec un UID non-root (`id -u != 0`, comme Kubernetes `runAsNonRoot: true`), le point d'entrée lance `ovh-nexus` directement ; le volume ou `fsGroup` doit alors autoriser cet UID en écriture.
+Au démarrage du conteneur, `/usr/local/bin/docker-entrypoint.sh` crée et configure automatiquement `/data` avec les permissions `0700` et l'appartenance `PUID:PGID` (`65532:65532` par défaut, `nexus:nexus`), puis abaisse les privilèges via `su-exec` avant qu'`ovh-nexus` n'ouvre `/data/nexus.db` en mode `0600` (`rw-------`). Aucun `chown` manuel sur l'hôte n'est requis. Les utilisateurs Linux non-root peuvent optionnellement définir `PUID`/`PGID` dans `.env` (voir [Variables d'Environnement](/fr/configuration/environment-variables/)). Si le conteneur démarre déjà avec un UID non-root (`id -u != 0`, comme Kubernetes `runAsNonRoot: true`), le point d'entrée lance `ovh-nexus` directement ; le volume ou `fsGroup` doit alors autoriser cet UID en écriture.
 :::
 
 ## Tables SQLite dans `/data/nexus.db`
@@ -46,3 +48,10 @@ docker compose start
 :::danger[Protégez vos archives de sauvegarde & `DATA_ENCRYPTION_KEY`]
 `/data/nexus.db` contient vos clés API OVHcloud, jetons Telegram Bot, mots de passe SMTP et graines 2FA chiffrés à l'aide de `DATA_ENCRYPTION_KEY` (dans `.env`). Sauvegardez toujours `.env` et `./data/` ensemble, conservez les archives hors ligne ou chiffrées et ne les publiez jamais sur un dépôt Git public.
 :::
+
+## Guides Associés
+
+- Suivez les étapes de mise à jour sans perte dans [Installation & Mise à Jour](/fr/getting-started/installation/).
+- Consultez `DATA_DIR`, `DATA_ENCRYPTION_KEY`, `PUID` et `PGID` dans [Variables d'Environnement](/fr/configuration/environment-variables/).
+- Découvrez le chiffrement au repos `AES-256-GCM` dans [Recommandations de Sécurité](/fr/operations/security/).
+- Résolvez les erreurs de permissions sur `/data/nexus.db` dans [Journaux & Dépannage](/fr/operations/troubleshooting/).

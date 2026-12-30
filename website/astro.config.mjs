@@ -8,6 +8,7 @@ const SITE_URL = 'https://ovh-nexus.ellery.me';
 const GITHUB_RELEASES_TAG_URL = 'https://github.com/ElleryHe/OVH-Nexus/releases/tag';
 
 const FALLBACK_RELEASE_DATES = {
+  '1.4.4': '2026-12-30',
   '1.4.3': '2026-12-20',
   '1.4.2': '2026-12-10',
   '1.4.1': '2026-12-06',
@@ -334,10 +335,23 @@ function parseDocFrontmatter(raw) {
 }
 
 function cleanDocMarkdown(body) {
+  const extractAttr = (attrs, name) => {
+    const match = attrs.match(new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)')`));
+    return match ? (match[1] ?? match[2] ?? '').trim().replace(/\s+/g, ' ') : '';
+  };
+
   return body
     .replace(/^import\s+[^\r\n]+[\r\n]*/gm, '')
     .replace(/^[ \t]*<CardGrid[^>]*>[ \t]*\r?\n?/gm, '')
     .replace(/^[ \t]*<\/CardGrid>[ \t]*\r?\n?/gm, '')
+    .replace(/^[ \t]*<LinkCard\b([\s\S]*?)\/>[ \t]*$/gm, (_m, attrs) => {
+      const title = extractAttr(attrs, 'title');
+      const description = extractAttr(attrs, 'description');
+      const rawHref = extractAttr(attrs, 'href');
+      const href = rawHref.startsWith('/') ? `${SITE_URL}${rawHref}` : rawHref;
+      const label = href ? `[${title || href}](${href})` : `**${title}**`;
+      return description ? `- ${label}: ${description}` : `- ${label}`;
+    })
     .replace(/^[ \t]*<Card\s+title="([^"]+)"[^>]*>([\s\S]*?)<\/Card>/gm, (_m, title, content) => {
       const cleaned = content.trim().replace(/\s+/g, ' ');
       return `- **${title}**: ${cleaned}`;
@@ -634,7 +648,7 @@ function nexusSeoSitemapIntegration() {
         //    and brand-first <title> / og:title / og:type="website" for Google Site Names recognition.
         try {
           const pkgRaw = await fs.readFile(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf-8');
-          const softwareVersion = JSON.parse(pkgRaw).version || '1.4.3';
+          const softwareVersion = JSON.parse(pkgRaw).version || '1.4.4';
           const homepageConfigs = [
             {
               htmlPath: path.join(outDir, 'index.html'),

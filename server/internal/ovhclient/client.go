@@ -53,7 +53,7 @@ var endpointBaseURLs = map[string]string{
 }
 
 var supportedZones = []string{
-	"IE", "FR", "GB", "DE", "ES", "PT", "IT", "PL", "FI", "LT", "CZ", "NL", "CA", "US",
+	"IE", "FR", "GB", "DE", "ES", "PT", "IT", "PL", "FI", "LT", "CZ", "NL", "CA", "US", "SG", "AU",
 }
 
 // NormalizeEndpoint validates and normalizes an OVH endpoint identifier, defaulting to ovh-eu.
@@ -132,7 +132,7 @@ func IsSupportedZone(zone string) bool {
 		}
 	}
 	switch z {
-	case "QC", "WE", "WS", "SG", "AU", "IN":
+	case "QC", "WE", "WS", "IN":
 		return true
 	default:
 		return false
@@ -359,7 +359,7 @@ func FetchPublicRawFromURL(ctx context.Context, client *http.Client, targetURL, 
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Accept-Encoding", "gzip")
-	req.Header.Set("User-Agent", "ovh-nexus/1.4.3")
+	req.Header.Set("User-Agent", "ovh-nexus/1.4.4")
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -447,7 +447,7 @@ func (p *Pool) GetPublicJSON(ctx context.Context, endpoint, apiPath string, out 
 		return fmt.Errorf("ovhclient: build public request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ovh-nexus/1.4.3")
+	req.Header.Set("User-Agent", "ovh-nexus/1.4.4")
 
 	resp, err := p.PublicHTTPClient().Do(req)
 	if err != nil {

@@ -125,6 +125,41 @@ jobs:
             package-lock.json
             website/package-lock.json
 
+      - name: Verify npm overrides stay Dependabot-compatible
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const files = ["package.json", "website/package.json"];
+            const pkgName = (key) => {
+              const idx = key.startsWith("@") ? key.indexOf("@", 1) : key.indexOf("@");
+              return idx === -1 ? key : key.slice(0, idx);
+            };
+            const errors = [];
+            for (const file of files) {
+              const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+              const direct = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}), ...(pkg.optionalDependencies || {}) };
+              for (const [rawKey, val] of Object.entries(pkg.overrides || {})) {
+                const name = pkgName(rawKey);
+                if (!Object.prototype.hasOwnProperty.call(direct, name)) continue;
+                const expected = "$" + name;
+                if (typeof val === "string") {
+                  if (val !== expected) {
+                    errors.push(`${file}: overrides["${rawKey}"] = "${val}" conflicts with direct dependency "${name}"; use "${expected}" to avoid npm EOVERRIDE breaking Dependabot.`);
+                  }
+                } else if (val && typeof val === "object" && typeof val["."] === "string") {
+                  if (val["."] !== expected) {
+                    errors.push(`${file}: overrides["${rawKey}"]["."] = "${val["."]}" conflicts with direct dependency "${name}"; use "${expected}" to avoid npm EOVERRIDE breaking Dependabot.`);
+                  }
+                }
+              }
+            }
+            if (errors.length > 0) {
+              console.error("Dependabot-incompatible npm overrides detected:\n- " + errors.join("\n- "));
+              process.exit(1);
+            }
+            console.log("Verified npm overrides in:", files.join(", "));
+          '
+
       - name: Audit root WebUI dependencies
         run: |
           npm ci

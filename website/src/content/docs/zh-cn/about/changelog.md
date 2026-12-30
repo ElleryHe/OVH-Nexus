@@ -3,11 +3,45 @@ title: 版本更新日志 (Changelog)
 description: OVH Nexus 的版本发布历史与功能演进记录。
 ---
 
-:::note[当前最新版本：v1.4.3]
+:::note[当前最新版本：v1.4.4]
 您可以在 [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) 与 [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus) 查看所有正式版发布包与多架构容器镜像。
 :::
 
 本页面遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与 [语义化版本 (SemVer)](https://semver.org/lang/zh-CN/) 记录 **OVH Nexus** 的重要变更。
+
+## [1.4.4] - 2026-12-30 — 采购与监控界面信息密度升级、WCAG AA 语义徽章、亚太区域与三语文档全量对齐
+
+### 新增与优化 (Added & Improved)
+
+- **采购与监控界面信息密度升级、监控引擎控制与 WCAG AA 对比度校准（#68）**：
+  - **全球实时库存矩阵（`/availability`）**：在该公开页面隐藏冗余的未配置 API 提示条，新增头部内联概览统计徽章，默认折叠 SKU 变动时间线并压缩桌面/移动端筛选工具栏，让服务器库存卡片在 `1280×800` 首屏清晰可见。
+  - **自动采购队列（`/queue`）**：重构为队列优先布局，新增可点击状态 KPI 筛选条、3 层进度卡片（含进度条、1 秒实时重试倒计时、本地化状态徽章与明确失败次数）以及侧滑抽屉式任务创建/编辑表单。
+  - **库存监控中心（`/monitor`）**：新增监控引擎启动/停止切换按钮（对接 `POST /api/monitor/start|stop`），解除公开监控状态与订阅查询对 OVH API 鉴权的绑定，并区分「自动下单已武装 / 仅通知 / 已暂停」状态徽章。
+  - **8 档共享交付 SLA 徽章、WCAG AA 对比度与移动端适配**：抽离 `src/lib/availabilityTiers.ts` 与 `AvailabilityBadge` 覆盖全部 8 档库存状态（`1H-high`、`1H-low`、`24H`、`72H`、`240H`、`480H`、低噪中性 `无货`、`—`）；暗色主题将实心主按钮色 `--ovh-accent-solid`（`#2563EB`）与文本强调色 `--ovh-accent-text`（`#60A5FA`）分离，校准浅色覆盖色至 WCAG AA `>= 4.5:1`，限定移动端 `40px` 触控高度范围，并修复 `AccountManagementPage`、`ServersPage`、`QuickMonitorDialog`、`MCPGatewayPage` 与 `Dashboard` 的 `390px` 溢出与多语言长标签裁切。
+- **亚太结算子区域（`SG` / `AU`）与 `ovhSubsidiary` 自动识别（#67）**：在后端 `ovhclient.SupportedZones()` 与前端 **OVH API 账户**（`/api-accounts`）下拉列表中新增新加坡（`SG`）与澳大利亚（`AU`），并扩展 `POST /api/accounts/resolve-info` 与 `POST /api/accounts`，在新建账户未手动覆盖区域时自动回填 OVH `/me` 返回的 `ovhSubsidiary`。
+- **文档站信息架构与三语内容对齐（#63、#64、#65、#66、#67）**：
+  - 在英/法/中三语首页新增主视觉文档 CTA 与可点击 `LinkCard` 导航网格，并为各指南页面补齐「下一步 / 相关指南」交叉跳转（#65、#66）。
+  - 在新手引导、API 凭据与故障排查文档中补齐强制 TOTP 2FA 门禁说明（`403 TOTP_SETUP_REQUIRED` / `403 TOTP_STEP_UP_REQUIRED`）（#64），并同步 `docker-compose.yml` 与环境变量文档（`SECRET_KEY`、`CORS_ORIGINS`、`ALLOW_PRIVATE_SMTP`）与运行时默认值（#63）。
+  - 在三语项目简介中补充第 5 大核心能力 **MCP AI 网关**，移除三语架构图 SVG 中硬编码的 `v1.3.0` 版本号，将镜像标签示例更新为 `1.4.4`，对齐控制台真实导航名称（`OVH API 账户`、`系统与安全设置`、侧边栏底部账户切换器），并补齐法语文档对等内容（MCP 两步未支付下单流程、`strict`/`sudo` 完整操作清单、14 个日志 `source` 模块名及精简法语侧边栏 `sidebar.label`）。
+
+### 问题修复 (Fixed)
+
+- **采购队列主题类修复**：将 `QueuePage` 中未定义的 `cyber-*` 工具类替换为有效主题类，修复亮/暗主题视觉显示异常（#62）。
+- **实时库存路由链接修正**：将三语文档中残留的 `/ovh-availability` 路由更正为实际路由 `/availability`（#67）。
+- **文档站 Dependabot 静默失败修复**：将 `website/package.json` 中直接依赖的 `overrides` 改为引用写法（`"astro": "$astro"`、`"sharp": "$sharp"`）并移除已不再需要的 `@napi-rs/wasm-runtime` override，修复每周 `npm_and_yarn in /website` 任务因 `EOVERRIDE` 静默失败的问题。
+
+### 依赖更新 (Dependencies)
+
+- **后端**：升级 `golang.org/x/crypto` 至 `v0.62.0`（#54）。
+- **WebUI 与 Lint 工具链**：升级 6 项 Radix UI 组件、`@tanstack/react-query`（`5.108.10`）、`axios`（`1.23.0`）、`lucide-react`（`1.96.0`）、`vite`（`8.4.6`）与 `typescript-eslint`（`8.77.0`）（#55、#57、#58、#60）。
+- **文档站**：升级 `wrangler`（`4.177.0`）、`astro`（`7.5.3`，同步带入 `vite` `8.4.5`）、`sharp`（`0.35.6`）与 `@astrojs/starlight`（`0.43.4`）（#56、#59）。
+
+### CI 与工程工具 (CI & Tooling)
+
+- **Overrides 兼容性校验**：在 `.github/workflows/ci.yml` 的 `Security Audit` Job 中新增检查步骤，防止直接依赖在 `overrides` 中被写死版本号而再次阻断 Dependabot。
+- **设计系统规范基线**：新增 WebUI（`DESIGN.md`，含亮/暗双主题 token 与组件规范）与文档站（`website/DESIGN.md`）两份设计规范文档，并在 `.gitignore` 与 `.dockerignore` 中排除本地 `.stitch/` 与 `.stitch.json` 文件（#61）。
+
+---
 
 ## [1.4.3] - 2026-12-20 — Go 1.27.5 与 Astro/Vite 安全补丁、CI 安全审计门禁
 

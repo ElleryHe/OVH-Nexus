@@ -1,9 +1,11 @@
 ---
 title: Matrice de Disponibilité en Direct & Tarification
 description: Consultez le stock bare-metal OVHcloud en temps réel, les spécifications matérielles lisibles et le prix mensuel exact par configuration.
+sidebar:
+  label: Disponibilité & Tarifs
 ---
 
-La **Matrice de Disponibilité OVH en Direct** (`/ovh-availability`) interroge l'API publique `/dedicated/server/datacenter/availabilities` d'OVHcloud et enrichit chaque résultat grâce à `internal/catalog` (`/order/catalog/public/eco` et `/order/catalog/public/baremetal`).
+La **Matrice de Disponibilité OVH en Direct** (`/availability`) interroge l'API publique `/dedicated/server/datacenter/availabilities` d'OVHcloud et enrichit chaque résultat grâce à `internal/catalog` (`/order/catalog/public/eco` et `/order/catalog/public/baremetal`).
 
 :::tip[Aucune clé API requise]
 L'API de disponibilité ainsi que les catalogues Eco et Baremetal sont des points de terminaison publics d'OVHcloud. Vous pouvez consulter les stocks et les tarifs dans tous les datacenters immédiatement après le déploiement d'OVH Nexus.
@@ -54,5 +56,12 @@ OVH Nexus distingue trois états de cycle de vie dans `/availability` et `/serve
 - **En vente (`listingState: "listed"`)** : Présent dans le catalogue public (`eco` / `baremetalServers`) **et** actif dans le flux de disponibilité des datacenters.
 - **Annoncé (`listingState: "announced"`)** : Publié avec son tarif officiel dans le catalogue public OVHcloud mais **pas encore ouvert** dans `/dedicated/server/datacenter/availabilities` (comme les séries limitées `KS-LE`, `RISE-LE` et `SYS-LE` avant l'ouverture des ventes). Dès l'apparition du flux de stock, une alerte **Mise en vente (`saleStarted: true`)** est émise.
 - **Prévente (`listingState: "presale"`)** : Nouveaux `planCode` (`2024`–`2027`) déjà visibles dans le flux technique de disponibilité avant leur publication au catalogue public.
-- **Surveillance Rapide Multi-Cibles (`QuickMonitorDialog`)** : Un clic sur **Surveillance rapide** ou **Ajouter à la file** transmet la configuration sélectionnée (`configKey`, `options`, prix estimé) et les datacenters pour configurer une ou plusieurs cibles avec quantité et **plafond mensuel HT (`maxMonthlyPrice`)**.
-- **Dictionnaire Géographique Trilingue des Datacenters** : Tous les badges et filtres de datacenters affichent la ville, le pays et le drapeau localisés (`en` / `fr` / `zh-CN`), par exemple `BHS (Beauharnois, Canada 🇨🇦)` et `TOR (Toronto, Canada 🇨🇦)` en vue détaillée ou `🇨🇦 BHS` / `🇨🇦 TOR` en badge compact avec info-bulle au survol.
+- **Surveillance Rapide Multi-Cibles (`QuickMonitorDialog`)** : Un clic sur **Surveillance rapide** ou **Ajouter à la file** transmet la configuration sélectionnée (`configKey`, `options`, prix estimé) et les datacenters (voir [Approvisionnement Automatisé & File d'Achat](/fr/features/auto-order-queue/)) pour configurer une ou plusieurs cibles avec quantité et **plafond mensuel HT (`maxMonthlyPrice`)**.
+- **Dictionnaire Géographique Trilingue des Datacenters** : Tous les badges et filtres de datacenters dans la console et le [Centre de Notifications](/fr/features/notification-center/) affichent la ville, le pays et le drapeau localisés (`en` / `fr` / `zh-CN`), par exemple `BHS (Beauharnois, Canada 🇨🇦)` et `TOR (Toronto, Canada 🇨🇦)` en vue détaillée ou `🇨🇦 BHS` / `🇨🇦 TOR` en badge compact avec info-bulle au survol.
+
+## Guides Associés
+
+- Transformez les détections de stock en commandes automatisées dans [Approvisionnement Automatisé & File d'Achat](/fr/features/auto-order-queue/).
+- Suivez les nouveaux modèles mis en baie ou retirés dans [Veille Publique des Changements SKU](/fr/features/sku-watcher/).
+- Recevez des alertes de stock instantanées via Telegram ou SMTP dans [Centre de Notifications Multi-Canaux](/fr/features/notification-center/).
+- Ajoutez vos clés API lorsque vous êtes prêt à commander dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).

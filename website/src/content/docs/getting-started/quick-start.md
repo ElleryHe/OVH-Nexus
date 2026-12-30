@@ -47,6 +47,7 @@ TRUSTED_PROXIES=
 PUID=65532
 PGID=65532
 EOF
+chmod 600 .env
 ```
 
 :::caution[Strong Password, Independent Encryption Key & Automatic Volume Initialization]
@@ -71,13 +72,23 @@ services:
       - DEFAULT_LOCALE=${DEFAULT_LOCALE:-en}
       - TZ=${TZ:-UTC}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=${LOG_FORMAT:-text}
       - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
+      - SECRET_KEY=${SECRET_KEY:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-}
+      - ALLOW_PRIVATE_SMTP=${ALLOW_PRIVATE_SMTP:-false}
       - PUID=${PUID:-65532}
       - PGID=${PGID:-65532}
+      - GOMEMLIMIT=${GOMEMLIMIT:-256MiB}
+      - GOGC=${GOGC:-50}
     volumes:
       - ./data:/data
     restart: unless-stopped
 ```
+
+:::tip[Public VPS Hardening]
+On a public VPS behind an HTTPS reverse proxy (Nginx, Caddy, or Traefik), bind the port to loopback (`"127.0.0.1:20000:8080"`) instead of `"20000:8080"` so port `20000` is not exposed directly to the public internet. See [Reverse Proxy & HTTPS](/getting-started/reverse-proxy/) for complete proxy configurations.
+:::
 
 ## 3. Start the Container
 
@@ -89,7 +100,7 @@ Verify that the container is healthy:
 
 ```bash
 curl -s http://localhost:20000/api/health
-# Expected output: {"status":"ok"}
+# Expected output: {"status":"ok","version":"1.4.4"}
 ```
 
 ## 4. Sign In to the Web Console
@@ -98,6 +109,25 @@ curl -s http://localhost:20000/api/health
 2. Enter username `Nexus` (or your configured `ADMIN_USERNAME`, case-sensitive) and the `API_SECRET_KEY` from your `.env` file (run `grep API_SECRET_KEY .env` to view it).
 3. Switch languages (`EN` / `FR` / `中文`) or theme (`System` / `Light` / `Dark`) anytime from the login header or sidebar.
 
-:::tip[No OVHcloud API Key Needed for Public Monitoring]
-Immediately after logging in, you can use the **Live Availability Matrix**, **Public SKU Change Watcher**, and **Notification Center** without entering an OVHcloud API key. To manage purchased servers, track orders, or run automated purchases, add your credentials in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+## 5. Enable Two-Factor Authentication (2FA)
+
+Before adding OVHcloud API credentials or running high-risk fleet operations, enable TOTP 2FA to unlock protected actions:
+
+1. In the Web Console sidebar, open **System & Security (`/settings`) → Two-Factor Authentication**.
+2. Scan the QR code (or enter the setup secret) in any RFC 6238 authenticator app (e.g., 1Password, Bitwarden, Authy, Google Authenticator) and enter the 6-digit code to confirm enrollment.
+3. Save your **8 single-use recovery codes** in a secure offline location or password manager.
+
+:::caution[2FA Is Required Before Adding OVHcloud API Accounts]
+Until TOTP 2FA is enabled, saving or deleting OVHcloud API accounts (`POST /api/accounts`, `DELETE /api/accounts/{id}`) and updating API credentials (`POST /api/settings`) are blocked with `403 TOTP_SETUP_REQUIRED`. See [Security Best Practices](/operations/security/) for the full `strict` and `sudo` verification tier model.
 :::
+
+:::tip[Public Monitoring vs. API Account Setup]
+Immediately after logging in, you can use public monitoring features—**Live Availability Matrix**, **Public SKU Change Watcher**, and **Notification Center**—without enabling 2FA or adding an OVHcloud API key. To manage purchased servers, track orders, or run automated purchases, enable TOTP 2FA first (see [Security Best Practices](/operations/security/)) and then add your keys in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+:::
+
+## Next Steps
+
+- Expose OVH Nexus safely over HTTPS with Caddy, Nginx, or Cloudflare Tunnel in [Reverse Proxy & HTTPS](/getting-started/reverse-proxy/).
+- Review the 2FA verification tiers and production hardening checklist in [Security Best Practices](/operations/security/).
+- Explore all supported `.env` options and tuning flags in [Environment Variables](/configuration/environment-variables/).
+- Diagnose startup, cookie, or API credential issues in [Logs & Troubleshooting](/operations/troubleshooting/).

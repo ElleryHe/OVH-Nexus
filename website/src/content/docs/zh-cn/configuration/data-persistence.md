@@ -12,7 +12,7 @@ OVH Nexus 将所有运行期配置、加密凭据、采购队列、监控状态�
 | `./data` | `/data` | 保存核心数据库 `nexus.db`（及 SQLite `-wal`、`-shm` 事务文件），涵盖全部持久化数据。 |
 
 :::note[自动非 Root 目录归属初始化 (`su-exec`、`PUID`/`PGID`)]
-容器启动时，`/usr/local/bin/docker-entrypoint.sh` 会自动确保 `/data` 目录存在、将权限收敛为 `0700` 并设为 `PUID:PGID`（默认 `65532:65532`，即 `nexus:nexus`）所有，随后通过 `su-exec` 就地降权运行 `ovh-nexus`（后者以 `0600` 权限创建 `/data/nexus.db`），无需在宿主机手动执行 `chown`。Linux 非 Root 宿主机用户可在 `.env` 中按需设置 `PUID`/`PGID`。若容器本身以非 Root 身份直接启动（`id -u != 0`，例如 Kubernetes `runAsNonRoot: true`），入口脚本将跳过 `chown` 直接拉起 `ovh-nexus`，此时需确保持久化卷或 `fsGroup` 对该运行 UID 可写。
+容器启动时，`/usr/local/bin/docker-entrypoint.sh` 会自动确保 `/data` 目录存在、将权限收敛为 `0700` 并设为 `PUID:PGID`（默认 `65532:65532`，即 `nexus:nexus`）所有，随后通过 `su-exec` 就地降权运行 `ovh-nexus`（后者以 `0600` 权限创建 `/data/nexus.db`），无需在宿主机手动执行 `chown`。Linux 非 Root 宿主机用户可在 `.env` 中按需设置 `PUID`/`PGID`（参见 [环境变量参考](/zh-cn/configuration/environment-variables/)）。若容器本身以非 Root 身份直接启动（`id -u != 0`，例如 Kubernetes `runAsNonRoot: true`），入口脚本将跳过 `chown` 直接拉起 `ovh-nexus`，此时需确保持久化卷或 `fsGroup` 对该运行 UID 可写。
 :::
 
 ## `/data/nexus.db` 数据表结构
@@ -46,3 +46,10 @@ docker compose start
 :::danger[妥善保管备份文件与 `DATA_ENCRYPTION_KEY`]
 `/data/nexus.db` 内的所有敏感凭据（OVHcloud API 密钥、Telegram Token、SMTP 密码与 2FA 种子）均依赖 `.env` 中的 `DATA_ENCRYPTION_KEY` 进行解密。请务必同时备份 `.env` 与 `./data/`，离线妥善保存，切勿上传至任何公开仓库。
 :::
+
+## 相关指南
+
+- 阅读 [安装、版本与平滑升级](/zh-cn/getting-started/installation/)，了解无损容器升级步骤。
+- 阅读 [环境变量参考](/zh-cn/configuration/environment-variables/)，查看 `DATA_DIR`、`DATA_ENCRYPTION_KEY`、`PUID` 与 `PGID` 配置说明。
+- 阅读 [安全架构与加固建议](/zh-cn/operations/security/)，深入了解 `AES-256-GCM` 静态加密金库架构。
+- 阅读 [日志查看与故障排查](/zh-cn/operations/troubleshooting/)，排查 `/data/nexus.db` 权限异常问题。

@@ -25,8 +25,10 @@ OVH Nexus pilote des infrastructures Cloud critiques et des comptes de facturati
    - Au démarrage, le point d'entrée Alpine (`/usr/local/bin/docker-entrypoint.sh`) initialise `/data` en mode `0700` et abaisse les privilèges via `su-exec` vers l'utilisateur non privilégié `PUID:PGID` (`65532:65532` par défaut, `nexus:nexus`), puis `ovh-nexus` ouvre `/data/nexus.db` en mode `0600` (`rw-------`). L'exécution directe sous Kubernetes `runAsNonRoot: true` (`id -u != 0`) est également supportée.
    - Tous les secrets stockés (`app_key`, `app_secret`, `consumer_key`, jetons Telegram, mots de passe SMTP, graines TOTP et `session_secret`) sont chiffrés via `HKDF-SHA256` + `AES-256-GCM` (`enc:v1:...`), et la clé brute est effacée de la mémoire après dérivation. Les jetons MCP et codes de secours ne sont stockés que sous forme d'empreintes `SHA-256` irréversibles.
 8. **Authentification à Deux Facteurs TOTP (RFC 6238) & Contrôle d'Accès par Niveau** :
-   - **Verrouillage par défaut sans 2FA** : Tant que le 2FA n'est pas activé dans **Paramètres**, toutes les opérations critiques sont bloquées (`403 TOTP_SETUP_REQUIRED`) et le niveau MCP `L3` reste verrouillé.
-   - **Vérification `strict` vs `sudo`** : Les actions irréversibles (`strict`) exigent un code TOTP frais à chaque appel ; les opérations réversibles (`sudo`) ouvrent une fenêtre Sudo de **5 minutes**.
+   - **2FA obligatoire pour les actions à haut risque** : Tant que le 2FA n'est pas activé dans **Système & Sécurité (`/settings`) → Authentification à Deux Facteurs**, toutes les opérations critiques (redémarrage, réinstallation, résiliation ou transfert de propriété d'un serveur, console IPMI, modifications du pare-feu, gestion des clés API, activation d'`auto_pay` / `waive_retractation_period` et outils MCP `L3`) sont verrouillées (`403 TOTP_SETUP_REQUIRED`).
+   - **Vérification renforcée à deux niveaux (`strict` vs `sudo`)** :
+     - **Niveau `strict`** : Les actions irréversibles (réinstallation d'OS, résiliation de service, transfert de propriété, modification des clés API, désactivation du 2FA) exigent un code TOTP à 6 chiffres frais (ou code de secours) à chaque requête, avec protection anti-rejeu sur 30 secondes.
+     - **Niveau `sudo`** : Les opérations réversibles (redémarrage serveur/VPS, mode secours, console IPMI, règles pare-feu/réseau, configuration MCP, activation d'`auto_pay` ou `waive_retractation_period`) ouvrent une **fenêtre Sudo de 5 minutes** après une première vérification.
 9. **Protection du Droit de Rétractation UE de 14 Jours (`waive_retractation_period = false`)** :
    - `auto_pay` et `waive_retractation_period` sont désactivés par défaut afin de préserver le droit légal de rétractation européen de 14 jours.
 10. **Rédaction Automatique des Journaux & `robots.txt`** :
@@ -34,8 +36,16 @@ OVH Nexus pilote des infrastructures Cloud critiques et des comptes de facturati
 
 ## Liste de Contrôle en Production
 
-- [ ] Générez une clé `API_SECRET_KEY` (`openssl rand -hex 24`) et une clé indépendante `DATA_ENCRYPTION_KEY` (`openssl rand -hex 32`).
-- [ ] Activez l'**Authentification à Deux Facteurs (2FA TOTP)** dès la première connexion et sauvegardez vos 8 codes de secours hors ligne.
-- [ ] Liez le port Docker à localhost (`127.0.0.1:20000:8080`) et exposez la console derrière un reverse proxy HTTPS (Caddy, Nginx ou Cloudflare Tunnel).
-- [ ] Activez `COOKIE_SECURE=true` et configurez `TRUSTED_PROXIES` dans `.env` lorsque vous servez la console en HTTPS.
-- [ ] Restreignez les droits d'accès à `.env` sur l'hôte (`chmod 600 .env`) ; le point d'entrée du conteneur applique automatiquement le mode `0700` sur `/data` (`PUID:PGID`, `65532:65532` par défaut) et `0600` sur `/data/nexus.db`.
+- [ ] Générez une clé `API_SECRET_KEY` (`openssl rand -hex 24`) et une clé indépendante `DATA_ENCRYPTION_KEY` (`openssl rand -hex 32`) comme détaillé dans [Variables d'Environnement](/fr/configuration/environment-variables/).
+- [ ] Activez l'**Authentification à Deux Facteurs (2FA TOTP)** dès la première connexion (voir [Démarrage Rapide](/fr/getting-started/quick-start/)) et sauvegardez vos 8 codes de secours hors ligne.
+- [ ] Liez le port Docker à localhost (`127.0.0.1:20000:8080`) et exposez la console derrière un reverse proxy HTTPS (Caddy, Nginx ou Cloudflare Tunnel) via [Reverse Proxy & HTTPS](/fr/getting-started/reverse-proxy/).
+- [ ] Activez `COOKIE_SECURE=true` et configurez `TRUSTED_PROXIES` dans `.env` lorsque vous servez la console en HTTPS (voir [Variables d'Environnement](/fr/configuration/environment-variables/)).
+- [ ] Restreignez les droits d'accès à `.env` sur l'hôte (`chmod 600 .env`) et sauvegardez `.env` avec `./data/` (voir [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/)) ; le point d'entrée du conteneur applique automatiquement le mode `0700` sur `/data` (`PUID:PGID`, `65532:65532` par défaut) et `0600` sur `/data/nexus.db`.
+
+## Guides Associés
+
+- Configurez la terminaison HTTPS et les proxys de confiance dans [Reverse Proxy & HTTPS](/fr/getting-started/reverse-proxy/).
+- Passez en revue les clés obligatoires et options de sécurité dans [Variables d'Environnement](/fr/configuration/environment-variables/).
+- Protégez et sauvegardez votre base SQLite chiffrée dans [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/).
+- Ajoutez des clés API OVHcloud restreintes après activation du 2FA dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
+- Diagnostiquez les erreurs `403 TOTP_SETUP_REQUIRED`, `429 Too Many Requests` ou de cookies dans [Journaux & Dépannage](/fr/operations/troubleshooting/).

@@ -12,6 +12,10 @@ hero:
       link: /fr/getting-started/quick-start/
       icon: right-arrow
       variant: primary
+    - text: Lire la Documentation
+      link: /fr/getting-started/introduction/
+      icon: open-book
+      variant: secondary
     - text: Voir sur GitHub
       link: https://github.com/ElleryHe/OVH-Nexus
       icon: external
@@ -21,27 +25,76 @@ hero:
         rel: noopener noreferrer
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-<CardGrid stagger>
-  <Card title="Contrôle des Serveurs Dédiés & VPS" icon="laptop">
-    Consultez l'inventaire matériel, les graphiques de trafic MRTG et les consoles distantes IPMI/KVM (`SOL`, `KVM`, `xterm.js`). Lancez des réinstallations OS avec RAID matériel/logiciel, profils Proxmox ZFS, injection de clés SSH (`/me/sshKey`), et gérez le pare-feu IP Edge et la mitigation Anti-DDoS.
-  </Card>
-  <Card title="Matrice de Stock en Direct & Tarification Exacte" icon="magnifier">
-    Surveillez les datacenters OVHcloud (`GRA`, `SBG`, `RBX`, `LIM`, `FRA`, `LON`, `WAW`, `BHS`, `TOR`, `SGP`, `SYD`, `VIN`, `HIL`) sans clé API. Enrichit automatiquement chaque `planCode` avec les noms commerciaux (`KS-A`, `RISE-1`, `SCALE-a1`), les spécifications RAM/stockage lisibles, les badges prévente (`2024`–`2027`) et le prix mensuel exact par configuration.
-  </Card>
-  <Card title="Veille Publique des Changements SKU" icon="rocket">
-    Détectez en temps réel l'apparition ou le retrait de modèles et configurations sur les étagères OVHcloud — y compris les serveurs pré-rackés avant leur mise en vente — avec confirmation de retrait sur 2 cycles et disjoncteur anti-faux-positifs (>30 %).
-  </Card>
-  <Card title="Commandes, Livraison & Renouvellements" icon="approve-check-circle">
-    Synchronisez vos commandes OVHcloud, récupérez les liens de paiement et suivez en direct les 4 étapes de livraison matérielle (`CREATING` → `VALIDATING` → `DELIVERING` → `INSTALLATION`) ainsi que les échéances d'expiration de tous vos services.
-  </Card>
-  <Card title="Centre de Notifications Multi-Canaux" icon="telegram">
-    Configurez plusieurs **Bots Telegram** et comptes **Email SMTP** sortants (`SSL/TLS`, `STARTTLS`, `Plain` avec modèles HTML responsives) abonnés à 8 événements granulaires (`stock.available`, `stock.unavailable`, `sku.changed`, `order.success`, `order.failed`, `order.delivered`, `service.expiring`, `mcp.action`) en `en`, `fr` ou `zh-CN`.
-  </Card>
-  <Card title="Architecture Binaire Unique Go Durcie" icon="padlock">
-    Image Alpine durcie multi-architecture (~20 Mo, `linux/amd64` & `linux/arm64`, non-root `65532:65532` sur `:8080`) exécutant un binaire statique unique Go 1.27 avec SPA intégrée, défense native Slowloris, SQLite WAL (`/data/nexus.db`), chiffrement `AES-256-GCM`, 2FA TOTP RFC 6238 et journaux SSE en direct.
-  </Card>
+## Par où commencer
+
+<CardGrid>
+  <LinkCard
+    title="Présentation"
+    description="Découvrez l'architecture d'OVH Nexus, ses capacités et les régions OVHcloud prises en charge avant le déploiement."
+    href="/fr/getting-started/introduction/"
+  />
+  <LinkCard
+    title="Configuration & Clés API"
+    description="Générez vos clés API OVHcloud (App Key, App Secret, Consumer Key) et configurez les variables d'environnement."
+    href="/fr/configuration/ovh-api-credentials/"
+  />
+  <LinkCard
+    title="Guides des Fonctionnalités"
+    description="Explorez le contrôle de flotte, la matrice de stock en direct, la file d'achat automatisée, les notifications et MCP."
+    href="/fr/features/dedicated-servers/"
+  />
+  <LinkCard
+    title="Exploitation & Sécurité"
+    description="Consultez le chiffrement AES-256-GCM, le 2FA TOTP, le durcissement du conteneur non-root et la liste de contrôle production."
+    href="/fr/operations/security/"
+  />
+</CardGrid>
+
+## Guides des Fonctionnalités
+
+<CardGrid>
+  <LinkCard
+    title="Contrôle des Serveurs Dédiés & VPS"
+    description="Consultez l'inventaire matériel, le trafic MRTG, les consoles IPMI/KVM, la réinstallation OS automatisée, les clés SSH et le pare-feu IP Edge."
+    href="/fr/features/dedicated-servers/"
+  />
+  <LinkCard
+    title="Matrice de Stock en Direct & Tarification Exacte"
+    description="Surveillez les datacenters OVHcloud sans clé API avec noms commerciaux, spécifications matérielles lisibles et prix mensuel exact."
+    href="/fr/features/availability-matrix/"
+  />
+  <LinkCard
+    title="Veille Publique des Changements SKU"
+    description="Détectez en temps réel l'apparition ou le retrait de SKU et configurations OVHcloud avec confirmation sur 2 cycles et protection disjoncteur."
+    href="/fr/features/sku-watcher/"
+  />
+  <LinkCard
+    title="Commandes, Livraison & Renouvellements"
+    description="Synchronisez vos commandes OVHcloud, récupérez les liens de paiement et suivez les 4 étapes de livraison ainsi que les échéances."
+    href="/fr/features/orders-delivery/"
+  />
+  <LinkCard
+    title="Centre de Notifications Multi-Canaux"
+    description="Configurez des Bots Telegram et comptes Email SMTP sortants abonnés à 8 événements granulaires en français, anglais ou chinois."
+    href="/fr/features/notification-center/"
+  />
+  <LinkCard
+    title="Approvisionnement Automatisé & File d'Achat"
+    description="Configurez des tâches d'achat automatisé de serveurs dédiés et la surveillance de stock par sous-configuration matérielle FQN."
+    href="/fr/features/auto-order-queue/"
+  />
+  <LinkCard
+    title="Passerelle IA MCP & Sandbox de Confidentialité"
+    description="Connectez Claude Code, Claude Desktop ou Cursor via MCP Streamable HTTP avec pseudonymisation bidirectionnelle et garde-fous financiers."
+    href="/fr/features/mcp-gateway/"
+  />
+  <LinkCard
+    title="Architecture Binaire Unique Go Durcie & Sécurité"
+    description="Conteneur Alpine multi-arch non-root (~20 Mo) avec SQLite WAL, chiffrement AES-256-GCM, 2FA TOTP RFC 6238 et journaux SSE en direct."
+    href="/fr/operations/security/"
+  />
 </CardGrid>
 
 <footer class="nexus-home-footer">

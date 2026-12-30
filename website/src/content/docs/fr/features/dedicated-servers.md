@@ -3,7 +3,11 @@ title: Contrôle des Serveurs Dédiés
 description: Gérez vos serveurs dédiés OVHcloud, consoles IPMI/KVM, réinstallation OS, clés SSH et pare-feu IP Edge.
 ---
 
-Le module **Contrôle des Serveurs Dédiés** (`/server-control`) offre un pilotage opérationnel complet sur l'ensemble des serveurs bare-metal (`Kimsufi`, `So you Start`, `Rise`, `Advance`, `Scale`, `High Grade`) rattachés à votre compte OVHcloud actif.
+Le module **Contrôle des Serveurs Dédiés** (`/server-control`) offre un pilotage opérationnel complet sur l'ensemble des serveurs bare-metal (`Kimsufi`, `So you Start`, `Rise`, `Advance`, `Scale`, `High Grade`) rattachés à votre compte OVHcloud actif (nécessite des [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/) configurées et prend en charge la [Gestion Multi-Comptes](/fr/configuration/multi-account/)).
+
+:::note[Vérification 2FA pour les Actions Critiques]
+Les redémarrages, le mode rescue, l'accès IPMI et les règles de pare-feu IP nécessitent une vérification 2FA de niveau `sudo`, tandis que la réinstallation OS exige le niveau `strict`. Consultez [Recommandations de Sécurité](/fr/operations/security/).
+:::
 
 ## Inventaire Matériel & Télémétrie MRTG
 
@@ -40,3 +44,11 @@ Pilotez le pare-feu réseau Edge d'OVHcloud (`/ip/{ip}/firewall`) et la protecti
 - **Activation du Pare-feu Edge** : Activez ou désactivez le pare-feu matériel sur chaque adresse IPv4 associée au serveur.
 - **Règles de Filtrage (Séquence `0–19`)** : Ajoutez ou supprimez des règles `permit` ou `deny` par protocole (`tcp`, `udp`, `icmp`, `ipv4`), CIDR source, port de destination et drapeaux TCP (`syn`, `established`).
 - **Mitigation Anti-DDoS Permanente** : Consultez l'état de mitigation (`auto` vs `permanent`) et activez la mitigation VAC permanente (`/ip/{ip}/mitigation`) pour vos services sensibles à la latence.
+
+## Guides Associés
+
+- Générez des tokens API avec les droits bare-metal et IP dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
+- Basculez entre plusieurs comptes régionaux OVHcloud dans [Gestion Multi-Comptes](/fr/configuration/multi-account/).
+- Consultez les niveaux 2FA `strict` et `sudo` requis pour les actions serveur dans [Recommandations de Sécurité](/fr/operations/security/).
+- Suivez les dates d'expiration et modes de renouvellement dans [Matrice d'Expiration & Renouvellement des Services](/fr/features/renewals/).
+- Pilotez vos serveurs privés virtuels dans [Flotte VPS & Surveillance de Stock](/fr/features/vps/).

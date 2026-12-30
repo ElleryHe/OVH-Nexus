@@ -1,6 +1,8 @@
 ---
 title: Approvisionnement Automatisé & File d'Achat
 description: Configurez des tâches d'achat automatisé de serveurs dédiés et la surveillance par sous-configuration matérielle.
+sidebar:
+  label: File d'Achat Automatisée
 ---
 
 OVH Nexus propose deux moteurs complémentaires pour automatiser l'acquisition de serveurs dédiés lorsque des modèles très demandés (`KS-LE`, `KS-A` ou ventes flash) ne restent en stock que quelques secondes :
@@ -17,7 +19,7 @@ OVH Nexus propose deux moteurs complémentaires pour automatiser l'acquisition d
 
 Dès qu'une goroutine de surveillance détecte du stock disponible (`1H-low`, `1H-high`, `24H`, `72H` ou `available`) sur la configuration et le datacenter ciblés :
 
-1. **Création du Panier** : Appelle `POST /order/cart` avec la filiale `ovhSubsidiary` de votre compte (`zone`, ex. `FR`, `IE`, `CA`, `US`) puis assigne le panier à votre compte authentifié (`POST /order/cart/{cartId}/assign`).
+1. **Création du Panier** : Appelle `POST /order/cart` avec la filiale `ovhSubsidiary` de votre compte (`zone`, ex. `FR`, `IE`, `CA`, `US`, voir [Gestion Multi-Comptes](/fr/configuration/multi-account/)) puis assigne le panier à votre compte authentifié (`POST /order/cart/{cartId}/assign`, nécessite des [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/)).
 2. **Ajout du Serveur & du Mode d'Engagement** : Appelle `POST /order/cart/{cartId}/eco` (ou `/baremetal`) avec le `planCode`, le `pricingMode` (`default`, `upfront12`, `upfront24`, etc.), la `duration` (`P1M`, `P12M`/`P1Y`, `P24M`/`P2Y`) et la `quantity` configurée sur la cible.
 3. **Configuration du Datacenter & des Options (Addons)** :
    - Définit le `datacenter` cible sur l'élément du panier.
@@ -28,14 +30,22 @@ Dès qu'une goroutine de surveillance détecte du stock disponible (`1H-low`, `1
 5. **Vérification de l'Équivalent Mensuel HT en Direct (`maxMonthlyPrice`)** :
    - Consulte le devis en direct du panier (`GET /order/cart/{cartId}/summary`), divise le tarif périodique HT remisé par la durée d'engagement (`12` pour `upfront12`, `24` pour `upfront24`, `1` pour mensuel) afin d'obtenir `liveMonthlyExVAT`, puis le compare à `maxMonthlyPrice` (si `> 0`).
    - En cas de dépassement, la validation est bloquée (`PRICE_ABOVE_LIMIT`), un journal `WARNING` est enregistré et une notification `order.failed` est envoyée.
-6. **Validation du Bon de Commande** : Appelle `POST /order/cart/{cartId}/checkout` avec `auto_pay=false` et `waive_retractation_period=false` par défaut (préservant le droit légal européen de rétractation de 14 jours et générant une commande non payée avec son lien de paiement, sauf opt-in explicite validé par 2FA Sudo).
-7. **Envoi de la Notification** : Émet l'événement `order.success` (comprenant le numéro de commande, le récapitulatif matériel, le prix TTC et le lien direct de paiement OVHcloud) ou `order.failed` via le **Centre de Notifications**.
+6. **Validation du Bon de Commande** : Appelle `POST /order/cart/{cartId}/checkout` avec `auto_pay=false` et `waive_retractation_period=false` par défaut (préservant le droit légal européen de rétractation de 14 jours et générant une commande non payée avec son lien de paiement, sauf opt-in explicite validé par [vérification 2FA Sudo](/fr/operations/security/)).
+7. **Envoi de la Notification** : Émet l'événement `order.success` (comprenant le numéro de commande, le récapitulatif matériel, le prix TTC et le lien direct de paiement OVHcloud) ou `order.failed` via le [Centre de Notifications](/fr/features/notification-center/).
 
 ## Créer une Tâche ou une Cible en Un Clic
 
-Depuis le **Catalogue Serveurs (`/servers`)** ou la **Matrice de Disponibilité en Direct (`/availability`)** :
+Depuis le **Catalogue Serveurs (`/servers`)** ou la [Matrice de Disponibilité en Direct](/fr/features/availability-matrix/) (`/availability`) :
 
 1. Sélectionnez le modèle et la combinaison `mémoire + stockage` souhaités dans le menu déroulant de la ligne ou dans la **Fenêtre de Configuration & Commande de Serveur**.
 2. Cliquez sur **Ajouter à la file** ou **Surveillance rapide** (la configuration et les datacenters sélectionnés sont automatiquement préremplis).
 3. Choisissez la période de facturation (`default` mensuel, `upfront12` annuel 12 mois ou `upfront24` biennal 24 mois), saisissez éventuellement un **Code Promo (`coupon`)** et, si vous activez l'**Achat automatique**, vérifiez la configuration précise, la quantité `quantity` et le **prix mensuel maximum HT (`maxMonthlyPrice`)**.
-4. Une fois la commande générée avec succès, la tâche passe automatiquement à l'état terminé et enregistre la commande dans **Historique & Commandes (`/history`)**.
+4. Une fois la commande générée avec succès, la tâche passe automatiquement à l'état terminé et enregistre la commande dans [Historique & Commandes](/fr/features/orders-delivery/) (`/history`).
+
+## Guides Associés
+
+- Configurez les droits API `/order/*` dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
+- Ciblez des filiales régionales spécifiques dans [Gestion Multi-Comptes](/fr/configuration/multi-account/).
+- Consultez les réglages par défaut d'`auto_pay` et la vérification 2FA Sudo dans [Recommandations de Sécurité](/fr/operations/security/).
+- Recevez instantanément les liens de paiement via le [Centre de Notifications Multi-Canaux](/fr/features/notification-center/).
+- Suivez la livraison matérielle après commande dans [Commandes & Pipeline de Livraison en Direct](/fr/features/orders-delivery/).

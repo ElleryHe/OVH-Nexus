@@ -571,11 +571,11 @@ const MCPGatewayPage = () => {
               <Bot size={22} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-bold tracking-tight text-cyber-text">
                   {t("mcp.page.title")}
                 </h1>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyber-accent/10 text-cyber-accent border border-cyber-accent/25">
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyber-accent/10 text-cyber-accent border border-cyber-accent/25 whitespace-nowrap">
                   Streamable HTTP · JSON-RPC 2.0
                 </span>
               </div>
@@ -587,9 +587,9 @@ const MCPGatewayPage = () => {
         </div>
 
         {/* Master Switch & Save */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div
-            className={`flex items-center gap-2.5 px-3.5 py-2 rounded-lg border transition-colors ${
+            className={`flex flex-wrap items-center gap-2.5 px-3.5 py-2 rounded-lg border transition-colors ${
               settings.enabled
                 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500"
                 : "bg-cyber-surface border-cyber-grid text-cyber-muted"
@@ -688,7 +688,7 @@ const MCPGatewayPage = () => {
           <div className="lg:col-span-7 space-y-6">
             {/* Endpoint & Dedicated Token Card */}
             <div className="cyber-panel p-5 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <KeyRound size={18} className="text-cyber-accent" />
                   <h2 className="text-base font-bold text-cyber-text">
@@ -823,7 +823,7 @@ const MCPGatewayPage = () => {
 
             {/* L1 - L4 Permission Tiers Card */}
             <div className="cyber-panel p-5 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={18} className="text-cyber-accent" />
                   <h2 className="text-base font-bold text-cyber-text">
@@ -1003,7 +1003,7 @@ const MCPGatewayPage = () => {
 
                 {/* L4 Permanently Blocked Redlines */}
                 <div className="p-3.5 rounded-lg border border-red-500/35 bg-red-500/5 space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/35 flex items-center gap-1">
                         <Lock size={11} />
@@ -1593,8 +1593,8 @@ const MCPGatewayPage = () => {
                     scopeEnabled ? "opacity-100" : "opacity-55"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <code className="text-xs font-bold text-cyber-accent bg-cyber-accent/10 px-2 py-0.5 rounded border border-cyber-accent/25">
                         {tool.name}
                       </code>

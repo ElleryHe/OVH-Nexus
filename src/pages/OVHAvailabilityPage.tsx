@@ -16,12 +16,14 @@ import {
   ChevronUp,
   History,
   Bell,
+  SlidersHorizontal,
 } from 'lucide-react';
 import axios from 'axios';
 import apiClient from '@/utils/apiClient';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useLocale } from '@/context/LocaleContext';
 import { DCLabel } from '@/components/DCLabel';
+import { getAvailabilityTierMeta } from '@/lib/availabilityTiers';
 import {
   QuickMonitorDialog,
   QuickMonitorInitialConfig,
@@ -183,6 +185,7 @@ const OVHAvailabilityPage = () => {
   >({});
   const [skuTotalIndexed, setSkuTotalIndexed] = useState<number>(0);
   const [showSkuTimeline, setShowSkuTimeline] = useState<boolean>(false);
+  const [showMobileFilters, setShowMobileFilters] = useState<boolean>(false);
   const [isCheckingSku, setIsCheckingSku] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -266,9 +269,6 @@ const OVHAvailabilityPage = () => {
       }
       try {
         const apiUrl = `${apiBaseUrl}/v1/dedicated/server/datacenter/availabilities`;
-        if (!isRefresh) {
-          toast.info('正在从 OVH 公开 API 获取数据...', { duration: 2000 });
-        }
 
         let newData: OVHAvailabilityRow[] = [];
         try {
@@ -288,10 +288,6 @@ const OVHAvailabilityPage = () => {
 
         prevAvailabilitiesRef.current = newData;
         setAvailabilities(newData);
-
-        if (!isRefresh && newData.length > 0) {
-          toast.success(`成功获取 ${newData.length} 条配置可用性记录`);
-        }
       } catch (error: any) {
         let errorMessage = '获取数据失败';
         if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
@@ -1074,59 +1070,10 @@ const OVHAvailabilityPage = () => {
     oneHour: filteredData.filter((r) => r.has1HStock).length,
   };
 
-  const getAvailabilityInfo = (availability: string) => {
-    switch (availability) {
-      case '1H-low':
-        return {
-          text: '1H-Low',
-          color: 'text-amber-700 dark:text-yellow-400',
-          bg: 'bg-yellow-500/10',
-          border: 'border-yellow-500/30',
-        };
-      case '1H-high':
-        return {
-          text: '1H-High',
-          color: 'text-emerald-700 dark:text-green-400',
-          bg: 'bg-green-500/10',
-          border: 'border-green-500/30',
-        };
-      case '72H':
-        return {
-          text: '72H',
-          color: 'text-blue-700 dark:text-blue-400',
-          bg: 'bg-blue-500/10',
-          border: 'border-blue-500/30',
-        };
-      case '480H':
-        return {
-          text: '480H',
-          color: 'text-purple-700 dark:text-purple-400',
-          bg: 'bg-purple-500/10',
-          border: 'border-purple-500/30',
-        };
-      case 'unavailable':
-        return {
-          text: locale === 'zh-CN' ? '无货' : locale === 'fr' ? 'Rupture' : 'Out',
-          color: 'text-rose-600 dark:text-red-400/80',
-          bg: 'bg-red-500/5',
-          border: 'border-red-500/20',
-        };
-      case 'unknown':
-        return {
-          text: '-',
-          color: 'text-slate-600 dark:text-gray-400',
-          bg: 'bg-gray-500/10',
-          border: 'border-gray-500/30',
-        };
-      default:
-        return {
-          text: availability,
-          color: 'text-cyan-700 dark:text-cyan-400',
-          bg: 'bg-cyan-500/10',
-          border: 'border-cyan-500/30',
-        };
-    }
-  };
+  const activeFilterCount =
+    (filterDatacenter !== 'all' ? 1 : 0) +
+    (filterAvailability !== 'all' ? 1 : 0) +
+    (filterMemory !== 'all' ? 1 : 0);
 
   const renderSkuChangeBadge = (chg: SkuChangeRecord) => {
     if (chg.type === 'replaced') {
@@ -1185,98 +1132,127 @@ const OVHAvailabilityPage = () => {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
+      {/* Compact Header + Inline Summary Pills + Collapsible SKU Trigger */}
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
+        transition={{ duration: 0.2 }}
+        className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <h1
               className={`${
-                isMobile ? 'text-2xl' : 'text-3xl'
-              } font-bold mb-1 cyber-glow-text`}
+                isMobile ? 'text-xl' : 'text-2xl'
+              } font-bold cyber-glow-text leading-tight`}
             >
               OVH 实时可用性矩阵
             </h1>
-            <p className="text-cyber-muted text-sm">
-              按型号合并展示（区域变体独立成行），支持行内按配置筛选价格与机房实时库存
-            </p>
-          </div>
-
-          <div className="flex gap-2">
-            <Button
-              onClick={exportData}
-              disabled={filteredData.length === 0}
-              variant="cyber"
-              size="sm"
-              className="flex items-center gap-2 text-xs sm:text-sm"
-            >
-              <Download className="w-3 h-3 sm:w-4 sm:h-4" />
-              {!isMobile && '导出JSON'}
-            </Button>
-            <Button
-              onClick={() => fetchAvailabilities(true)}
-              disabled={isLoading || isRefreshing}
-              variant="cyber"
-              size="sm"
-              className="flex items-center gap-2 text-xs sm:text-sm"
-            >
-              <RefreshCw
-                className={`w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0 ${
-                  isRefreshing ? 'animate-spin' : ''
-                }`}
-              />
-              <span className="min-w-[2.5rem]">刷新</span>
-            </Button>
+            {(isLoading || isRefreshing) && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-cyber-accent/10 text-cyber-accent border border-cyber-accent/30">
+                <RefreshCw className="w-3 h-3 animate-spin shrink-0" />
+                <span>{t('availability.loadingInline')}</span>
+              </span>
+            )}
+            {mergedRows.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyber-surface border border-cyber-grid text-cyber-text font-medium whitespace-nowrap">
+                  <Database className="w-3 h-3 text-cyber-accent shrink-0" />
+                  <span>{t('availability.modelsCount', { count: stats.total })}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-400/40 text-emerald-900 dark:text-emerald-200 font-medium whitespace-nowrap">
+                  <TrendingUp className="w-3 h-3 shrink-0" />
+                  <span>{t('availability.inStockCount', { count: stats.available })}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-400/40 text-amber-900 dark:text-amber-200 font-medium whitespace-nowrap">
+                  <Filter className="w-3 h-3 shrink-0" />
+                  <span>{t('availability.oneHourCount', { count: stats.oneHour })}</span>
+                </span>
+              </div>
+            )}
           </div>
         </div>
-      </motion.div>
 
-      {/* SKU 货架变动记录折叠面板 */}
-      <div className="cyber-panel p-3.5 sm:p-4 border-cyber-accent/30">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setShowSkuTimeline((prev) => !prev)}
-            className="flex items-center gap-2 text-left font-semibold text-sm sm:text-base text-cyber-text hover:text-cyber-accent transition-colors"
+            className={`px-2.5 py-1.5 rounded-md text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+              showSkuTimeline
+                ? 'bg-cyber-accent/15 border-cyber-accent/50 text-cyber-accent'
+                : 'bg-cyber-surface border-cyber-grid text-cyber-text hover:border-cyber-accent/50 hover:text-cyber-accent'
+            }`}
           >
-            <History className="w-4 h-4 text-cyber-accent" />
-            <span>货架 SKU 变动时间线</span>
-            <span className="px-2 py-0.5 text-xs rounded-full bg-cyber-accent/15 text-cyber-accent font-mono">
-              {skuChanges.length} 条记录
+            <History className="w-3.5 h-3.5 shrink-0" />
+            <span>{t('availability.skuHistory')}</span>
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-cyber-accent/15 text-cyber-accent">
+              {skuChanges.length}
             </span>
-            {skuTotalIndexed > 0 && (
-              <span className="text-xs text-cyber-muted font-normal hidden sm:inline">
-                （当前基线已收录 {skuTotalIndexed} 款在架型号）
-              </span>
-            )}
             {showSkuTimeline ? (
-              <ChevronUp className="w-4 h-4 text-cyber-muted" />
+              <ChevronUp className="w-3.5 h-3.5 shrink-0" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-cyber-muted" />
+              <ChevronDown className="w-3.5 h-3.5 shrink-0" />
             )}
           </button>
 
           <Button
-            onClick={handleManualSkuCheck}
-            disabled={isCheckingSku}
+            onClick={exportData}
+            disabled={filteredData.length === 0}
             variant="cyber"
             size="sm"
-            className="text-xs flex items-center gap-1.5"
+            className="flex items-center gap-1.5 text-xs h-8 px-2.5"
+          >
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            {!isMobile && '导出JSON'}
+          </Button>
+          <Button
+            onClick={() => fetchAvailabilities(true)}
+            disabled={isLoading || isRefreshing}
+            variant="cyber"
+            size="sm"
+            className="flex items-center gap-1.5 text-xs h-8 px-2.5"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 ${isCheckingSku ? 'animate-spin' : ''}`}
+              className={`w-3.5 h-3.5 shrink-0 ${
+                isRefreshing ? 'animate-spin' : ''
+              }`}
             />
-            {isCheckingSku ? '检测中...' : '立即检测 SKU 变动'}
+            <span>刷新</span>
           </Button>
         </div>
+      </motion.div>
 
-        {showSkuTimeline && (
-          <div className="mt-3 pt-3 border-t border-cyber-grid space-y-2.5 max-h-80 overflow-y-auto">
+      {/* Collapsible SKU Timeline Drawer (closed by default, zero vertical cost when hidden) */}
+      {showSkuTimeline && (
+        <div className="cyber-panel p-3.5 border-cyber-accent/30 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-cyber-text">
+              <History className="w-4 h-4 text-cyber-accent shrink-0" />
+              <span>货架 SKU 变动时间线</span>
+              {skuTotalIndexed > 0 && (
+                <span className="text-xs text-cyber-muted font-normal">
+                  （当前基线已收录 {skuTotalIndexed} 款在架型号）
+                </span>
+              )}
+            </div>
+            <Button
+              onClick={handleManualSkuCheck}
+              disabled={isCheckingSku}
+              variant="cyber"
+              size="sm"
+              className="text-xs h-8 flex items-center gap-1.5"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isCheckingSku ? 'animate-spin' : ''}`}
+              />
+              {isCheckingSku ? '检测中...' : '立即检测 SKU 变动'}
+            </Button>
+          </div>
+
+          <div className="pt-2.5 border-t border-cyber-grid space-y-2 max-h-72 overflow-y-auto">
             {skuChanges.length === 0 ? (
-              <div className="text-xs sm:text-sm text-cyber-muted py-4 text-center">
+              <div className="text-xs sm:text-sm text-cyber-muted py-3 text-center">
                 暂无货架 SKU 增删变动记录（首次运行仅建立基线，后续检测到新型号上架、开售、换代或移除将在此展示并推送通知）。
               </div>
             ) : (
@@ -1285,7 +1261,7 @@ const OVHAvailabilityPage = () => {
                   key={chg.id}
                   className="p-2.5 rounded-lg border border-cyber-grid bg-cyber-bg flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                 >
-                  <div className="space-y-0.5">
+                  <div className="space-y-0.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       {renderSkuChangeBadge(chg)}
                       <span className="font-bold text-cyber-text text-sm">
@@ -1313,7 +1289,7 @@ const OVHAvailabilityPage = () => {
                       </div>
                     )}
                   </div>
-                  <div className="flex sm:flex-col items-end justify-between gap-1 text-right flex-shrink-0">
+                  <div className="flex sm:flex-col items-end justify-between gap-1 text-right shrink-0">
                     {chg.stockState && (
                       <span className="px-2 py-0.5 rounded bg-cyber-surface border border-cyber-grid text-cyber-text font-medium">
                         {chg.stockState}
@@ -1327,127 +1303,124 @@ const OVHAvailabilityPage = () => {
               ))
             )}
           </div>
-        )}
-      </div>
-
-      {/* 统计卡片 */}
-      {mergedRows.length > 0 && (
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
-          <div className="cyber-panel p-2 sm:p-3.5 backdrop-blur-0 overflow-visible">
-            <div className="flex items-center gap-1 sm:gap-2 text-cyber-muted text-xs mb-0.5">
-              <Database className="w-3.5 h-3.5" />
-              <span>机型总数 (按 planCode)</span>
-            </div>
-            <div className="text-lg sm:text-2xl font-bold text-cyber-accent">
-              {stats.total}
-            </div>
-          </div>
-          <div className="cyber-panel p-2 sm:p-3.5 backdrop-blur-0 overflow-visible">
-            <div className="flex items-center gap-1 sm:gap-2 text-cyber-muted text-xs mb-0.5">
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>有货机型</span>
-            </div>
-            <div className="text-lg sm:text-2xl font-bold text-green-400">
-              {stats.available}
-            </div>
-          </div>
-          <div className="cyber-panel p-2 sm:p-3.5 backdrop-blur-0 overflow-visible">
-            <div className="flex items-center gap-1 sm:gap-2 text-cyber-muted text-xs mb-0.5">
-              <Filter className="w-3.5 h-3.5" />
-              <span>1 小时内急速交付</span>
-            </div>
-            <div className="text-lg sm:text-2xl font-bold text-yellow-400">
-              {stats.oneHour}
-            </div>
-          </div>
         </div>
       )}
 
-      {/* 搜索、过滤与状态分页签 */}
+      {/* Compact Two-Row Toolbar (Mobile: search + filter drawer toggle + scrollable tabs) */}
       {mergedRows.length > 0 && (
-        <div className="cyber-panel p-3 sm:p-4 backdrop-blur-0 overflow-visible space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="relative sm:col-span-2 lg:col-span-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-cyber-muted" />
-              <input
-                type="text"
-                placeholder={
-                  isMobile ? '搜索...' : '搜索型号、planCode、CPU、内存、存储...'
-                }
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="cyber-input pl-9 w-full text-sm"
-              />
+        <div className="cyber-panel p-2.5 sm:p-3 backdrop-blur-0 overflow-visible space-y-2">
+          {/* Row 1: Search + Mobile Filter Trigger + Desktop Selects */}
+          <div className="flex flex-col sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-1 min-w-0">
+              <div className="relative flex-1 min-w-0">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-cyber-muted" />
+                <input
+                  type="text"
+                  placeholder={
+                    isMobile ? '搜索型号 / planCode...' : '搜索型号、planCode、CPU、内存、存储...'
+                  }
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="cyber-input pl-8 py-1.5 w-full text-xs sm:text-sm"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMobileFilters((prev) => !prev)}
+                className={`sm:hidden px-2.5 py-1.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                  showMobileFilters || activeFilterCount > 0
+                    ? 'bg-cyber-accent/15 border-cyber-accent/50 text-cyber-accent'
+                    : 'bg-cyber-surface border-cyber-grid text-cyber-text'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span>{t('availability.filtersButton')}</span>
+                {activeFilterCount > 0 && (
+                  <span className="px-1.5 rounded-full text-[10px] font-mono bg-cyber-accent text-white">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
             </div>
 
-            <select
-              value={filterDatacenter}
-              onChange={(e) => setFilterDatacenter(e.target.value)}
-              className="cyber-input w-full text-sm"
+            <div
+              className={`${
+                showMobileFilters ? 'grid' : 'hidden sm:contents'
+              } grid-cols-1 gap-2`}
             >
-              <option value="all">所有数据中心</option>
-              <optgroup label="🇪🇺 欧洲 (Europe)">
-                {[
-                  'rbx',
-                  'sbg',
-                  'gra',
-                  'par',
-                  'mrs',
-                  'lim',
-                  'fra',
-                  'lon',
-                  'eri',
-                  'waw',
-                ].map((dc) => (
-                  <option key={dc} value={dc}>
-                    {formatDatacenter(dc, locale, 'full')}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="🇨🇦 🇺🇸 北美 (North America)">
-                {['bhs', 'tor', 'hil', 'vin'].map((dc) => (
-                  <option key={dc} value={dc}>
-                    {formatDatacenter(dc, locale, 'full')}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="🌏 亚太 (Asia Pacific)">
-                {['sgp', 'syd', 'mum'].map((dc) => (
-                  <option key={dc} value={dc}>
-                    {formatDatacenter(dc, locale, 'full')}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
+              <select
+                value={filterDatacenter}
+                onChange={(e) => setFilterDatacenter(e.target.value)}
+                className="cyber-input py-1.5 w-full text-xs sm:text-sm"
+              >
+                <option value="all">所有数据中心</option>
+                <optgroup label="🇪🇺 欧洲 (Europe)">
+                  {[
+                    'rbx',
+                    'sbg',
+                    'gra',
+                    'par',
+                    'mrs',
+                    'lim',
+                    'fra',
+                    'lon',
+                    'eri',
+                    'waw',
+                  ].map((dc) => (
+                    <option key={dc} value={dc}>
+                      {formatDatacenter(dc, locale, 'full')}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="🇨🇦 🇺🇸 北美 (North America)">
+                  {['bhs', 'tor', 'hil', 'vin'].map((dc) => (
+                    <option key={dc} value={dc}>
+                      {formatDatacenter(dc, locale, 'full')}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="🌏 亚太 (Asia Pacific)">
+                  {['sgp', 'syd', 'mum'].map((dc) => (
+                    <option key={dc} value={dc}>
+                      {formatDatacenter(dc, locale, 'full')}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
 
-            <select
-              value={filterAvailability}
-              onChange={(e) => setFilterAvailability(e.target.value)}
-              className="cyber-input w-full text-sm"
-            >
-              <option value="all">所有库存状态</option>
-              <option value="available">有货</option>
-              <option value="1h">1小时内 (1H)</option>
-              <option value="unavailable">无货</option>
-            </select>
+              <select
+                value={filterAvailability}
+                onChange={(e) => setFilterAvailability(e.target.value)}
+                className="cyber-input py-1.5 w-full text-xs sm:text-sm"
+              >
+                <option value="all">所有库存状态</option>
+                <option value="available">有货</option>
+                <option value="1h">1小时内 (1H)</option>
+                <option value="unavailable">无货</option>
+              </select>
 
-            <select
-              value={filterMemory}
-              onChange={(e) => setFilterMemory(e.target.value)}
-              className="cyber-input w-full text-sm"
-            >
-              <option value="all">所有内存</option>
-              <option value="<=128">≤ 128GB</option>
-              <option value="256">128GB - 256GB</option>
-              <option value="512">256GB - 512GB</option>
-              <option value=">=1024">≥ 1TB</option>
-            </select>
+              <select
+                value={filterMemory}
+                onChange={(e) => setFilterMemory(e.target.value)}
+                className="cyber-input py-1.5 w-full text-xs sm:text-sm"
+              >
+                <option value="all">所有内存</option>
+                <option value="<=128">≤ 128GB</option>
+                <option value="256">128GB - 256GB</option>
+                <option value="512">256GB - 512GB</option>
+                <option value=">=1024">≥ 1TB</option>
+              </select>
+            </div>
           </div>
 
-          {/* 排序按钮与状态 Filter Tabs (All, Listed, Announced, Presale, New) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm pt-1 border-t border-cyber-grid/50">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-cyber-muted text-xs">排序：</span>
+          {/* Row 2: Sort Pills (collapsed into mobile filter panel) + Horizontal Scrollable Listing Tabs */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-xs pt-1.5 border-t border-cyber-grid/50">
+            <div
+              className={`${
+                showMobileFilters ? 'flex' : 'hidden sm:flex'
+              } flex-wrap items-center gap-1`}
+            >
+              <span className="text-cyber-muted text-xs mr-0.5">排序：</span>
               {(
                 [
                   ['planCode', '型号'],
@@ -1456,8 +1429,9 @@ const OVHAvailabilityPage = () => {
                   ['price', '起始月价'],
                 ] as const
               ).map(([key, label]) => (
-                <Button
+                <button
                   key={key}
+                  type="button"
                   onClick={() => {
                     if (sortBy === key) {
                       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
@@ -1466,19 +1440,19 @@ const OVHAvailabilityPage = () => {
                       setSortOrder(key === 'availability' ? 'desc' : 'asc');
                     }
                   }}
-                  variant="cyber"
-                  size="sm"
-                  className={`text-xs h-7 px-2.5 ${
-                    sortBy === key ? 'bg-cyber-accent/20' : ''
+                  className={`px-2 py-1 rounded-md text-xs font-medium border whitespace-nowrap transition-colors ${
+                    sortBy === key
+                      ? 'bg-cyber-accent/15 border-cyber-accent/50 text-cyber-accent font-semibold'
+                      : 'bg-cyber-surface border-cyber-grid text-cyber-muted hover:text-cyber-text'
                   }`}
                 >
                   {label} {sortBy === key && (sortOrder === 'asc' ? '↑' : '↓')}
-                </Button>
+                </button>
               ))}
             </div>
 
-            {/* Listing State Filter Tabs */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            {/* Listing State Filter Tabs (single scrollable strip on mobile) */}
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5 sm:pb-0 sm:flex-wrap">
               {(
                 [
                   {
@@ -1486,42 +1460,42 @@ const OVHAvailabilityPage = () => {
                     label: t('listing.filter.all'),
                     count: tabCounts.all,
                     activeCls:
-                      'bg-cyber-accent/20 text-cyber-accent border-cyber-accent/50',
+                      'bg-cyber-accent/15 text-cyber-accent border-cyber-accent/50',
                   },
                   {
                     id: 'listed',
                     label: t('listing.filter.listed'),
                     count: tabCounts.listed,
                     activeCls:
-                      'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/50',
+                      'bg-emerald-100 text-emerald-900 border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-400/50',
                   },
                   {
                     id: 'promo',
                     label: t('listing.filter.promo'),
                     count: tabCounts.promo,
                     activeCls:
-                      'bg-rose-500/20 text-rose-600 dark:text-rose-300 border-rose-500/50 shadow-[0_0_10px_rgba(244,63,94,0.2)]',
+                      'bg-rose-100 text-rose-900 border-rose-400 dark:bg-rose-500/20 dark:text-rose-200 dark:border-rose-400/50',
                   },
                   {
                     id: 'announced',
                     label: t('listing.filter.announced'),
                     count: tabCounts.announced,
                     activeCls:
-                      'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/50',
+                      'bg-amber-100 text-amber-900 border-amber-400 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-400/50',
                   },
                   {
                     id: 'presale',
                     label: t('listing.filter.presale'),
                     count: tabCounts.presale,
                     activeCls:
-                      'bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-500/50',
+                      'bg-purple-100 text-purple-900 border-purple-400 dark:bg-purple-500/20 dark:text-purple-200 dark:border-purple-400/50',
                   },
                   {
                     id: 'new',
                     label: t('listing.filter.new'),
                     count: tabCounts.new,
                     activeCls:
-                      'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/50',
+                      'bg-sky-100 text-sky-900 border-sky-400 dark:bg-sky-500/20 dark:text-sky-200 dark:border-sky-400/50',
                   },
                 ] as const
               ).map((tab) => {
@@ -1531,16 +1505,16 @@ const OVHAvailabilityPage = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setListingFilterTab(tab.id)}
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`px-2 py-1 rounded-md text-xs font-semibold border transition-all inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
                       isActive
                         ? tab.activeCls
                         : tab.id === 'promo'
-                        ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/30 hover:bg-rose-500/20'
+                        ? 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-200 dark:border-rose-500/30 dark:hover:bg-rose-500/20'
                         : 'bg-cyber-surface text-cyber-muted border-cyber-grid hover:text-cyber-text'
                     }`}
                   >
                     <span>{tab.label}</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-black/10 dark:bg-black/25 text-current">
+                    <span className="px-1.5 rounded-full text-[10px] font-mono bg-black/10 dark:bg-black/25 text-current">
                       {tab.count}
                     </span>
                   </button>
@@ -1691,7 +1665,7 @@ const OVHAvailabilityPage = () => {
                         )}
                       </div>
                       {(planMeta.cpuText || activeGpuText) && (
-                        <div className="text-xs text-cyber-muted truncate mt-1">
+                        <div className="text-xs text-cyber-muted min-w-0 overflow-hidden break-words sm:truncate mt-1">
                           {planMeta.cpuText && <span>{planMeta.cpuText}</span>}
                           {planMeta.cpuText && activeGpuText && (
                             <span> · </span>
@@ -1908,27 +1882,34 @@ const OVHAvailabilityPage = () => {
                     ) : (
                       <div className="flex flex-wrap gap-1.5">
                         {dcCellsToRender.map((dc) => {
-                          const availInfo = getAvailabilityInfo(
-                            dc.availability
+                          const tier = getAvailabilityTierMeta(
+                            dc.availability,
+                            locale
                           );
                           return (
                             <div
                               key={dc.datacenter}
                               title={dc.tooltip}
-                              className={`${availInfo.bg} ${availInfo.border} border rounded min-w-[120px] px-2.5 py-1.5 inline-flex items-center justify-between gap-2 text-xs`}
+                              className={`${tier.containerClass} border rounded min-w-[116px] px-2.5 py-1.5 inline-flex items-center justify-between gap-2 text-xs`}
                             >
-                              <div className="font-semibold text-cyber-text text-[11px] shrink-0 whitespace-nowrap">
+                              <div
+                                className={`font-semibold text-[11px] shrink-0 whitespace-nowrap ${
+                                  tier.emphasis === 'muted'
+                                    ? 'text-slate-700 dark:text-zinc-400'
+                                    : 'text-cyber-text'
+                                }`}
+                              >
                                 <DCLabel code={dc.datacenter} mode="compact" />
                               </div>
                               <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
                                 <span
-                                  className={`${availInfo.color} text-[10px] font-semibold whitespace-nowrap`}
+                                  className={`${tier.textClass} text-[10px] font-mono whitespace-nowrap`}
                                 >
-                                  {availInfo.text}
+                                  {tier.label}
                                 </span>
                                 {!activeConfig &&
                                   dc.inStockConfigsCount > 1 && (
-                                    <span className="px-1 py-0.1 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[9px] font-mono whitespace-nowrap shrink-0">
+                                    <span className="px-1 py-0.1 rounded bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200 text-[9px] font-mono whitespace-nowrap shrink-0">
                                       {t('availability.multiConfigBadge', {
                                         count: dc.inStockConfigsCount,
                                       })}

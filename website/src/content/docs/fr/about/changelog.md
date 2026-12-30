@@ -1,13 +1,49 @@
 ---
 title: Journal des Modifications (Changelog)
 description: Historique des versions et nouveautés d'OVH Nexus.
+sidebar:
+  label: Journal des Versions
 ---
 
-:::note[Dernière version : v1.4.3]
+:::note[Dernière version : v1.4.4]
 Retrouvez les versions officielles et les images Docker multi-architecture sur [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) et [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus).
 :::
 
 Toutes les modifications notables d'**OVH Nexus** sont documentées sur cette page selon le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la [Gestion Sémantique de Version (SemVer)](https://semver.org/lang/fr/).
+
+## [1.4.4] - 2026-12-30 — Refonte Ergonomique Achat & Surveillance, Badges WCAG AA, Filiales APAC & Parité Documentaire
+
+### Nouveautés & Améliorations (Added & Improved)
+
+- **Refonte Ergonomique Achat & Surveillance, Contrôles Moteur & Calibration WCAG AA (#68)** :
+  - **Matrice de Disponibilité (`/availability`)** : Masquage de la bannière d'API non configurée sur cette vue publique, ajout d'indicateurs KPI en ligne, repli par défaut de la chronologie SKU et compactage des filtres desktop/mobile pour afficher les cartes de stock au-dessus de la ligne de flottaison en `1280×800`.
+  - **File d'Achat (`/queue`)** : Réorganisation centrée sur les tâches actives avec pastilles KPI cliquables, cartes de progression à 3 niveaux (barre de progression, compte à rebours de réessai en direct à la seconde, compteur d'échecs explicite) et tiroir latéral de création/édition.
+  - **Surveillance de Stock (`/monitor`)** : Ajout du bouton Démarrer/Arrêter le moteur (`POST /api/monitor/start|stop`), découplage de l'état public et des abonnements vis-à-vis de l'authentification API OVH, et distinction claire des états opérationnels (`Auto-Order Armed` / `Notify Only` / `Paused`).
+  - **Badges SLA 8 Niveaux, Contraste WCAG AA & Adaptation Mobile** : Extraction de `src/lib/availabilityTiers.ts` et `AvailabilityBadge` (`1H-high`, `1H-low`, `24H`, `72H`, `240H`, `480H`, `Rupture` neutre, `—`), séparation en mode sombre entre `--ovh-accent-solid` (`#2563EB`) et `--ovh-accent-text` (`#60A5FA`), calibration WCAG AA (`>= 4.5:1`) des surcharges claires, ciblage des hauteurs tactiles `40px` sur mobile et correction des débordements `390px` / libellés longs sur `AccountManagementPage`, `ServersPage`, `QuickMonitorDialog`, `MCPGatewayPage` et `Dashboard`.
+- **Filiales APAC (`SG` / `AU`) & Détection Automatique de `ovhSubsidiary` (#67)** : Ajout de Singapour (`SG`) et de l'Australie (`AU`) à `ovhclient.SupportedZones()` ainsi qu'au sélecteur de **Comptes API OVH** (`/api-accounts`), et extension de `POST /api/accounts/resolve-info` et `POST /api/accounts` pour exposer et appliquer automatiquement la filiale `/me` (`ovhSubsidiary`) lors de la création d'un compte.
+- **Architecture du Portail de Documentation & Parité Trilingue (#63, #64, #65, #66, #67)** :
+  - Ajout d'appels à l'action (CTA) et de grilles `LinkCard` cliquables sur les pages d'accueil EN, FR et ZH-CN, ainsi que des sections de liens croisés « Prochaines Étapes / Guides Associés » sur l'ensemble des guides (#65, #66).
+  - Documentation du prérequis 2FA TOTP obligatoire (`403 TOTP_SETUP_REQUIRED` / `403 TOTP_STEP_UP_REQUIRED`) dans les guides de démarrage, clés API et dépannage (#64), et synchronisation de `docker-compose.yml` et des variables d'environnement (`SECRET_KEY`, `CORS_ORIGINS`, `ALLOW_PRIVATE_SMTP`) avec les valeurs d'exécution (#63).
+  - Ajout du 5e pilier **Passerelle IA MCP** dans la présentation, suppression de la mention figée `v1.3.0` dans les schémas SVG d'architecture, mise à jour des exemples de tags Docker vers `1.4.4`, alignement des libellés WebUI (`Comptes API OVH`, `Système & Sécurité`, sélecteur en pied de barre latérale) et restauration de la parité française (flux de commande non payée MCP en 2 étapes, listes détaillées `strict`/`sudo`, 14 modules `source` de journaux et libellés `sidebar.label` concis).
+
+### Corrections (Fixed)
+
+- **Jetons de thème de la File d'Achat** : Remplacement des classes utilitaires `cyber-*` non définies dans `QueuePage` par des classes de thème valides (#62).
+- **Liens de route obsolètes** : Remplacement des références restantes `/ovh-availability` par la route active `/availability` dans la documentation EN, FR et ZH-CN (#67).
+- **Échec silencieux Dependabot sur la documentation** : conversion des `overrides` de dépendances directes dans `website/package.json` vers la syntaxe de référence (`"$astro"`, `"$sharp"`) et suppression de l'override obsolète `@napi-rs/wasm-runtime`, débloquant les exécutions hebdomadaires `npm_and_yarn in /website` bloquées par `EOVERRIDE`.
+
+### Dépendances (Dependencies)
+
+- **Backend** : mise à jour de `golang.org/x/crypto` (`v0.62.0`) (#54).
+- **WebUI & Outillage Lint** : mise à jour de 6 paquets Radix UI, `@tanstack/react-query` (`5.108.10`), `axios` (`1.23.0`), `lucide-react` (`1.96.0`), `vite` (`8.4.6`) et `typescript-eslint` (`8.77.0`) (#55, #57, #58, #60).
+- **Portail de Documentation** : mise à jour de `wrangler` (`4.177.0`), `astro` (`7.5.3`, avec `vite` `8.4.5`), `sharp` (`0.35.6`) et `@astrojs/starlight` (`0.43.4`) (#56, #59).
+
+### CI & Outillage (CI & Tooling)
+
+- **Vérification des `overrides` npm** : ajout d'une étape dans le job CI `Security Audit` garantissant que tout override portant sur une dépendance directe utilise la syntaxe `$<paquet>`.
+- **Référentiels de Design System** : ajout des spécifications `DESIGN.md` (WebUI thèmes clair/sombre) et `website/DESIGN.md` (portail de documentation Starlight), et exclusion des fichiers locaux `.stitch/` et `.stitch.json` dans `.gitignore` et `.dockerignore` (#61).
+
+---
 
 ## [1.4.3] - 2026-12-20 — Correctifs de Sécurité Go 1.27.5 & Astro/Vite et Audit Sécurité CI
 

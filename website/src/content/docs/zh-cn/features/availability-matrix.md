@@ -3,7 +3,7 @@ title: 全球实时库存矩阵与配置级价格
 description: 免 API Key 查看 OVHcloud 全球机房实时库存、消费者友好型号、可读化硬件规格与精确到子配置的月付价格。
 ---
 
-**实时库存矩阵（OVH Live Availability Matrix，`/ovh-availability`）** 直接拉取 OVHcloud 公开库存接口 `/dedicated/server/datacenter/availabilities`，并由 `internal/catalog` 自动关联公开 Eco 目录（`/order/catalog/public/eco`）与 Baremetal 目录（`/order/catalog/public/baremetal`）。
+**实时库存矩阵（OVH Live Availability Matrix，`/availability`）** 直接拉取 OVHcloud 公开库存接口 `/dedicated/server/datacenter/availabilities`，并由 `internal/catalog` 自动关联公开 Eco 目录（`/order/catalog/public/eco`）与 Baremetal 目录（`/order/catalog/public/baremetal`）。
 
 :::tip[无需配置 OVH API Key]
 实时库存接口与公开价格目录均为 OVHcloud 公共接口。部署 OVH Nexus 后无需绑定任何 API 密钥即可直接使用本页面全部功能。
@@ -54,5 +54,12 @@ OVH Nexus 在 `/availability` 与 `/servers` 中精准区分三种机型状态�
 - **正式在售 (`listingState: "listed"`)**：同时存在于公开价格目录（`eco` / `baremetalServers`）与实时机房库存接口中。
 - **已公布未开售 (`listingState: "announced"`)**：已写入 OVHcloud 公开价格目录（含基础定价与默认规格），但尚未在实时库存接口开放任何配置（例如大促前提前写入目录的 `KS-LE`、`RISE-LE`、`SYS-LE` 限量版机型）。一旦库存接口开放，系统会自动发出**正式开售（`saleStarted: true`）**提醒。
 - **预售 / 预上机架 (`listingState: "presale"`)**：机房已将新一代（`2024`–`2027` 代际）`planCode` 注册到实时库存接口，但尚未写入公开价格目录。
-- **一键多目标快速监控弹窗 (`QuickMonitorDialog`)**：在 `/availability` 或 `/servers` 中点击**快速监控**或**加入采购队列**时，会自动带入当前选中的配置（`configKey`、`options`、预估月价）与机房；在弹窗中可添加多个配置级监控目标，并为每个自动下单目标独立设定采购数量与不含税**最高月价上限（`maxMonthlyPrice`）**。
-- **全局三语机房地理位置标签**：控制台所有页面与通知模板均采用统一的三语机房地理字典（`en` / `fr` / `zh-CN`），在宽裕位置展示 `BHS（博阿努瓦，加拿大 🇨🇦）`、`TOR（多伦多，加拿大 🇨🇦）` 等完整地理信息，在紧凑位置展示带悬停全名提示的 `🇨🇦 BHS`、`🇨🇦 TOR` 国旗徽标。
+- **一键多目标快速监控弹窗 (`QuickMonitorDialog`)**：在 `/availability` 或 `/servers` 中点击**快速监控**或**加入[采购队列](/zh-cn/features/auto-order-queue/)**时，会自动带入当前选中的配置（`configKey`、`options`、预估月价）与机房；在弹窗中可添加多个配置级监控目标，并为每个自动下单目标独立设定采购数量与不含税**最高月价上限（`maxMonthlyPrice`）**。
+- **全局三语机房地理位置标签**：控制台所有页面与[通知模板](/zh-cn/features/notification-center/)均采用统一的三语机房地理字典（`en` / `fr` / `zh-CN`），在宽裕位置展示 `BHS（博阿努瓦，加拿大 🇨🇦）`、`TOR（多伦多，加拿大 🇨🇦）` 等完整地理信息，在紧凑位置展示带悬停全名提示的 `🇨🇦 BHS`、`🇨🇦 TOR` 国旗徽标。
+
+## 相关指南
+
+- [自动采购队列与配置监控](/zh-cn/features/auto-order-queue/) — 将选定配置一键加入无人值守采购队列或配置级库存监控。
+- [公开货架 SKU 变动监控](/zh-cn/features/sku-watcher/) — 自动追踪全量货架的新品上架、开售、换代与下架动态。
+- [可插拔纯出站通知中心](/zh-cn/features/notification-center/) — 配置 Telegram 或 SMTP 邮件接收补货与开售通知。
+- [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/) — 绑定 API 密钥以解锁自动下单与账户资产管控功能。

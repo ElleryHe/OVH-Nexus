@@ -1,6 +1,8 @@
 ---
 title: Licence & Clause de Non-Responsabilité
 description: Conditions de la licence GNU AGPL v3.0 et mentions relatives aux marques déposées.
+sidebar:
+  label: Licence & Mentions
 ---
 
 ## GNU Affero General Public License v3.0 (AGPL-3.0)

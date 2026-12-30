@@ -3,7 +3,7 @@ title: 独立服务器深度管控
 description: 管理 OVHcloud 独立服务器硬件资产、MRTG 流量图表、IPMI/KVM 控制台、自动化重装系统、SSH 公钥注入与 IP 边缘防火墙。
 ---
 
-**独立服务器管控（Server Control，`/server-control`）** 模块让您无需登录繁琐的 OVHcloud 官方后台，即可对当前账户名下的所有独立服务器（`Kimsufi`、`So you Start`、`Rise`、`Advance`、`Scale`、`High Grade`）执行全套日常运维操作。
+**独立服务器管控（Server Control，`/server-control`）** 模块让您无需登录繁琐的 OVHcloud 官方后台，即可对当前[活动账户](/zh-cn/configuration/multi-account/)名下的所有独立服务器（`Kimsufi`、`So you Start`、`Rise`、`Advance`、`Scale`、`High Grade`）执行全套日常运维操作（需先完成 [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/)）。
 
 ## 硬件资产清单与 MRTG 实时流量监控
 
@@ -40,3 +40,15 @@ OVH Nexus 对裸金属系统重装流程（`/dedicated/server/{serviceName}/inst
 - **边缘防火墙开关**：一键启用或停用绑定在服务器 IPv4 地址上的 OVH 硬件边缘防火墙。
 - **规则编排（优先级 `0–19`）**：添加或删除允许（`permit`）或拒绝（`deny`）规则，支持指定协议（`tcp`、`udp`、`icmp`、`ipv4`）、源 CIDR 网段、目标端口以及 TCP 标志位（`syn`、`established`）。
 - **永久 Anti-DDoS 缓解模式**：查看当前 IP 的缓解状态（`auto` 自动感知 vs `permanent` 永久开启），并支持针对游戏服或高敏感业务一键开启永久 VAC 流量清洗（`/ip/{ip}/mitigation`）。
+
+:::tip[高危操作双因素认证保护]
+重启、重装系统、IPMI/KVM 访问与防火墙变更均受管理员密码及可选 TOTP 2FA 保护。请参阅 [安全架构与加固建议](/zh-cn/operations/security/) 了解高危操作防护细节。
+:::
+
+## 相关指南
+
+- [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/) — 申请并配置管理独立服务器所需的 API 密钥。
+- [多账户管理与切换](/zh-cn/configuration/multi-account/) — 绑定多个 OVHcloud 账户并在控制台内快速切换。
+- [安全架构与加固建议](/zh-cn/operations/security/) — 为高危运维操作启用 TOTP 2FA 与会话安全保护。
+- [服务到期与自动续费矩阵](/zh-cn/features/renewals/) — 追踪所有独立服务器的到期倒计时与续费策略。
+- [VPS 实例管控与库存监控](/zh-cn/features/vps/) — 在同一控制台管理已购 VPS 并订阅机房补货提醒。

@@ -12,18 +12,18 @@ Official container images are built automatically by GitHub Actions and publishe
 | Tag Pattern | Example | Description |
 | :--- | :--- | :--- |
 | `latest` | `elleryhe/ovh-nexus:latest` | Latest stable release built from the `main` branch. |
-| `MAJOR.MINOR.PATCH` | `elleryhe/ovh-nexus:1.3.0` | Pinned immutable semantic version release. |
-| `MAJOR.MINOR` | `elleryhe/ovh-nexus:1.3` | Tracks the latest patch within the `1.3.x` series. |
+| `MAJOR.MINOR.PATCH` | `elleryhe/ovh-nexus:1.4.4` | Pinned immutable semantic version release. |
+| `MAJOR.MINOR` | `elleryhe/ovh-nexus:1.4` | Tracks the latest patch within the `1.4.x` series. |
 
 To pin a specific version in `docker-compose.yml`, set `DOCKER_IMAGE` in your `.env` file:
 
 ```ini
-DOCKER_IMAGE=elleryhe/ovh-nexus:1.3.0
+DOCKER_IMAGE=elleryhe/ovh-nexus:1.4.4
 ```
 
 ## Upgrading OVH Nexus
 
-Because all persistent state lives in the single SQLite WAL database inside `./data:/data` (`/data/nexus.db`), upgrading takes only a few seconds and preserves your accounts, 2FA configuration, notification channels, queue tasks, logs, and SKU history:
+Because all persistent state lives in the single SQLite WAL database inside `./data:/data` (`/data/nexus.db`, see [Data Persistence & Backup](/configuration/data-persistence/)), upgrading takes only a few seconds and preserves your accounts, 2FA configuration, notification channels, queue tasks, logs, and SKU history:
 
 ```bash
 # 1. Pull the latest image
@@ -56,9 +56,16 @@ DOCKER_IMAGE=elleryhe/ovh-nexus:local docker compose up -d
 
 ## Binding Port Only to Localhost
 
-If OVH Nexus runs on a public VPS alongside a local reverse proxy (Caddy or Nginx), bind host port `20000` exclusively to loopback (`127.0.0.1`) in `docker-compose.yml` so port `20000` is not directly reachable from the public internet:
+If OVH Nexus runs on a public VPS alongside a local reverse proxy (Caddy or Nginx), bind host port `20000` exclusively to loopback (`127.0.0.1`) in `docker-compose.yml` so port `20000` is not directly reachable from the public internet (see [Reverse Proxy & HTTPS](/getting-started/reverse-proxy/)):
 
 ```yaml
     ports:
       - "127.0.0.1:20000:8080"
 ```
+
+## Next Steps
+
+- Configure HTTPS termination and trusted proxy headers in [Reverse Proxy & HTTPS](/getting-started/reverse-proxy/).
+- Review SQLite WAL storage and backup procedures in [Data Persistence & Backup](/configuration/data-persistence/).
+- Inspect all `.env` options including `DOCKER_IMAGE`, `PUID`, and `PGID` in [Environment Variables](/configuration/environment-variables/).
+- Complete the production hardening checklist in [Security Best Practices](/operations/security/).

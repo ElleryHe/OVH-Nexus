@@ -12,6 +12,10 @@ hero:
       link: /zh-cn/getting-started/quick-start/
       icon: right-arrow
       variant: primary
+    - text: 阅读文档
+      link: /zh-cn/getting-started/introduction/
+      icon: open-book
+      variant: secondary
     - text: 访问 GitHub 仓库
       link: https://github.com/ElleryHe/OVH-Nexus
       icon: external
@@ -21,27 +25,76 @@ hero:
         rel: noopener noreferrer
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-<CardGrid stagger>
-  <Card title="独立服务器与 VPS 深度管控" icon="laptop">
-    一屏查看硬件资产、MRTG 实时流量图表与 IPMI/KVM 远程控制台（`SOL`、`KVM`、`xterm.js`）。支持自定义软/硬 RAID、Proxmox ZFS 模板自动化重装系统、一键注入账户 SSH 公钥（`/me/sshKey`），以及面板内直接管理 IP 边缘防火墙与永久 Anti-DDoS 缓解。
-  </Card>
-  <Card title="全球实时库存矩阵与配置级定价" icon="magnifier">
-    免 API Key 实时监控 OVHcloud 全球数据中心（`GRA`、`SBG`、`RBX`、`LIM`、`FRA`、`LON`、`WAW`、`BHS`、`TOR`、`SGP`、`SYD`、`VIN`、`HIL`）库存。自动关联公开目录展示友好商业型号（`KS-A`、`RISE-1`、`SCALE-a1`）、可读化硬件规格、预售徽标（`2024`–`2027`）与精确到子配置的月付价格。
-  </Card>
-  <Card title="公开货架 SKU 变动监控" icon="rocket">
-    免 API Key 全天候追踪 OVHcloud 货架（含未开售预上机架型号）的 SKU 上新、下架与配置增减，内置首轮基线静默、连续 2 轮缺失确认下架与单轮锐减 >30% 熔断防误报机制。
-  </Card>
-  <Card title="订单实时交付与续费到期总览" icon="approve-check-circle">
-    同步账户历史订单、提取待支付订单付款链接与 PDF 账单，实时追踪 OVH 官方 4 步硬件交付流水线（`CREATING` → `VALIDATING` → `DELIVERING` → `INSTALLATION`），并汇总全账户独服与 VPS 到期倒计时预警。
-  </Card>
-  <Card title="可插拔纯出站多通道通知中心" icon="telegram">
-    支持同时配置多个纯出站 **Telegram 机器人**与 **SMTP 邮件**通道（支持 `SSL/TLS`、`STARTTLS`、`Plain` 及响应式 HTML 邮件模板），按需独立订阅 8 类细粒度事件，并支持 `en`、`fr`、`zh-CN` 通知模板语言切换。
-  </Card>
-  <Card title="安全加固的 Go 单静态二进制架构" icon="padlock">
-    官方提供约 `20 MB` 的 `linux/amd64` 与 `linux/arm64` Alpine 非 Root 容器镜像（UID `65532`，监听 `:8080`），单二进制内嵌 SPA、原生 Slowloris 防护、纯 Go SQLite WAL 数据库（`/data/nexus.db`）、`AES-256-GCM` 静态加密、RFC 6238 TOTP 2FA 与 SSE 实时结构化日志。
-  </Card>
+## 从这里开始
+
+<CardGrid>
+  <LinkCard
+    title="项目简介"
+    description="在部署容器前，全面了解 OVH Nexus 的系统架构、核心能力与支持的 OVHcloud 区域。"
+    href="/zh-cn/getting-started/introduction/"
+  />
+  <LinkCard
+    title="配置参考与 API 凭据"
+    description="了解如何申请 OVHcloud App Key、App Secret 与 Consumer Key，并完成环境变量配置。"
+    href="/zh-cn/configuration/ovh-api-credentials/"
+  />
+  <LinkCard
+    title="核心功能指南"
+    description="浏览独服与 VPS 管控、全球库存矩阵、自动采购队列、多通道通知及 MCP 网关使用指南。"
+    href="/zh-cn/features/dedicated-servers/"
+  />
+  <LinkCard
+    title="运维与安全"
+    description="查看 AES-256-GCM 静态加密、TOTP 2FA、非 Root 容器加固与生产环境安全清单。"
+    href="/zh-cn/operations/security/"
+  />
+</CardGrid>
+
+## 核心功能指南
+
+<CardGrid>
+  <LinkCard
+    title="独立服务器与 VPS 深度管控"
+    description="查看硬件资产、MRTG 流量图表与 IPMI/KVM 控制台，支持自动化重装系统、SSH 公钥注入与 IP 边缘防火墙管理。"
+    href="/zh-cn/features/dedicated-servers/"
+  />
+  <LinkCard
+    title="全球实时库存矩阵与配置级定价"
+    description="免 API Key 实时监控 OVHcloud 全球数据中心库存，自动展示友好商业型号、硬件规格与子配置月付价格。"
+    href="/zh-cn/features/availability-matrix/"
+  />
+  <LinkCard
+    title="公开货架 SKU 变动监控"
+    description="免 API Key 全天候追踪 OVHcloud 货架 SKU 上新、下架与配置变动，内置 2 轮缺失确认与防误报熔断机制。"
+    href="/zh-cn/features/sku-watcher/"
+  />
+  <LinkCard
+    title="订单实时交付与续费到期总览"
+    description="同步账户订单、提取付款链接与 PDF 账单，实时追踪 4 步硬件交付流水线与全账户到期倒计时预警。"
+    href="/zh-cn/features/orders-delivery/"
+  />
+  <LinkCard
+    title="可插拔纯出站多通道通知中心"
+    description="同时配置多个纯出站 Telegram 机器人与 SMTP 邮件通道，按需订阅 8 类细粒度事件并支持三语通知模板。"
+    href="/zh-cn/features/notification-center/"
+  />
+  <LinkCard
+    title="自动采购队列与配置监控"
+    description="配置无人值守的独立服务器自动抢购队列与精确硬件子配置（FQN）库存监控任务，秒级捕捉热门机型补货。"
+    href="/zh-cn/features/auto-order-queue/"
+  />
+  <LinkCard
+    title="MCP AI 网关与隐私安全沙盒"
+    description="通过 Streamable HTTP MCP 接入 Claude Code、Claude Desktop 或 Cursor，兼具双向资产脱敏与禁止自动付款防线。"
+    href="/zh-cn/features/mcp-gateway/"
+  />
+  <LinkCard
+    title="安全加固的 Go 单静态二进制架构"
+    description="约 20 MB 多架构非 Root Alpine 容器，内置纯 Go SQLite WAL、AES-256-GCM 静态加密、RFC 6238 TOTP 2FA 与 SSE 实时日志。"
+    href="/zh-cn/operations/security/"
+  />
 </CardGrid>
 
 <footer class="nexus-home-footer">

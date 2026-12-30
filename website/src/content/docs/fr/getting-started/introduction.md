@@ -15,12 +15,13 @@ OVH Nexus unifie tout le cycle de vie dans une seule interface :
 2. **Approvisionnement Automatisé** : Placez vos configurations cibles en file d'attente ou surveillez un FQN précis afin de générer automatiquement la commande dès l'apparition du stock.
 3. **Suivi des Commandes & Livraison** : Récupérez les liens de paiement et suivez les 4 étapes du pipeline de livraison (`CREATING` → `VALIDATING` → `DELIVERING` → `INSTALLATION`) en temps réel.
 4. **Exploitation Quotidienne (Day-2)** : Pilotez vos serveurs dédiés et VPS achetés — réinstallation OS avec RAID/ZFS et clés SSH, console IPMI/KVM, pare-feu IP Edge, mitigation Anti-DDoS et matrice d'expiration des services.
+5. **Passerelle IA MCP avec Sandbox de Confidentialité** : Connectez Claude Code, Claude Desktop, Cursor ou Antigravity en Streamable HTTP (`/api/mcp`) avec pseudonymisation bidirectionnelle, permissions à 4 niveaux (`L1`–`L4`) et garde-fous financiers verrouillés (`auto_pay=false`, `quantity=1`). Voir [Passerelle IA MCP & Sandbox de Confidentialité](/fr/features/mcp-gateway/).
 
 ## Architecture du Système
 
 OVH Nexus est compilé sous la forme d'un **binaire statique unique Go 1.27** (`CGO_ENABLED=0`) intégrant la SPA React et la base SQLite WAL pure Go (`elleryhe/ovh-nexus`) :
 
-![OVH Nexus v1.3.0 — Architecture Binaire Statique Unique Go](../../../../assets/architecture-fr.svg)
+![OVH Nexus — Architecture Binaire Statique Unique Go](../../../../assets/architecture-fr.svg)
 
 ## Régions OVHcloud Prises en Charge
 
