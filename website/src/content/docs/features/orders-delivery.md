@@ -3,11 +3,11 @@ title: Orders & Live Delivery Pipeline
 description: Track OVHcloud orders, retrieve payment links, and monitor the 4-stage hardware delivery pipeline.
 ---
 
-After an order is placed (either automatically by OVH Nexus's [purchase queue](/features/auto-order-queue/) or manually in the OVHcloud Manager), the **History & Orders** page (`/history`) lets you track the real-time status of your OVHcloud orders directly via `/me/order` using your configured [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+After an order is placed (either automatically by OVH Nexus's [purchase queue](/features/auto-order-queue/) or manually in the OVHcloud Manager), the **Orders & Delivery** tab on the **Account, Orders & SSH** page (`/account-management?tab=orders`) lets you track the real-time status of your OVHcloud orders directly via `/me/order` using your configured [OVHcloud API Credentials](/configuration/ovh-api-credentials/). (The **Purchase History** page at `/history` only displays local purchase history records.)
 
 ## Syncing Official OVHcloud Orders
 
-Click **Sync OVH Orders** in the **Official OVH Orders** tab to fetch your most recent orders from the active OVHcloud account:
+In the **Orders & Delivery** tab (`/account-management?tab=orders`), click **Refresh** to fetch your most recent orders from the active OVHcloud account:
 
 - **Order Metadata**: Order ID, creation timestamp, total price with tax (`priceWithTax.text`), and currency.
 - **Payment & Invoice Links**: Direct links to the official OVHcloud payment portal / PDF invoice (`url`) so you can complete payment immediately when an unpaid order (`unpaid` / `notPaid`) is generated.

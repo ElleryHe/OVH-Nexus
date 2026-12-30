@@ -5,11 +5,11 @@ sidebar:
   label: Commandes & Livraison
 ---
 
-Une fois qu'une commande est générée (automatiquement par la [file d'achat OVH Nexus](/fr/features/auto-order-queue/) ou manuellement sur le site OVHcloud), la page **Historique & Commandes** (`/history`) permet d'en suivre l'avancement en temps réel via `/me/order` à l'aide de vos [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
+Une fois qu'une commande est générée (automatiquement par la [file d'achat OVH Nexus](/fr/features/auto-order-queue/) ou manuellement sur le site OVHcloud), l'onglet **Commandes & Livraison** de la page **Compte, Commandes & SSH** (`/account-management?tab=orders`) permet d'en suivre l'avancement en temps réel via `/me/order` à l'aide de vos [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/). (La page **Historique d’Achats** sur `/history` affiche uniquement les enregistrements locaux d'historique d'achats.)
 
 ## Synchronisation des Commandes Officielles OVHcloud
 
-Cliquez sur **Synchroniser les commandes OVH** dans l'onglet **Commandes Officielles OVH** pour récupérer les commandes récentes du compte actif :
+Dans l'onglet **Commandes & Livraison** (`/account-management?tab=orders`), cliquez sur **Refresh** pour récupérer les commandes récentes du compte actif :
 
 - **Métadonnées de Commande** : Numéro de commande (`orderId`), date de création, montant TTC (`priceWithTax.text`) et devise.
 - **Liens de Paiement & Factures PDF** : Accès direct au bon de commande et au portail de règlement OVHcloud (`url`) pour régler immédiatement une commande en attente de paiement (`unpaid` / `notPaid`).

@@ -5,7 +5,7 @@ description: Monitor expiration countdowns and renewal modes across all Dedicate
 
 When managing dozens of Dedicated Servers and VPS instances across [multiple OVHcloud accounts](/configuration/multi-account/) (requires [OVHcloud API Credentials](/configuration/ovh-api-credentials/)), missing a manual renewal deadline can result in permanent server termination and data loss.
 
-The **Services Expiration & Renewal Overview** panel (located on the **Dashboard** and powered by `/api/ovh/services/renewals`) aggregates `/dedicated/server/{name}/serviceInfos` and `/vps/{name}/serviceInfos` into a single sorted matrix.
+The **Services & Renewals** tab on the **Account, Orders & SSH** page (`/account-management?tab=services`, powered by `/api/ovh/account/services-overview`) aggregates `/dedicated/server/{name}/serviceInfos` and `/vps/{name}/serviceInfos` into a single sorted matrix. The **Dashboard** also provides a quick-access shortcut link to this tab.
 
 ## Expiration Health Tiers
 

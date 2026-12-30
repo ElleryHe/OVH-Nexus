@@ -34,7 +34,7 @@ OVH Nexus streamlines bare-metal OS provisioning (`/dedicated/server/{serviceNam
    - One-click **Proxmox VE ZFS** root filesystem profile generation.
    - Customize root/data partition sizes and custom hostname.
 3. **Account SSH Key Management (`/me/sshKey`)**:
-   - View, add, or delete SSH public keys stored in your OVHcloud account directly from the **Account SSH Keys** modal.
+   - View, add, or delete SSH public keys stored in your OVHcloud account in the **SSH Keys** tab on the **Account, Orders & SSH** page (`/account-management?tab=ssh`), directly linked from the OS reinstallation dialog.
    - Select an `sshKeyName` during OS reinstallation so OVHcloud injects your public key into `root` / default user `authorized_keys` during initial provisioning.
 
 ## IP Edge Firewall & Anti-DDoS Mitigation

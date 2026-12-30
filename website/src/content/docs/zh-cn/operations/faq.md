@@ -27,7 +27,7 @@ description: 关于 OVH Nexus、API 密钥要求、自动抢购扣款、预上�
 
 ### 可以同时监控和管理欧区 (`ovh-eu`)、加区 (`ovh-ca`) 和美区 (`ovh-us`) 账户吗？
 
-完全支持。您可以在 **API 账户管理**（参见 [多账户管理与切换](/zh-cn/configuration/multi-account/)）中添加任意数量的 `ovh-eu`、`ovh-ca` 与 `ovh-us` 账户，并随时在顶部导航栏一键切换当前活动账户上下文。
+完全支持。您可以在 **OVH API 账户**（参见 [多账户管理与切换](/zh-cn/configuration/multi-account/)）中添加任意数量的 `ovh-eu`、`ovh-ca` 与 `ovh-us` 账户，并随时在**左侧导航栏底部账户选择器**一键切换当前活动账户上下文。
 
 ---
 

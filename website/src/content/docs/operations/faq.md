@@ -27,7 +27,7 @@ During this pre-release window, the [Public SKU Change Watcher](/features/sku-wa
 
 ### Can I monitor OVH Europe (`ovh-eu`), Canada (`ovh-ca`), and US (`ovh-us`) at the same time?
 
-Yes. You can add accounts from any combination of `ovh-eu`, `ovh-ca`, and `ovh-us` in **API Accounts** (see [Multi-Account Management](/configuration/multi-account/)) and switch the active account context at any time from the top navigation bar.
+Yes. You can add accounts from any combination of `ovh-eu`, `ovh-ca`, and `ovh-us` in **OVH API Accounts** (see [Multi-Account Management](/configuration/multi-account/)) and switch the active account context at any time from the **sidebar footer selector**.
 
 ---
 

@@ -34,7 +34,7 @@ OVH Nexus simplifie le provisionnement système des serveurs dédiés (`/dedicat
    - Génération en un clic d'un profil de système de fichiers racine **Proxmox VE ZFS**.
    - Personnalisation de la taille des partitions et du nom d'hôte (`hostname`).
 3. **Gestion des Clés Publiques SSH (`/me/sshKey`)** :
-   - Consultez, ajoutez ou supprimez les clés publiques SSH enregistrées sur votre compte OVHcloud directement depuis la fenêtre **Clés SSH du Compte**.
+   - Consultez, ajoutez ou supprimez les clés publiques SSH enregistrées sur votre compte OVHcloud dans l'onglet **Clés SSH** de la page **Compte, Commandes & SSH** (`/account-management?tab=ssh`), accessible directement par un lien depuis la fenêtre de réinstallation OS.
    - Sélectionnez un `sshKeyName` lors du lancement de l'installation afin qu'OVHcloud injecte automatiquement votre clé publique dans `authorized_keys`.
 
 ## Pare-feu IP Edge & Mitigation Anti-DDoS
