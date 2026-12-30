@@ -59,7 +59,7 @@ const Layout = () => {
     };
   }, [isCompact, drawerOpen]);
 
-  const hideApiNoticePaths = ["/server-control", "/api-accounts", "/settings"];
+  const hideApiNoticePaths = ["/availability", "/server-control", "/api-accounts", "/settings"];
   const shouldShowApiNotice =
     !isLoading &&
     !isAuthenticated &&
@@ -144,7 +144,7 @@ const Layout = () => {
           )}
         </AnimatePresence>
 
-        <main className="flex-1 py-6 px-4 sm:px-6 lg:ml-72 min-w-0 relative">
+        <main className="flex-1 py-4 sm:py-6 px-3 sm:px-6 lg:ml-72 min-w-0 relative">
           <div className="container mx-auto max-w-7xl">
             {shouldShowApiNotice && <APINotice />}
             <Outlet />

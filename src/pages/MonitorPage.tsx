@@ -18,12 +18,16 @@ import {
   AlertTriangle,
   Edit3,
   Cpu,
+  Play,
+  Square,
+  Zap,
 } from 'lucide-react';
 import { useAPI } from '@/context/APIContext';
 import { useLocale } from '@/context/LocaleContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useToast } from '@/components/ToastContainer';
 import { DCLabel } from '@/components/DCLabel';
+import { AvailabilityBadge, StatusBadge } from '@/components/AvailabilityBadge';
 import { QuickMonitorDialog } from '@/components/QuickMonitorDialog';
 import {
   useCatalogDictionary,
@@ -60,9 +64,6 @@ interface HistoryEntry {
   };
 }
 
-const isStatusAvailable = (st?: string): boolean =>
-  Boolean(st && st !== 'unavailable' && st !== 'unknown');
-
 const MonitorPage = () => {
   const isMobile = useIsMobile();
   const { locale, t } = useLocale();
@@ -70,7 +71,7 @@ const MonitorPage = () => {
   const navigate = useNavigate();
   const filterPlanCode = (searchParams.get('planCode') || '').trim();
   const catalogDict = useCatalogDictionary();
-  const { isAuthenticated, currentAccountId } = useAPI();
+  const { currentAccountId } = useAPI();
   const { showConfirm } = useToast();
 
   const [subscriptions, setSubscriptions] = useState<StockSubscription[]>([]);
@@ -85,6 +86,7 @@ const MonitorPage = () => {
   const [skuTotalIndexed, setSkuTotalIndexed] = useState<number>(0);
   const [showSkuHistory, setShowSkuHistory] = useState<boolean>(false);
   const [isCheckingSku, setIsCheckingSku] = useState<boolean>(false);
+  const [isTogglingEngine, setIsTogglingEngine] = useState<boolean>(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -146,6 +148,31 @@ const MonitorPage = () => {
       setMonitorStatus(response.data);
     } catch {
       // ignore
+    }
+  };
+
+  const handleToggleMonitorEngine = async () => {
+    if (isTogglingEngine) return;
+    const willStop = monitorStatus.running;
+    setIsTogglingEngine(true);
+    try {
+      await api.post(willStop ? '/monitor/stop' : '/monitor/start');
+      setMonitorStatus((prev) => ({ ...prev, running: !willStop }));
+      toast.success(
+        willStop ? t('monitor.engineStoppedToast') : t('monitor.engineStartedToast')
+      );
+      await loadMonitorStatus();
+    } catch (err: unknown) {
+      const errObj = err as { response?: { data?: { message?: string } }; message?: string };
+      toast.error(
+        `${t('monitor.engineToggleFailed')}${
+          errObj.response?.data?.message || errObj.message
+            ? `: ${errObj.response?.data?.message || errObj.message}`
+            : ''
+        }`
+      );
+    } finally {
+      setIsTogglingEngine(false);
     }
   };
 
@@ -285,24 +312,22 @@ const MonitorPage = () => {
   useEffect(() => {
     loadSkuChanges();
     loadPromotions();
-    if (isAuthenticated) {
-      loadSubscriptions();
+    loadSubscriptions();
+    loadMonitorStatus();
+
+    const interval = setInterval(() => {
       loadMonitorStatus();
+      loadSubscriptions(true);
+    }, 30000);
 
-      const interval = setInterval(() => {
-        loadMonitorStatus();
-        loadSubscriptions(true);
-      }, 30000);
-
-      return () => {
-        clearInterval(interval);
-        if (loadingTimeoutRef.current) {
-          clearTimeout(loadingTimeoutRef.current);
-          loadingTimeoutRef.current = null;
-        }
-      };
-    }
-  }, [isAuthenticated, currentAccountId, loadSkuChanges, loadPromotions]);
+    return () => {
+      clearInterval(interval);
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+        loadingTimeoutRef.current = null;
+      }
+    };
+  }, [currentAccountId, loadSkuChanges, loadPromotions]);
 
   const renderSkuChangeBadge = (chg: SkuChangeRecord) => {
     if (chg.type === 'replaced') {
@@ -379,50 +404,85 @@ const MonitorPage = () => {
         </p>
       </motion.div>
 
-      {/* 监控状态卡片 */}
+      {/* 监控状态控制栏 */}
       <div className="cyber-panel p-3 sm:p-4">
-        <div className="flex flex-col sm:flex-row justify-between items-start gap-3 sm:gap-0 mb-4">
-          <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             {monitorStatus.running ? (
-              <div className="p-1.5 sm:p-2 bg-green-500/20 rounded">
-                <Bell className="text-green-400" size={isMobile ? 20 : 24} />
+              <div className="p-1.5 sm:p-2 bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-400/40 rounded-md shrink-0">
+                <Bell className="text-emerald-800 dark:text-emerald-300" size={isMobile ? 18 : 22} />
               </div>
             ) : (
-              <div className="p-1.5 sm:p-2 bg-gray-500/20 rounded">
-                <BellOff className="text-gray-400" size={isMobile ? 20 : 24} />
+              <div className="p-1.5 sm:p-2 bg-slate-100 dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 rounded-md shrink-0">
+                <BellOff className="text-slate-700 dark:text-zinc-300" size={isMobile ? 18 : 22} />
               </div>
             )}
-            <div>
-              <h3
-                className={`${isMobile ? 'text-base' : 'text-lg'} font-semibold`}
-              >
-                监控状态
-              </h3>
-              <p className="text-xs sm:text-sm text-cyber-muted">
-                {monitorStatus.running ? (
-                  <span className="text-green-400">● 运行中</span>
-                ) : (
-                  <span className="text-gray-400">● 已停止</span>
-                )}
-              </p>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className={`${isMobile ? 'text-base' : 'text-lg'} font-semibold text-cyber-text`}>
+                  监控状态
+                </h3>
+                <StatusBadge tone={monitorStatus.running ? 'success' : 'muted'}>
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      monitorStatus.running
+                        ? 'bg-emerald-600 dark:bg-emerald-300 animate-pulse'
+                        : 'bg-slate-600 dark:bg-zinc-400'
+                    }`}
+                  />
+                  <span>
+                    {monitorStatus.running
+                      ? t('monitor.statusRunning')
+                      : t('monitor.statusStopped')}
+                  </span>
+                </StatusBadge>
+              </div>
             </div>
           </div>
 
-          <button
-            onClick={() => {
-              loadSubscriptions(true);
-              loadMonitorStatus();
-              loadSkuChanges();
-            }}
-            disabled={isRefreshing}
-            className="cyber-button text-xs sm:text-sm flex items-center gap-2"
-          >
-            <RefreshCw
-              size={isMobile ? 14 : 16}
-              className={`flex-shrink-0 ${isRefreshing ? 'animate-spin' : ''}`}
-            />
-            <span className="min-w-[2.5rem]">刷新</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleMonitorEngine}
+              disabled={isTogglingEngine}
+              className={`text-xs sm:text-sm px-3 py-1.5 rounded-md font-semibold border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-50 ${
+                monitorStatus.running
+                  ? 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-200 dark:border-rose-400/40 dark:hover:bg-rose-500/25'
+                  : 'cyber-button-primary'
+              }`}
+            >
+              {monitorStatus.running ? (
+                <Square size={13} className="shrink-0" />
+              ) : (
+                <Play size={13} className="shrink-0" />
+              )}
+              <span>
+                {isTogglingEngine
+                  ? monitorStatus.running
+                    ? t('monitor.engineStopping')
+                    : t('monitor.engineStarting')
+                  : monitorStatus.running
+                  ? t('monitor.engineStop')
+                  : t('monitor.engineStart')}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                loadSubscriptions(true);
+                loadMonitorStatus();
+                loadSkuChanges();
+              }}
+              disabled={isRefreshing}
+              className="cyber-button text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <RefreshCw
+                size={isMobile ? 14 : 15}
+                className={`shrink-0 ${isRefreshing ? 'animate-spin' : ''}`}
+              />
+              <span>刷新</span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2 sm:gap-4">
@@ -542,28 +602,28 @@ const MonitorPage = () => {
       </div>
 
       {/* 订阅列表 */}
-      <div className="cyber-panel p-4">
-        <div className="flex justify-between items-center mb-4">
-          <h4 className="font-semibold flex items-center gap-2">
-            <Settings size={18} />
-            配置级监控订阅列表
+      <div className="cyber-panel p-3 sm:p-4">
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+          <h4 className="font-semibold flex items-center gap-2 min-w-0">
+            <Settings size={18} className="shrink-0" />
+            <span>配置级监控订阅列表</span>
           </h4>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {subscriptions.length > 0 && (
               <button
                 onClick={handleClearAll}
-                className="cyber-button text-sm flex items-center gap-1.5 bg-red-900/30 border-red-700/40 text-red-300 hover:bg-red-800/40"
+                className="cyber-button text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100 dark:bg-rose-500/15 dark:border-rose-400/40 dark:text-rose-200 dark:hover:bg-rose-500/25"
               >
-                <Trash2 size={14} />
-                清空全部
+                <Trash2 size={14} className="shrink-0" />
+                <span>清空全部</span>
               </button>
             )}
             <button
               onClick={() => setShowAddForm(!showAddForm)}
-              className="cyber-button text-sm flex items-center gap-1.5 bg-cyber-accent/20 border-cyber-accent/40 text-cyber-accent hover:bg-cyber-accent/30"
+              className="cyber-button text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap bg-cyber-accent/15 border-cyber-accent/40 text-cyber-accent hover:bg-cyber-accent/25"
             >
-              <Plus size={14} />
-              添加订阅
+              <Plus size={14} className="shrink-0" />
+              <span>添加订阅</span>
             </button>
           </div>
         </div>
@@ -703,13 +763,13 @@ const MonitorPage = () => {
                         : 'border-cyber-accent/20 hover:border-cyber-accent/40'
                     }`}
                   >
-                    {/* Legacy Auto-Order Paused Warning Banner */}
+                    {/* Legacy Auto-Order Paused Warning Banner (WCAG AA light & dark) */}
                     {sub.needsConfigSelection && (
-                      <div className="px-3.5 py-2.5 bg-amber-500/15 border-b border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-200">
-                        <div className="flex items-start sm:items-center gap-2">
+                      <div className="px-3.5 py-2.5 bg-amber-50 dark:bg-amber-500/15 border-b border-amber-300 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+                        <div className="flex items-start sm:items-center gap-2 min-w-0">
                           <AlertTriangle
                             size={15}
-                            className="text-amber-400 flex-shrink-0 mt-0.5 sm:mt-0"
+                            className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5 sm:mt-0"
                           />
                           <span className="font-medium">
                             {t('monitor.legacyAutoOrderPausedBanner')}
@@ -724,7 +784,7 @@ const MonitorPage = () => {
                               subscription: sub,
                             })
                           }
-                          className="px-2.5 py-1 rounded bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border border-amber-400/50 font-semibold flex items-center gap-1 self-start sm:self-auto whitespace-nowrap"
+                          className="px-2.5 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 dark:bg-amber-500/25 dark:hover:bg-amber-500/35 dark:text-amber-100 dark:border-amber-400/50 font-semibold flex items-center gap-1 self-start sm:self-auto whitespace-nowrap shrink-0"
                         >
                           <Edit3 size={12} />
                           <span>{t('monitor.selectConfigAction')}</span>
@@ -733,22 +793,22 @@ const MonitorPage = () => {
                     )}
 
                     <div className="p-3.5 space-y-3">
-                      {/* Card Header */}
-                      <div className="flex justify-between items-start gap-2">
+                      {/* Card Header (stacks cleanly on 390px mobile) */}
+                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2.5">
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-bold text-cyber-accent text-base">
+                            <p className="font-bold text-cyber-accent text-base break-words">
                               {sub.serverName || planMeta.name}
                             </p>
                             {planMeta.regionLabel && (
-                              <span className="px-1.5 py-0.5 text-[11px] rounded bg-cyber-accent/15 text-cyber-accent border border-cyber-accent/30">
+                              <span className="px-1.5 py-0.5 text-[11px] rounded bg-cyber-accent/15 text-cyber-accent border border-cyber-accent/30 whitespace-nowrap">
                                 {planMeta.regionLabel}
                               </span>
                             )}
-                            <span className="px-2 py-0.5 text-xs font-mono rounded bg-cyber-grid/40 text-cyber-muted">
+                            <span className="px-2 py-0.5 text-xs font-mono rounded bg-cyber-grid/40 text-cyber-muted whitespace-nowrap">
                               SKU: {sub.planCode}
                             </span>
-                            <span className="px-2 py-0.5 text-[11px] rounded-full bg-cyber-accent/15 text-cyber-accent font-medium">
+                            <span className="px-2 py-0.5 text-[11px] rounded-full bg-cyber-accent/15 text-cyber-accent font-medium whitespace-nowrap">
                               {t('monitor.targetCountBadge', {
                                 count: effectiveTargets.length,
                               })}
@@ -762,7 +822,7 @@ const MonitorPage = () => {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                           {anyTargetAutoOrder && (
                             <button
                               type="button"
@@ -773,7 +833,7 @@ const MonitorPage = () => {
                                   )}`
                                 )
                               }
-                              className="text-xs px-2 py-1 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/25 transition-colors inline-flex items-center gap-1"
+                              className="text-xs px-2 py-1 rounded bg-indigo-50 text-indigo-800 border border-indigo-300 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-400/40 dark:hover:bg-indigo-500/25 transition-colors inline-flex items-center gap-1 whitespace-nowrap"
                             >
                               <span>{t('monitor.viewQueueTasks')}</span>
                               <ExternalLink size={11} />
@@ -788,13 +848,11 @@ const MonitorPage = () => {
                                 subscription: sub,
                               })
                             }
-                            className="px-2.5 py-1 text-xs font-medium text-cyber-accent bg-cyber-accent/10 hover:bg-cyber-accent/20 border border-cyber-accent/30 rounded transition-colors flex items-center gap-1"
+                            className="px-2.5 py-1 text-xs font-medium text-cyber-accent bg-cyber-accent/10 hover:bg-cyber-accent/20 border border-cyber-accent/30 rounded transition-colors inline-flex items-center gap-1 whitespace-nowrap"
                             title={t('monitor.editSubscription')}
                           >
                             <Edit3 size={13} />
-                            <span className="hidden sm:inline">
-                              {t('monitor.editSubscription')}
-                            </span>
+                            <span>{t('monitor.editSubscription')}</span>
                           </button>
                           <button
                             onClick={() => toggleHistory(sub.planCode)}
@@ -811,7 +869,7 @@ const MonitorPage = () => {
                             onClick={() =>
                               handleRemoveSubscription(sub.planCode)
                             }
-                            className="p-1.5 text-red-400 hover:bg-red-500/10 rounded transition-colors"
+                            className="p-1.5 text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 rounded transition-colors"
                             title="删除订阅"
                           >
                             <Trash2 size={16} />
@@ -819,7 +877,7 @@ const MonitorPage = () => {
                         </div>
                       </div>
 
-                      {/* Per-Target List */}
+                      {/* Per-Target List (Two-Tier Operational State Hierarchy) */}
                       <div className="space-y-2">
                         {effectiveTargets.map((target, idx) => {
                           const symbol = getCurrencySymbol(
@@ -835,21 +893,25 @@ const MonitorPage = () => {
                               ? target.datacenters
                               : Object.keys(statusSource);
 
+                          const isLegacyPaused = Boolean(sub.needsConfigSelection);
+                          const isArmed = !isLegacyPaused && Boolean(target.autoOrder);
+
                           return (
                             <div
                               key={target.id || idx}
                               className="p-2.5 rounded-md border border-cyber-grid/70 bg-cyber-bg/40 space-y-2 text-xs"
                             >
+                              {/* Tier 1: Target Spec + Primary Operational State */}
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap items-center gap-1.5">
+                                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                   <span className="px-1.5 py-0.5 rounded bg-cyber-grid/50 text-cyber-muted font-mono text-[10px]">
                                     #{idx + 1}
                                   </span>
                                   <Cpu
                                     size={13}
-                                    className="text-cyber-accent flex-shrink-0"
+                                    className="text-cyber-accent shrink-0"
                                   />
-                                  <span className="font-semibold text-cyber-text">
+                                  <span className="font-semibold text-cyber-text break-words">
                                     {target.configKey
                                       ? target.label || target.configKey
                                       : t('quickMonitor.anyConfigNotifyOnly')}
@@ -862,55 +924,71 @@ const MonitorPage = () => {
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-1.5">
+                                  {isLegacyPaused ? (
+                                    <StatusBadge tone="warning">
+                                      <AlertTriangle size={11} />
+                                      <span>{t('monitor.stateLegacyPaused')}</span>
+                                    </StatusBadge>
+                                  ) : isArmed ? (
+                                    <>
+                                      <StatusBadge tone="info">
+                                        <Zap size={11} />
+                                        <span>
+                                          {t('monitor.stateArmed')} · {t('monitor.autoOrderQtyBadge', { qty: target.quantity || 1 })}
+                                        </span>
+                                      </StatusBadge>
+                                      {typeof target.maxMonthlyPrice === 'number' &&
+                                        target.maxMonthlyPrice > 0 && (
+                                          <StatusBadge tone="success" className="font-mono">
+                                            {t('monitor.priceCapBadge', {
+                                              price: `${symbol}${target.maxMonthlyPrice.toFixed(2)}`,
+                                            })}
+                                          </StatusBadge>
+                                        )}
+                                    </>
+                                  ) : (
+                                    <StatusBadge tone="muted">
+                                      <Bell size={11} />
+                                      <span>{t('monitor.stateNotifyOnly')}</span>
+                                    </StatusBadge>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Tier 2: Muted Secondary Metadata (Billing, Coupon, Alert Triggers) */}
+                              {(target.pricingMode ||
+                                target.coupon ||
+                                target.notifyAvailable ||
+                                target.notifyUnavailable) && (
+                                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                                   {target.pricingMode && (
-                                    <span className="px-2 py-0.5 bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 rounded text-[11px] font-semibold">
+                                    <span className="px-2 py-0.5 rounded border border-cyber-grid bg-cyber-surface text-cyber-muted font-medium">
                                       {(() => {
                                         const k = `billing.modeShort.${target.pricingMode}`;
                                         const lbl = t(k);
-                                        return lbl !== k
-                                          ? lbl
-                                          : target.pricingMode;
+                                        return lbl !== k ? lbl : target.pricingMode;
                                       })()}
                                     </span>
                                   )}
                                   {target.coupon && (
-                                    <span className="px-2 py-0.5 bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded text-[11px] font-mono">
-                                      {t('coupon.badge', {
-                                        coupon: target.coupon,
-                                      })}
+                                    <span className="px-2 py-0.5 rounded border border-amber-300 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-200 font-mono">
+                                      {t('coupon.badge', { coupon: target.coupon })}
                                     </span>
                                   )}
                                   {target.notifyAvailable && (
-                                    <span className="px-2 py-0.5 bg-green-500/15 text-green-400 border border-green-500/30 rounded text-[11px]">
+                                    <span className="px-2 py-0.5 rounded border border-cyber-grid bg-cyber-surface text-cyber-muted">
                                       有货提醒
                                     </span>
                                   )}
                                   {target.notifyUnavailable && (
-                                    <span className="px-2 py-0.5 bg-orange-500/15 text-orange-400 border border-orange-500/30 rounded text-[11px]">
+                                    <span className="px-2 py-0.5 rounded border border-cyber-grid bg-cyber-surface text-cyber-muted">
                                       无货提醒
                                     </span>
                                   )}
-                                  {target.autoOrder && (
-                                    <span className="px-2 py-0.5 bg-cyber-accent/20 text-cyber-accent border border-cyber-accent/40 rounded text-[11px] font-semibold">
-                                      {t('monitor.autoOrderQtyBadge', {
-                                        qty: target.quantity || 1,
-                                      })}
-                                    </span>
-                                  )}
-                                  {typeof target.maxMonthlyPrice === 'number' &&
-                                    target.maxMonthlyPrice > 0 && (
-                                      <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded text-[11px] font-mono">
-                                        {t('monitor.priceCapBadge', {
-                                          price: `${symbol}${target.maxMonthlyPrice.toFixed(
-                                            2
-                                          )}`,
-                                        })}
-                                      </span>
-                                    )}
                                 </div>
-                              </div>
+                              )}
 
-                              {/* Per-DC Status Badges */}
+                              {/* Per-DC SLA Status Badges (shared 8-tier taxonomy) */}
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-[11px] text-cyber-muted">
                                   {target.datacenters &&
@@ -921,25 +999,17 @@ const MonitorPage = () => {
                                 {dcList.length > 0 ? (
                                   dcList.map((dc) => {
                                     const st = statusSource[dc.toLowerCase()] || statusSource[dc];
-                                    const inStock = isStatusAvailable(st);
                                     return (
-                                      <span
+                                      <AvailabilityBadge
                                         key={dc}
-                                        className={`px-1.5 py-0.5 rounded border text-[11px] font-medium inline-flex items-center gap-1 ${
-                                          inStock
-                                            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                                            : st === 'unavailable'
-                                            ? 'bg-red-500/10 border-red-500/25 text-red-300/80'
-                                            : 'bg-cyber-surface border-cyber-grid text-cyber-text'
-                                        }`}
-                                      >
-                                        <DCLabel code={dc} mode="compact" />
-                                        {st && (
-                                          <span className="text-[10px] font-mono opacity-90">
-                                            ({inStock ? st : '无'})
+                                        availability={st}
+                                        locale={locale}
+                                        showPrefix={
+                                          <span className="font-sans font-semibold">
+                                            <DCLabel code={dc} mode="compact" />
                                           </span>
-                                        )}
-                                      </span>
+                                        }
+                                      />
                                     );
                                   })
                                 ) : (

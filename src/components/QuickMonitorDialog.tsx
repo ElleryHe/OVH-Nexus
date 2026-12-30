@@ -1410,8 +1410,11 @@ export const QuickMonitorDialog: React.FC<QuickMonitorDialogProps> = ({
                                               : 'bg-cyber-bg/50 border-cyber-grid text-cyber-muted hover:border-cyber-accent/40 hover:text-cyber-text'
                                           }`}
                                         >
-                                          <div className="flex items-center justify-between gap-1">
-                                            <span className="text-[11px] font-bold truncate">
+                                          <div className="flex items-center justify-between gap-1 min-w-0">
+                                            <span
+                                              title={modeTitle}
+                                              className="text-[11px] font-bold truncate"
+                                            >
                                               {modeTitle}
                                             </span>
                                             {m.hasPromo && (
@@ -1450,7 +1453,15 @@ export const QuickMonitorDialog: React.FC<QuickMonitorDialogProps> = ({
                                           </div>
                                           {m.intervalMonths > 1 &&
                                             m.periodPrice > 0 && (
-                                              <div className="text-[10px] text-cyber-muted font-mono truncate">
+                                              <div
+                                                title={t('billing.periodTotal', {
+                                                  price: `${symbol}${m.periodPrice.toFixed(
+                                                    2
+                                                  )}`,
+                                                  months: m.intervalMonths,
+                                                })}
+                                                className="text-[10px] text-cyber-muted font-mono truncate"
+                                              >
                                                 {t('billing.periodTotal', {
                                                   price: `${symbol}${m.periodPrice.toFixed(
                                                     2
@@ -1739,7 +1750,7 @@ export const QuickMonitorDialog: React.FC<QuickMonitorDialogProps> = ({
               )}
 
               {/* Footer Actions */}
-              <div className="flex items-center justify-between gap-3 pt-2 border-t border-cyber-grid">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-cyber-grid">
                 <button
                   type="button"
                   onClick={() => {
@@ -1752,7 +1763,7 @@ export const QuickMonitorDialog: React.FC<QuickMonitorDialogProps> = ({
                   <ExternalLink className="w-3 h-3" />
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => onOpenChange(false)}

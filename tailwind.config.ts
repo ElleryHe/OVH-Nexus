@@ -14,7 +14,11 @@ export default {
 	theme: {
 		container: {
 			center: true,
-			padding: '2rem',
+			padding: {
+				DEFAULT: '0rem',
+				sm: '0.5rem',
+				lg: '1rem',
+			},
 			screens: {
 				'2xl': '1400px'
 			}
@@ -67,6 +71,8 @@ export default {
 				cyber: {
 					'bg': 'rgb(var(--ovh-bg) / <alpha-value>)',
 					'accent': 'rgb(var(--ovh-accent) / <alpha-value>)',
+					'accent-solid': 'rgb(var(--ovh-accent-solid) / <alpha-value>)',
+					'accent-text': 'rgb(var(--ovh-accent-text) / <alpha-value>)',
 					'accent-glow': 'rgb(var(--ovh-accent) / 0.2)',
 					'neon': 'rgb(var(--ovh-neon) / <alpha-value>)',
 					'neon-alt': 'rgb(var(--ovh-neon-alt) / <alpha-value>)',

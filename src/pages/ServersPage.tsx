@@ -1986,7 +1986,7 @@ const ServersPage = () => {
                     </div>
 
                     {/* Row 2: Promo + Status + Generation + Newly Listed + Subscribed Badges */}
-                    <div className="flex items-center gap-1.5 h-6 overflow-hidden">
+                    <div className="flex flex-wrap items-center gap-1.5 min-h-6">
                       {cardHasPromo && (
                         <span
                           title={cardPromoDescription}
@@ -2120,8 +2120,8 @@ const ServersPage = () => {
                   </div>
 
                   {/* Zone 3: Dedicated Datacenter Availability & Setup Fee Row */}
-                  <div className="min-h-[30px] flex items-center justify-between gap-2 px-1">
-                    <div className="flex items-center gap-1 min-w-0 overflow-hidden">
+                  <div className="min-h-[30px] flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-1">
+                    <div className="flex flex-wrap items-center gap-1 min-w-0">
                       {isAnnounced ? (
                         <span className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-[10px] font-medium truncate">
                           {t('announced.badge')}
@@ -2149,7 +2149,7 @@ const ServersPage = () => {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1 flex-shrink-0">
+                    <div className="flex flex-wrap items-center gap-1">
                       {!isPresale &&
                         (cardSetupFee === 0 || cardFreeSetup ? (
                           <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold inline-flex items-center whitespace-nowrap">

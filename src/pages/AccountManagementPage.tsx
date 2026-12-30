@@ -533,30 +533,30 @@ const AccountManagementPage = () => {
 
       {/* 6 Unified Tabs */}
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full space-y-4">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-6 h-auto gap-1 cyber-card p-1.5">
-          <TabsTrigger value="orders" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white py-2 text-xs">
-            <ShoppingCart className="w-3.5 h-3.5 mr-1.5" />
-            {t("account.tab.orders")}
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 h-auto gap-1 cyber-card p-1.5">
+          <TabsTrigger value="orders" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white min-w-0 whitespace-normal text-center leading-tight px-2 py-2 text-xs">
+            <ShoppingCart className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span>{t("account.tab.orders")}</span>
           </TabsTrigger>
-          <TabsTrigger value="services" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white py-2 text-xs">
-            <CalendarClock className="w-3.5 h-3.5 mr-1.5" />
-            {t("account.tab.services")}
+          <TabsTrigger value="services" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white min-w-0 whitespace-normal text-center leading-tight px-2 py-2 text-xs">
+            <CalendarClock className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span>{t("account.tab.services")}</span>
           </TabsTrigger>
-          <TabsTrigger value="ssh" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white py-2 text-xs">
-            <KeyRound className="w-3.5 h-3.5 mr-1.5" />
-            {t("account.tab.ssh")}
+          <TabsTrigger value="ssh" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white min-w-0 whitespace-normal text-center leading-tight px-2 py-2 text-xs">
+            <KeyRound className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span>{t("account.tab.ssh")}</span>
           </TabsTrigger>
-          <TabsTrigger value="vps" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white py-2 text-xs">
-            <HardDrive className="w-3.5 h-3.5 mr-1.5" />
-            {t("account.tab.vps")}
+          <TabsTrigger value="vps" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white min-w-0 whitespace-normal text-center leading-tight px-2 py-2 text-xs">
+            <HardDrive className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span>{t("account.tab.vps")}</span>
           </TabsTrigger>
-          <TabsTrigger value="emails" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white py-2 text-xs">
-            <Mail className="w-3.5 h-3.5 mr-1.5" />
-            {t("account.tab.emails")}
+          <TabsTrigger value="emails" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white min-w-0 whitespace-normal text-center leading-tight px-2 py-2 text-xs">
+            <Mail className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span>{t("account.tab.emails")}</span>
           </TabsTrigger>
-          <TabsTrigger value="refunds" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white py-2 text-xs">
-            <CreditCard className="w-3.5 h-3.5 mr-1.5" />
-            {t("account.tab.refunds")}
+          <TabsTrigger value="refunds" className="data-[state=active]:bg-cyber-accent data-[state=active]:text-white min-w-0 whitespace-normal text-center leading-tight px-2 py-2 text-xs">
+            <CreditCard className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            <span>{t("account.tab.refunds")}</span>
           </TabsTrigger>
         </TabsList>
 

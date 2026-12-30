@@ -347,6 +347,45 @@ export const enV132Translations: Record<string, string> = {
   'mcp.tool.baremetal_ipmi_reset.desc': 'Resets an unresponsive IPMI interface and sessions (raw one-time KVM console URLs are never exposed via MCP).',
   'mcp.tool.baremetal_firewall_update.title': 'Update IP Edge Firewall & Anti-DDoS Mitigation',
   'mcp.tool.baremetal_firewall_update.desc': 'Toggles permanent Anti-DDoS mitigation or adds/deletes Edge Firewall rules (sequences 0–19) on bm-xx.',
+
+  // Monitor Engine Controls & Target State Tiers
+  'monitor.engineStart': 'Start Monitor',
+  'monitor.engineStop': 'Stop Monitor',
+  'monitor.engineStarting': 'Starting...',
+  'monitor.engineStopping': 'Stopping...',
+  'monitor.statusRunning': 'Running',
+  'monitor.statusStopped': 'Stopped',
+  'monitor.engineStartedToast': 'Stock monitor engine started',
+  'monitor.engineStoppedToast': 'Stock monitor engine stopped',
+  'monitor.engineToggleFailed': 'Failed to toggle monitor engine',
+  'monitor.stateArmed': 'Auto-Order Armed',
+  'monitor.stateNotifyOnly': 'Notify-Only',
+  'monitor.stateLegacyPaused': 'Legacy Paused',
+
+  // Queue-First Layout & Status Labels
+  'queue.addTask': 'Add Task',
+  'queue.editTaskTitle': 'Edit Queue Task',
+  'queue.addTaskTitle': 'Add Queue Task',
+  'queue.closeDrawer': 'Close',
+  'queue.status.all': 'All',
+  'queue.status.running': 'Running',
+  'queue.status.pending': 'Pending',
+  'queue.status.paused': 'Paused',
+  'queue.status.completed': 'Completed',
+  'queue.status.failed': 'Failed',
+  'queue.failuresBadge': '{count} failures',
+  'queue.emptyTitle': 'No procurement queue tasks yet',
+  'queue.emptyDesc': 'Create a background queue task to automatically order servers when stock appears.',
+  'queue.emptyFilteredDesc': 'No queue tasks match the current status filter.',
+  'queue.clearStatusFilter': 'Show All Tasks',
+
+  // Availability Compact Toolbar
+  'availability.skuHistory': 'SKU History',
+  'availability.filtersButton': 'Filters',
+  'availability.loadingInline': 'Syncing public catalog...',
+  'availability.modelsCount': '{count} models',
+  'availability.inStockCount': '{count} in stock',
+  'availability.oneHourCount': '{count} instant 1H',
 };
 
 export default enV132Translations;
