@@ -334,10 +334,23 @@ function parseDocFrontmatter(raw) {
 }
 
 function cleanDocMarkdown(body) {
+  const extractAttr = (attrs, name) => {
+    const match = attrs.match(new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)')`));
+    return match ? (match[1] ?? match[2] ?? '').trim().replace(/\s+/g, ' ') : '';
+  };
+
   return body
     .replace(/^import\s+[^\r\n]+[\r\n]*/gm, '')
     .replace(/^[ \t]*<CardGrid[^>]*>[ \t]*\r?\n?/gm, '')
     .replace(/^[ \t]*<\/CardGrid>[ \t]*\r?\n?/gm, '')
+    .replace(/^[ \t]*<LinkCard\b([\s\S]*?)\/>[ \t]*$/gm, (_m, attrs) => {
+      const title = extractAttr(attrs, 'title');
+      const description = extractAttr(attrs, 'description');
+      const rawHref = extractAttr(attrs, 'href');
+      const href = rawHref.startsWith('/') ? `${SITE_URL}${rawHref}` : rawHref;
+      const label = href ? `[${title || href}](${href})` : `**${title}**`;
+      return description ? `- ${label}: ${description}` : `- ${label}`;
+    })
     .replace(/^[ \t]*<Card\s+title="([^"]+)"[^>]*>([\s\S]*?)<\/Card>/gm, (_m, title, content) => {
       const cleaned = content.trim().replace(/\s+/g, ' ');
       return `- **${title}**: ${cleaned}`;
