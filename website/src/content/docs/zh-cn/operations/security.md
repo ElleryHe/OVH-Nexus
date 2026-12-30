@@ -36,8 +36,16 @@ OVH Nexus 涉及高价值云基础设施管理与自动下单权限，因此其 
 
 ## 生产环境自托管加固清单
 
-- [ ] 分别生成至少 24 字节的强随机 `API_SECRET_KEY`（`openssl rand -hex 24`）与独立的 32 字节 `DATA_ENCRYPTION_KEY`（`openssl rand -hex 32`）。
-- [ ] 首次登录面板后，立即前往「API 与系统设置」绑定 **2FA 双因素认证**，并将 8 个一次性应急恢复码离线保存在密码管理器中。
-- [ ] 在 `docker-compose.yml` 中将容器端口仅绑定在回环地址（`127.0.0.1:20000:8080`），并通过 Caddy、Nginx 或 Cloudflare Tunnel 提供 HTTPS 访问。
-- [ ] 通过 HTTPS 反向代理访问时，在 `.env` 中设置 `COOKIE_SECURE=true` 并正确配置 `TRUSTED_PROXIES`。
-- [ ] 收紧宿主机上的 `.env` 文件权限（`chmod 600 .env`）；容器启动脚本会自动将 `/data` 设为 `0700`（`PUID:PGID`，默认 `65532:65532`），`ovh-nexus` 会将 `/data/nexus.db` 设为 `0600`。
+- [ ] 分别生成至少 24 字节的强随机 `API_SECRET_KEY`（`openssl rand -hex 24`）与独立的 32 字节 `DATA_ENCRYPTION_KEY`（`openssl rand -hex 32`），详见 [环境变量参考](/zh-cn/configuration/environment-variables/)。
+- [ ] 首次登录面板后，立即前往「API 与系统设置」绑定 **2FA 双因素认证**（参见 [30 秒快速开始](/zh-cn/getting-started/quick-start/)），并将 8 个一次性应急恢复码离线保存在密码管理器中。
+- [ ] 在 `docker-compose.yml` 中将容器端口仅绑定在回环地址（`127.0.0.1:20000:8080`），并通过 Caddy、Nginx 或 Cloudflare Tunnel 提供 HTTPS 访问（参见 [反向代理与 HTTPS 配置](/zh-cn/getting-started/reverse-proxy/)）。
+- [ ] 通过 HTTPS 反向代理访问时，在 `.env` 中设置 `COOKIE_SECURE=true` 并正确配置 `TRUSTED_PROXIES`（参见 [环境变量参考](/zh-cn/configuration/environment-variables/)）。
+- [ ] 收紧宿主机上的 `.env` 文件权限（`chmod 600 .env`）并将 `.env` 与 `./data/` 一并备份（参见 [数据持久化与备份恢复](/zh-cn/configuration/data-persistence/)）；容器启动脚本会自动将 `/data` 设为 `0700`（`PUID:PGID`，默认 `65532:65532`），`ovh-nexus` 会将 `/data/nexus.db` 设为 `0600`。
+
+## 相关指南
+
+- 阅读 [反向代理与 HTTPS 配置](/zh-cn/getting-started/reverse-proxy/)，配置 HTTPS 终止与受信代理列表。
+- 阅读 [环境变量参考](/zh-cn/configuration/environment-variables/)，核对必填密钥与安全配置项。
+- 阅读 [数据持久化与备份恢复](/zh-cn/configuration/data-persistence/)，妥善保护并备份加密 SQLite 数据库。
+- 阅读 [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/)，在启用 2FA 后添加最小权限 API 凭据。
+- 阅读 [日志查看与故障排查](/zh-cn/operations/troubleshooting/)，排查 `403 TOTP_SETUP_REQUIRED`、`429 Too Many Requests` 或 Cookie 问题。

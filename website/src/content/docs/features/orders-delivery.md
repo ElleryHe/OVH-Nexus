@@ -3,7 +3,7 @@ title: Orders & Live Delivery Pipeline
 description: Track OVHcloud orders, retrieve payment links, and monitor the 4-stage hardware delivery pipeline.
 ---
 
-After an order is placed (either automatically by OVH Nexus's purchase queue or manually in the OVHcloud Manager), the **History & Orders** page (`/history`) lets you track the real-time status of your OVHcloud orders directly via `/me/order`.
+After an order is placed (either automatically by OVH Nexus's [purchase queue](/features/auto-order-queue/) or manually in the OVHcloud Manager), the **History & Orders** page (`/history`) lets you track the real-time status of your OVHcloud orders directly via `/me/order` using your configured [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
 
 ## Syncing Official OVHcloud Orders
 
@@ -27,4 +27,11 @@ Each step displays its live status indicator (`DONE`, `DOING`, `TODO`, or `ERROR
 
 ## Order Delivery Notifications (`order.delivered`)
 
-When subscribed to the `order.delivered` event in the **Notification Center**, OVH Nexus notifies your Telegram or SMTP Email channels when an order's delivery pipeline reaches completion.
+When subscribed to the `order.delivered` event in the [Notification Center](/features/notification-center/), OVH Nexus notifies your Telegram or SMTP Email channels when an order's delivery pipeline reaches completion.
+
+## Related Guides
+
+- Configure `/me/*` API permissions in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+- Automate restock ordering in [Automated Procurement & Stock Monitor](/features/auto-order-queue/).
+- Enable `order.success` and `order.delivered` alerts in [Multi-Channel Notification Center](/features/notification-center/).
+- Switch active accounts to track orders across regions in [Multi-Account Management](/configuration/multi-account/).

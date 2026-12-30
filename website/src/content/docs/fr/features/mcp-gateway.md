@@ -37,14 +37,14 @@ Lorsque l'IA appelle un outil avec un alias (par ex. `baremetal_get(server="bm-0
 | :--- | :---: | :---: | :--- |
 | **L1 Lecture Seule** | `read` | **ACTIF** | **12 Outils** : Inventaire des comptes, serveurs dédiés, VPS, pare-feu IP, échéances d'expiration, suivi des commandes, disponibilité temps réel (`catalog_availability` avec pagination `offset`, `nextOffset`, `listingState` unifié (`listed` / `announced` / `presale`), `generation`, filtre `presale_only`, frais d'installation `setupFee` / `originalSetupFee`, promotions `hasPromo` / `promoBadge` / `originalMonthlyPrice` et modes d'engagement `pricingModes` tels que `default`, `upfront12` et `upfront24`), radar des promotions publiques (`catalog_promotions` exposant sans clé API les campagnes actives, la distinction automatique vs coupon, les modes éligibles, comptes à rebours et `agentGuidance`) et chronologie des changements SKU (`catalog_sku_changes` incluant `listingState`, `saleStarted` et le suivi des remplacements `replaced` / `replacedFrom`). |
 | **L2 Commande Non Payée** | `procurement` | **INACTIF** | **5 Outils** : Devis et création de commande non payée en 2 étapes (`order_quote` → `order_create_unpaid` avec `pricing_mode` (`default` / `upfront12` / `upfront24`) et vérification panier d'un `coupon` privé), gestion de la file d'attente (`queue_add` avec `pricing_mode`, `coupon` et plafond `max_monthly_price` HT ; `queue_manage`) et alertes de stock. **`auto_pay=false` et `quantity=1` sont verrouillés en dur.** |
-| **L3 Opérations Réversibles** | `operations` | **INACTIF** | **4 Outils** : Redémarrage matériel (`baremetal_reboot`, `vps_reboot`), réinitialisation IPMI (`baremetal_ipmi_reset`) et règles du pare-feu IP Edge / Anti-DDoS (`baremetal_firewall_update`). Nécessite le 2FA activé. |
+| **L3 Opérations Réversibles** | `operations` | **INACTIF** | **4 Outils** : Redémarrage matériel (`baremetal_reboot`, `vps_reboot`), réinitialisation IPMI (`baremetal_ipmi_reset`) et règles du pare-feu IP Edge / Anti-DDoS (`baremetal_firewall_update`). Nécessite le [2FA activé](/fr/operations/security/) et des [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/) configurées. |
 | **L4 Destructif & Financier** | *Bloqué en dur* | **VERROUILLÉ** | **0 Outil (Bloqué définitivement dans le code)** : Paiement automatique (`autoPay`), réinstallation d'OS, résiliation de service, URL KVM brutes et modification des clés SSH/API ne sont jamais exposés. |
 
 ---
 
 ## Configuration des Clients IA
 
-Dans **WebUI → Passerelle IA MCP (`/mcp`)**, le générateur de configuration propose deux modes de copie : **Fichier Complet** (`Full Config File`) pour un fichier `mcp.json` / `mcp_config.json` vierge, ou **Entrée Serveur Uniquement** (`Server Entry Only`, copiant uniquement l'objet `"ovh-nexus": { ... }` avec rappel d'ajouter une virgule `,` après l'entrée précédente lors de l'insertion dans un bloc `mcpServers` existant).
+Dans **WebUI → Passerelle IA MCP (`/mcp`)**, le générateur de configuration propose deux modes de copie : **Fichier Complet** (`Full Config File`) pour un fichier `mcp.json` / `mcp_config.json` vierge, ou **Entrée Serveur Uniquement** (`Server Entry Only`, copiant uniquement l'objet `"ovh-nexus": { ... }` avec rappel d'ajouter une virgule `,` après l'entrée précédente lors de l'insertion dans un bloc `mcpServers` existant). Pour un accès distant, remplacez `http://localhost:20000` par votre domaine [Reverse Proxy & HTTPS](/fr/getting-started/reverse-proxy/).
 
 ### Claude Code (CLI)
 
@@ -82,3 +82,11 @@ claude mcp add --transport http ovh-nexus "http://localhost:20000/api/mcp" \
   }
 }
 ```
+
+## Guides Associés
+
+- Activez le 2FA avant de déverrouiller les opérations `L3` dans [Recommandations de Sécurité](/fr/operations/security/).
+- Exposez `/api/mcp` en toute sécurité via TLS dans [Reverse Proxy & HTTPS](/fr/getting-started/reverse-proxy/).
+- Configurez vos clés API de compte pour les outils `L2`/`L3` dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
+- Recevez les liens de paiement filtrés et alertes `mcp.action` dans le [Centre de Notifications Multi-Canaux](/fr/features/notification-center/).
+- Réglez vos commandes créées par l'IA et suivez leur livraison dans [Commandes & Pipeline de Livraison en Direct](/fr/features/orders-delivery/).

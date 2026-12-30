@@ -7,7 +7,7 @@ OVH Nexus permet d'enregistrer et de basculer instantanément entre plusieurs co
 
 ## Fonctionnement de l'Isolation Multi-Comptes
 
-- **Registre de Comptes Persistant (`/data/nexus.db` · `ovh_accounts`)** : Stocke l'alias de chaque compte, son endpoint (`ovh-eu`, `ovh-ca`, `ovh-us`), sa filiale (`FR`, `IE`, `CA`, `US`, etc.) et ses clés API chiffrées via `AES-256-GCM` dans la base SQLite WAL (`0600`).
+- **Registre de Comptes Persistant (`/data/nexus.db` · `ovh_accounts`)** : Stocke l'alias de chaque compte, son endpoint (`ovh-eu`, `ovh-ca`, `ovh-us`), sa filiale (`FR`, `IE`, `CA`, `US`, etc.) et ses [clés API OVHcloud](/fr/configuration/ovh-api-credentials/) chiffrées via `AES-256-GCM` dans la base SQLite WAL (`0600`, voir [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/)).
 - **Sélection par Requête (`X-OVH-Account`)** : Lorsque vous changez de compte actif dans la barre supérieure ou sur la page **Comptes API**, le frontend joint l'en-tête `X-OVH-Account: <account-id>` aux requêtes API afin que les opérations sur les serveurs, les réinstallations OS et les commandes s'exécutent sur le compte sélectionné.
 - **Isolation du Cache par Compte** : Les listes de serveurs dédiés et leurs métadonnées sont mises en cache séparément par identifiant de compte, évitant tout mélange de flotte lors du changement de compte.
 
@@ -31,3 +31,10 @@ Chaque compte OVHcloud est rattaché à une filiale `ovhSubsidiary` (enregistré
 
 - Créer les paniers d'achat (`/order/cart`) lors des commandes automatisées ou manuelles.
 - Récupérer la tarification mensuelle exacte par configuration depuis `/order/catalog/public/eco` et `/order/catalog/public/baremetal` dans la devise native de votre compte (`€`, `$`, `£`, `A$`, `S$`).
+
+## Guides Associés
+
+- Générez vos identifiants régionaux App Key, App Secret et Consumer Key dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
+- Découvrez le stockage chiffré et la sauvegarde de la base dans [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/).
+- Consultez les exigences 2FA de niveau `strict` pour les comptes dans [Recommandations de Sécurité](/fr/operations/security/).
+- Suivez les dates d'expiration sur l'ensemble de vos comptes dans [Matrice d'Expiration & Renouvellement des Services](/fr/features/renewals/).

@@ -37,7 +37,7 @@ AI 模型在上下文中永远不会接触到原始 OVH 主机名、完整公网
 | :--- | :---: | :---: | :--- |
 | **L1 只读查询** | `read` | **开启** | **12 个工具**：查询脱敏后的账户画像、独服列表与硬件详情、VPS 列表、边缘防火墙状态、服务到期倒计时、订单交付进度、全球机房实时库存（`catalog_availability`，支持 `offset` 分页、`nextOffset`、统一的 `listingState`（`listed` / `announced` / `presale`）、`generation`、`presale_only` 预售过滤，以及安装费 `setupFee` / `originalSetupFee`、黑五等目录促销 `hasPromo` / `promoBadge` / `originalMonthlyPrice` 与多周期合约 `pricingModes`（`default` / `upfront12` / `upfront24`）摘要）、实时官促情报雷达（`catalog_promotions`，免 API 密钥返回生效活动规则、自动生效 vs 手动优惠码区分、适用周期、倒计时、双优惠叠加与 `agentGuidance` 决策指引）与 SKU 变动时间线（`catalog_sku_changes`，返回 `listingState`、`saleStarted` 开售标识以及 `replaced` / `replacedFrom` 产品线换代信息）。 |
 | **L2 免付采购** | `procurement` | **关闭** | **5 个工具**：两步确认生成【未付款订单】（`order_quote` → `order_create_unpaid`，支持传入 `pricing_mode`（`default` / `upfront12` / `upfront24`）与私密 `coupon` 实时购物车验码并透传下单）、采购队列任务管理（`queue_add` 支持 `pricing_mode`、`coupon` 与 `max_monthly_price` 不含税折算月付上限；`queue_manage`）与库存订阅管理。**底层代码硬性锁死 `auto_pay=false` 且单次数量固定为 `1`。** |
-| **L3 可逆运维** | `operations` | **关闭** | **4 个工具**：独服/VPS 硬件重启（`baremetal_reboot`、`vps_reboot`）、重置卡死的 IPMI 会话（`baremetal_ipmi_reset`）、边缘防火墙规则与永久防洪开关（`baremetal_firewall_update`）。需启用 2FA 后方可解锁。 |
+| **L3 可逆运维** | `operations` | **关闭** | **4 个工具**：独服/VPS 硬件重启（`baremetal_reboot`、`vps_reboot`）、重置卡死的 IPMI 会话（`baremetal_ipmi_reset`）、边缘防火墙规则与永久防洪开关（`baremetal_firewall_update`）。需启用 [2FA](/zh-cn/operations/security/) 后方可解锁。 |
 | **L4 高危与财务** | *代码级封禁* | **永久熔断** | **0 个工具（不提供任何开启开关）**：自动扣款结账（`autoPay`）、重装系统/格式化磁盘、退订销毁服务、读取带一次性令牌的 KVM 远程控制台链接、增删 SSH 公钥或 API 密钥均被永久排除。 |
 
 ---
@@ -52,13 +52,13 @@ AI 模型在上下文中永远不会接触到原始 OVH 主机名、完整公网
    您在聊天窗口确认价格后，AI 传入 `quote_id` 调用 `order_create_unpaid`：
    - 后端 Go 代码无条件锁死 `auto_pay = false` 与 `quantity = 1`；
    - 受每小时下单上限（`hourlyOrderLimit`，默认 `5 单/小时`）保护；
-   - 订单付款链接**绝不返回给 AI**，而是通过您的**通知中心**（Telegram / 邮件）私密推送，也可在 **WebUI → 历史与订单** 页面查看并手动完成支付。
+   - 订单付款链接**绝不返回给 AI**，而是通过您的[**通知中心**](/zh-cn/features/notification-center/)（Telegram / 邮件）私密推送，也可在 [**WebUI → 历史与订单**](/zh-cn/features/orders-delivery/) 页面查看并手动完成支付。
 
 ---
 
 ## 一键接入主流 AI 客户端
 
-前往 **WebUI → MCP AI 网关 (`/mcp`)** 启用网关并复制 `nxs_mcp_...` 令牌后，可在任一支持 MCP 的客户端中配置（远程访问请将 `http://localhost:20000` 替换为您的 HTTPS 反代域名）。控制台提供**完整配置文件（Full Config File）**与**仅服务器条目（Server Entry Only）**两种复制模式——若您的 `mcp.json` / `mcp_config.json` 中已存在其他 MCP 服务，选择“仅服务器条目”即可直接复制 `"ovh-nexus": { ... }` 片段（粘贴到已有 `mcpServers` 对象内时，请记得在前一个条目末尾补上英文逗号 `,`）：
+前往 **WebUI → MCP AI 网关 (`/mcp`)** 启用网关并复制 `nxs_mcp_...` 令牌后，可在任一支持 MCP 的客户端中配置（远程访问请将 `http://localhost:20000` 替换为您的 [HTTPS 反代域名](/zh-cn/getting-started/reverse-proxy/)）。控制台提供**完整配置文件（Full Config File）**与**仅服务器条目（Server Entry Only）**两种复制模式——若您的 `mcp.json` / `mcp_config.json` 中已存在其他 MCP 服务，选择“仅服务器条目”即可直接复制 `"ovh-nexus": { ... }` 片段（粘贴到已有 `mcpServers` 对象内时，请记得在前一个条目末尾补上英文逗号 `,`）：
 
 ### Claude Code (CLI)
 
@@ -96,3 +96,11 @@ claude mcp add --transport http ovh-nexus "http://localhost:20000/api/mcp" \
   }
 }
 ```
+
+## 相关指南
+
+- [安全架构与加固建议](/zh-cn/operations/security/) — 启用 TOTP 2FA 以解锁 L3 运维工具并加固控制台访问。
+- [反向代理与 HTTPS 配置](/zh-cn/getting-started/reverse-proxy/) — 为远程 AI 客户端配置安全的 HTTPS 接入端点。
+- [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/) — 绑定 API 凭据以解锁 MCP 的资产查询与下单工具。
+- [可插拔纯出站通知中心](/zh-cn/features/notification-center/) — 接收 `mcp.action` 操作审计告警与私密付款链接。
+- [订单追踪与实时交付流水线](/zh-cn/features/orders-delivery/) — 查看并手动支付 AI 生成的待支付订单。

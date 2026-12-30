@@ -48,7 +48,7 @@ docker compose up -d
 
 **Cause** : `COOKIE_SECURE=true` est activé dans `.env` alors que vous accédez à la console en HTTP non chiffré (`http://<ip>:20000`). Les navigateurs refusent d'enregistrer ou d'envoyer un cookie marqué `Secure` sur une connexion HTTP en clair.
 
-**Solution** : Accédez à la console via votre domaine `https://` derrière un reverse proxy, ou repassez `COOKIE_SECURE=false` dans `.env` pour un usage local en HTTP.
+**Solution** : Accédez à la console via votre domaine `https://` derrière un [reverse proxy](/fr/getting-started/reverse-proxy/), ou repassez `COOKIE_SECURE=false` dans `.env` (voir [Variables d'Environnement](/fr/configuration/environment-variables/)) pour un usage local en HTTP.
 
 ### 4. Erreur `429 Too Many Requests` lors de la connexion
 
@@ -66,7 +66,7 @@ docker compose up -d
 
 OVH Nexus met en cache les catalogues publics Eco et Baremetal pendant 12 heures. Pour forcer une mise à jour immédiate :
 
-- Cliquez sur **Rafraîchir** dans la **Matrice de Disponibilité en Direct** (`/ovh-availability`), ou redémarrez le conteneur (`docker compose restart`).
+- Cliquez sur **Rafraîchir** dans la [Matrice de Disponibilité en Direct](/fr/features/availability-matrix/) (`/ovh-availability`), ou redémarrez le conteneur (`docker compose restart`).
 
 ### 7. L'envoi ou le test SMTP échoue avec `smtp target address is blocked by outbound network security policy`
 
@@ -91,3 +91,11 @@ Les destinations link-local et de métadonnées cloud restent bloquées même lo
 2. **Pour `403 TOTP_STEP_UP_REQUIRED`** : Saisissez un code TOTP à 6 chiffres frais depuis votre application d'authentification (ou un code de secours non utilisé) dans la fenêtre de vérification puis validez. Si un code vient d'être utilisé dans la même fenêtre de 30 secondes, attendez le code suivant (la protection anti-rejeu refuse les codes réutilisés).
 
 Pour la liste complète des actions `strict` et `sudo`, consultez [Recommandations de Sécurité](/fr/operations/security/).
+
+## Guides Associés
+
+- Vérifiez toutes les variables `.env` obligatoires et optionnelles dans [Variables d'Environnement](/fr/configuration/environment-variables/).
+- Contrôlez la configuration HTTPS, SSE et `TRUSTED_PROXIES` dans [Reverse Proxy & HTTPS](/fr/getting-started/reverse-proxy/).
+- Inspectez les permissions de `/data/nexus.db` et les sauvegardes dans [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/).
+- Consultez la limitation de débit et les règles 2FA dans [Recommandations de Sécurité](/fr/operations/security/).
+- Parcourez les réponses aux questions fréquentes dans [Foire Aux Questions (FAQ)](/fr/operations/faq/).

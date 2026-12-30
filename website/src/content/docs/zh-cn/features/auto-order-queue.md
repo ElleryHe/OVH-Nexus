@@ -3,7 +3,7 @@ title: 自动采购队列与配置监控
 description: 配置无人值守的独立服务器自动采购队列与精确硬件子配置（FQN）库存监控任务。
 ---
 
-针对 OVHcloud 热门机型（如 `KS-LE` 限量版、`KS-A` 或大促闪购机型）补货往往仅持续数秒的场景，OVH Nexus 提供了两套互补的自动化采购引擎：
+针对 OVHcloud 热门机型（如 `KS-LE` 限量版、`KS-A` 或大促闪购机型）补货往往仅持续数秒的场景，OVH Nexus 提供了两套互补的自动化采购引擎（启用自动下单前需先完成 [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/)）：
 
 1. **采购队列（Purchase Queue，`/queue`）**：按目标 `planCode`、优先机房列表、可选附加组件、付款周期模式（`pricingMode` & `duration`）及可选自定义优惠码（`coupon`）进行持续轮询下单，并清晰标记每条任务的创建来源（`source: "manual" | "stock-monitor" | "mcp"`）。
 2. **多目标配置级库存监控（Stock Monitor，`/monitor`、`/availability`、`/servers`）**：每个库存订阅可通过**快速监控（`QuickMonitorDialog`）**弹窗添加并管理一个或多个独立的**配置监控目标（`targets[]`）**：
@@ -17,7 +17,7 @@ description: 配置无人值守的独立服务器自动采购队列与精确硬�
 
 当后台 Goroutine 监控协程检测到目标配置与机房出现可用库存（`1H-low`、`1H-high`、`24H`、`72H` 或 `available`）时，会自动按顺序执行以下 OVHcloud API 调用：
 
-1. **创建并绑定购物车**：使用当前账户的结算区域（`zone`，如 `IE`、`FR`、`CA`、`US`）调用 `POST /order/cart`，并通过 `POST /order/cart/{cartId}/assign` 将购物车绑定至您的账户。
+1. **创建并绑定购物车**：使用[当前账户](/zh-cn/configuration/multi-account/)的结算区域（`zone`，如 `IE`、`FR`、`CA`、`US`）调用 `POST /order/cart`，并通过 `POST /order/cart/{cartId}/assign` 将购物车绑定至您的账户。
 2. **添加基础机型、合约周期与数量**：调用 `POST /order/cart/{cartId}/eco`（或 `/baremetal`）将目标 `planCode`、付款模式 `pricingMode`（`default`、`upfront12`、`upfront24` 等）、租期 `duration`（`P1M`、`P12M`/`P1Y`、`P24M`/`P2Y`）及采购数量 `quantity` 加入购物车。
 3. **写入机房与硬件附加项（Addons）**：
    - 设置目标数据中心配置项（`datacenter`）。
@@ -29,13 +29,21 @@ description: 配置无人值守的独立服务器自动采购队列与精确硬�
    - 读取购物车实时报价汇总（`GET /order/cart/{cartId}/summary`），提取不含税周期费并除以对应承诺月数（`upfront12` 除以 `12`，`upfront24` 除以 `24`，月付除以 `1`）得到实时折合月均价 `liveMonthlyExVAT`，与目标设定的 `maxMonthlyPrice` 比对。
    - 若 `liveMonthlyExVAT` 超过 `maxMonthlyPrice`，系统立即中止结算并返回 `PRICE_ABOVE_LIMIT`，记录一条 `WARNING` 日志并通过通知中心推送 `order.failed` 告警。
 6. **提交结算生成订单**：调用 `POST /order/cart/{cartId}/checkout` 生成正式订单（默认 `auto_pay=false` 且 `waive_retractation_period=false`，保留欧盟 14 天法定撤回权并生成待支付订单及付款链接，避免未经确认自动扣刷信用卡）。
-7. **推送下单结果通知**：通过**通知中心**立即分发 `order.success`（附带订单号、配置明细、含税总价与官方一键付款链接）或 `order.failed` 告警。
+7. **推送下单结果通知**：通过[**通知中心**](/zh-cn/features/notification-center/)立即分发 `order.success`（附带订单号、配置明细、含税总价与官方一键付款链接）或 `order.failed` 告警。
 
 ## 一键创建采购任务与配置监控目标
 
-在 **服务器目录（`/servers`）** 或 **实时库存矩阵（`/availability`）** 中：
+在 **服务器目录（`/servers`）** 或 [**实时库存矩阵（`/availability`）**](/zh-cn/features/availability-matrix/) 中：
 
 1. 在矩阵行内配置下拉框或**服务器配置与下单独立弹窗**中选择目标硬件配置（`内存 + 硬盘`）。
 2. 点击**加入采购队列**或**快速监控**（自动带入已选配置、付款周期与机房）。
 3. 选择付款周期（`default` 月付、`upfront12` 年付 12 个月或 `upfront24` 两年付 24 个月），按需填写可选**优惠码（`coupon`）**；若开启**自动下单**，确认具体配置、采购数量 `quantity` 与不含税**最高月价（`maxMonthlyPrice`）**。
-4. 下单成功后，任务状态会自动标记为已完成，并将订单详情写入 **历史与订单（`/history`）**。
+4. 下单成功后，任务状态会自动标记为已完成，并将订单详情写入 [**历史与订单（`/history`）**](/zh-cn/features/orders-delivery/)。
+
+## 相关指南
+
+- [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/) — 配置执行自动下单所需的 OVHcloud API 凭据。
+- [多账户管理与切换](/zh-cn/configuration/multi-account/) — 指定结算区域并管理用于抢购的多个 OVHcloud 账户。
+- [安全架构与加固建议](/zh-cn/operations/security/) — 了解加密凭据存储与防误扣款安全策略。
+- [可插拔纯出站通知中心](/zh-cn/features/notification-center/) — 订阅 `stock.available`、`order.success` 与 `order.failed` 推送。
+- [订单追踪与实时交付流水线](/zh-cn/features/orders-delivery/) — 获取待支付订单付款链接并实时追踪 4 步装机交付进度。

@@ -48,7 +48,7 @@ docker compose up -d
 
 **原因**：`.env` 中开启了 `COOKIE_SECURE=true`，但您当前是通过未加密的 `http://<IP>:20000` 访问。浏览器安全策略会拒绝在明文 HTTP 连接上保存或发送带有 `Secure` 标记的 Cookie。
 
-**解决方法**：请改用配置好 TLS 证书的 `https://` 域名访问，或者在局域网纯 HTTP 测试环境下将 `.env` 中的 `COOKIE_SECURE` 设为 `false` 后重启容器。
+**解决方法**：请改用配置好 TLS 证书的 `https://` [反向代理](/zh-cn/getting-started/reverse-proxy/)域名访问，或者在局域网纯 HTTP 测试环境下将 `.env` 中的 `COOKIE_SECURE` 设为 `false`（参见 [环境变量参考](/zh-cn/configuration/environment-variables/)）后重启容器。
 
 ### 4. 登录时提示 `429 Too Many Requests`（登录尝试过多）
 
@@ -66,7 +66,7 @@ docker compose up -d
 
 OVH Nexus 会将公开 Eco 与 Baremetal 目录缓存 12 小时。如需立即强制重新拉取最新价格：
 
-- 在**实时库存矩阵（`/ovh-availability`）**页面点击**刷新**按钮，或执行 `docker compose restart`。
+- 在[全球实时库存矩阵](/zh-cn/features/availability-matrix/)（`/ovh-availability`）页面点击**刷新**按钮，或执行 `docker compose restart`。
 
 ### 7. SMTP 测试或告警报错 `smtp target address is blocked by outbound network security policy`
 
@@ -91,3 +91,11 @@ docker compose up -d
 2. **针对 `403 TOTP_STEP_UP_REQUIRED`**：在验证弹窗中输入验证器 App 当前生成的 6 位动态码（或未使用的应急恢复码）并重新提交。若同一 30 秒周期内的动态码刚刚使用过，请等待下一组 6 位动态码刷新后再试（防重放机制会拒绝重复使用的动态码）。
 
 关于 `strict` 与 `sudo` 分级操作的完整说明，请参阅 [安全架构与加固建议](/zh-cn/operations/security/)。
+
+## 相关指南
+
+- 阅读 [环境变量参考](/zh-cn/configuration/environment-variables/)，检查全部必填与可选 `.env` 参数。
+- 阅读 [反向代理与 HTTPS 配置](/zh-cn/getting-started/reverse-proxy/)，核对 HTTPS Cookie、SSE 与 `TRUSTED_PROXIES` 设置。
+- 阅读 [数据持久化与备份恢复](/zh-cn/configuration/data-persistence/)，查看 `/data/nexus.db` 目录权限与备份流程。
+- 阅读 [安全架构与加固建议](/zh-cn/operations/security/)，了解限流策略与 2FA 二次验证规则。
+- 阅读 [常见问题解答 (FAQ)](/zh-cn/operations/faq/)，查看常见使用与运维问题解答。

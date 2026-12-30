@@ -37,8 +37,16 @@ OVH Nexus is designed to manage high-value cloud infrastructure and billing acco
 
 ## Production Hardening Checklist
 
-- [ ] Generate a random `API_SECRET_KEY` (`openssl rand -hex 24`) and an independent `DATA_ENCRYPTION_KEY` (`openssl rand -hex 32`).
-- [ ] Enable **TOTP Two-Factor Authentication (2FA)** immediately after first login in **Settings** and store your 8 single-use recovery codes offline.
-- [ ] Bind the Docker container port to localhost (`127.0.0.1:20000:8080`) and expose it through an HTTPS reverse proxy (Caddy, Nginx, or Cloudflare Tunnel).
-- [ ] Set `COOKIE_SECURE=true` and configure `TRUSTED_PROXIES` in `.env` when serving behind HTTPS.
-- [ ] Protect `.env` permissions on the host (`chmod 600 .env`); the container entrypoint automatically initializes `/data` with `0700` permissions (`PUID:PGID`, default `65532:65532`) and `ovh-nexus` enforces `0600` on `/data/nexus.db`.
+- [ ] Generate a random `API_SECRET_KEY` (`openssl rand -hex 24`) and an independent `DATA_ENCRYPTION_KEY` (`openssl rand -hex 32`) as documented in [Environment Variables](/configuration/environment-variables/).
+- [ ] Enable **TOTP Two-Factor Authentication (2FA)** immediately after first login in **Settings** (see [Quick Start](/getting-started/quick-start/)) and store your 8 single-use recovery codes offline.
+- [ ] Bind the Docker container port to localhost (`127.0.0.1:20000:8080`) and expose it through an HTTPS reverse proxy (Caddy, Nginx, or Cloudflare Tunnel) using [Reverse Proxy & HTTPS](/getting-started/reverse-proxy/).
+- [ ] Set `COOKIE_SECURE=true` and configure `TRUSTED_PROXIES` in `.env` when serving behind HTTPS (see [Environment Variables](/configuration/environment-variables/)).
+- [ ] Protect `.env` permissions on the host (`chmod 600 .env`) and back up `.env` alongside `./data/` (see [Data Persistence & Backup](/configuration/data-persistence/)); the container entrypoint automatically initializes `/data` with `0700` permissions (`PUID:PGID`, default `65532:65532`) and `ovh-nexus` enforces `0600` on `/data/nexus.db`.
+
+## Related Guides
+
+- Configure HTTPS termination and trusted proxies in [Reverse Proxy & HTTPS](/getting-started/reverse-proxy/).
+- Review required keys and security environment flags in [Environment Variables](/configuration/environment-variables/).
+- Protect and back up your encrypted SQLite database in [Data Persistence & Backup](/configuration/data-persistence/).
+- Add scoped OVHcloud API tokens after enabling 2FA in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+- Diagnose `403 TOTP_SETUP_REQUIRED`, `429 Too Many Requests`, or cookie issues in [Logs & Troubleshooting](/operations/troubleshooting/).

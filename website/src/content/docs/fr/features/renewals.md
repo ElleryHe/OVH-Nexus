@@ -3,7 +3,7 @@ title: Matrice d'Expiration & Renouvellement des Services
 description: Surveillez les comptes à rebours d'expiration et les modes de renouvellement de tous vos serveurs dédiés et VPS.
 ---
 
-Lorsque vous gérez plusieurs dizaines de serveurs dédiés et VPS sur différents comptes OVHcloud, l'oubli d'une échéance en renouvellement manuel peut entraîner la résiliation définitive du serveur et la perte des données.
+Lorsque vous gérez plusieurs dizaines de serveurs dédiés et VPS sur [différents comptes OVHcloud](/fr/configuration/multi-account/) (nécessite des [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/)), l'oubli d'une échéance en renouvellement manuel peut entraîner la résiliation définitive du serveur et la perte des données.
 
 Le panneau **Aperçu des Expirations & Renouvellements** (situé sur le **Tableau de Bord** et alimenté par `/api/ovh/services/renewals`) agrège automatiquement `/dedicated/server/{name}/serviceInfos` et `/vps/{name}/serviceInfos` au sein d'une matrice triée par échéance.
 
@@ -27,4 +27,11 @@ Pour chaque serveur dédié et VPS, OVH Nexus analyse l'objet `renew` de `servic
 
 ## Alertes d'Expiration (`service.expiring`)
 
-Dans le **Centre de Notifications**, activez l'événement `service.expiring` et réglez le **Seuil d'alerte avant expiration (`expiryDays`, `7` jours par défaut, plage `1–90` jours)**. OVH Nexus enverra une notification dès qu'un service entrera dans cette fenêtre.
+Dans le [Centre de Notifications](/fr/features/notification-center/), activez l'événement `service.expiring` et réglez le **Seuil d'alerte avant expiration (`expiryDays`, `7` jours par défaut, plage `1–90` jours)**. OVH Nexus enverra une notification dès qu'un service entrera dans cette fenêtre.
+
+## Guides Associés
+
+- Configurez vos clés API régionales dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
+- Surveillez les renouvellements sur plusieurs comptes dans [Gestion Multi-Comptes](/fr/configuration/multi-account/).
+- Activez les alertes `service.expiring` dans [Centre de Notifications Multi-Canaux](/fr/features/notification-center/).
+- Pilotez vos serveurs dédiés dans [Contrôle des Serveurs Dédiés](/fr/features/dedicated-servers/) ou vos VPS dans [Flotte VPS & Surveillance de Stock](/fr/features/vps/).

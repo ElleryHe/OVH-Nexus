@@ -3,7 +3,7 @@ title: Reverse Proxy & HTTPS
 description: Expose OVH Nexus securely over HTTPS using Caddy, Nginx, or Cloudflare Tunnel.
 ---
 
-When accessing OVH Nexus over the internet, **always place it behind an HTTPS reverse proxy**, enable `COOKIE_SECURE=true`, and configure `TRUSTED_PROXIES` so client IP extraction and login rate limiting work accurately.
+When accessing OVH Nexus over the internet, **always place it behind an HTTPS reverse proxy**, enable `COOKIE_SECURE=true`, and configure `TRUSTED_PROXIES` (see [Environment Variables](/configuration/environment-variables/)) so client IP extraction and login rate limiting (see [Security Best Practices](/operations/security/)) work accurately.
 
 ## 1. Configure Secure Cookies & Trusted Proxies in `.env`
 
@@ -99,3 +99,10 @@ If your server has no public IPv4 address or you want zero open inbound ports:
 1. Point a Cloudflare Tunnel public hostname (e.g., `nexus.example.com`) to `http://127.0.0.1:20000`.
 2. Set `COOKIE_SECURE=true` and add `cloudflared`'s source IP/CIDR (e.g., `127.0.0.1` or Docker network CIDR) to `TRUSTED_PROXIES` in `.env`.
 3. Optionally enable **Cloudflare Access (Zero Trust)** in front of the hostname for an additional layer of SSO/OTP protection before requests even reach OVH Nexus.
+
+## Next Steps
+
+- Review `COOKIE_SECURE`, `TRUSTED_PROXIES`, and all other `.env` settings in [Environment Variables](/configuration/environment-variables/).
+- Complete the production hardening checklist and 2FA setup in [Security Best Practices](/operations/security/).
+- Connect your regional OVHcloud accounts in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+- Troubleshoot HTTPS cookie or `429 Too Many Requests` issues in [Logs & Troubleshooting](/operations/troubleshooting/).

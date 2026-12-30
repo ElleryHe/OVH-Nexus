@@ -3,7 +3,7 @@ title: Commandes & Pipeline de Livraison en Direct
 description: Suivez vos commandes OVHcloud, récupérez les liens de paiement et observez les 4 étapes de livraison matérielle.
 ---
 
-Une fois qu'une commande est générée (automatiquement par la file d'achat OVH Nexus ou manuellement sur le site OVHcloud), la page **Historique & Commandes** (`/history`) permet d'en suivre l'avancement en temps réel via `/me/order`.
+Une fois qu'une commande est générée (automatiquement par la [file d'achat OVH Nexus](/fr/features/auto-order-queue/) ou manuellement sur le site OVHcloud), la page **Historique & Commandes** (`/history`) permet d'en suivre l'avancement en temps réel via `/me/order` à l'aide de vos [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
 
 ## Synchronisation des Commandes Officielles OVHcloud
 
@@ -27,4 +27,11 @@ Chaque étape affiche son statut en direct (`DONE`, `DOING`, `TODO` ou `ERROR`) 
 
 ## Notifications de Livraison (`order.delivered`)
 
-Lorsque l'événement `order.delivered` est activé dans le **Centre de Notifications**, OVH Nexus vous envoie automatiquement une alerte Telegram ou Email SMTP dès que le serveur atteint la fin de l'étape `INSTALLATION`.
+Lorsque l'événement `order.delivered` est activé dans le [Centre de Notifications](/fr/features/notification-center/), OVH Nexus vous envoie automatiquement une alerte Telegram ou Email SMTP dès que le serveur atteint la fin de l'étape `INSTALLATION`.
+
+## Guides Associés
+
+- Configurez les droits API `/me/*` dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
+- Automatisez l'achat dès le retour en stock dans [Approvisionnement Automatisé & File d'Achat](/fr/features/auto-order-queue/).
+- Activez les alertes `order.success` et `order.delivered` dans [Centre de Notifications Multi-Canaux](/fr/features/notification-center/).
+- Changez de compte actif pour suivre les commandes par région dans [Gestion Multi-Comptes](/fr/configuration/multi-account/).

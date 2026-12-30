@@ -13,9 +13,9 @@ OVH Nexus is configured at startup via environment variables defined in `.env` o
 | `DATA_ENCRYPTION_KEY` | **Yes** | *(none)* | Independent master key for `HKDF-SHA256` + `AES-256-GCM` at-rest encryption of secrets stored in `/data/nexus.db` (`appKey`, `appSecret`, `consumerKey`, Telegram tokens, SMTP passwords, and TOTP secrets). Must be **at least 16 characters** and **must not** equal `API_SECRET_KEY`. |
 | `ADMIN_USERNAME` | No | `Nexus` | Console login username for standard `username` + `current-password` form auto-fill compatibility with browsers and password managers (1Password, Bitwarden, Apple Passwords). Checked in constant time alongside `API_SECRET_KEY`; strictly **case-sensitive** (also accepts alias `NEXUS_USERNAME`). |
 | `PORT` | No | `8080` | TCP listening port of the Go HTTP server inside the container (mapped to host `20000:8080` by default in `docker-compose.yml`). |
-| `DATA_DIR` | No | `/data` | Directory where the SQLite WAL database (`nexus.db`) is stored (directory `0700`, file `0600`). |
+| `DATA_DIR` | No | `/data` | Directory where the SQLite WAL database (`nexus.db`) is stored (directory `0700`, file `0600`). See [Data Persistence & Backup](/configuration/data-persistence/). |
 | `TZ` | No | `UTC` | IANA timezone applied via `time.LoadLocation` for background schedules and outbound notification timestamps (e.g., `UTC`, `Europe/Paris`, `Asia/Shanghai`). |
-| `COOKIE_SECURE` | No | `false` | Sets the `Secure` attribute on the `ovh_session` cookie and emits `Strict-Transport-Security: max-age=31536000; includeSubDomains` (HSTS). Set to `true` when serving OVH Nexus over HTTPS behind a reverse proxy. |
+| `COOKIE_SECURE` | No | `false` | Sets the `Secure` attribute on the `ovh_session` cookie and emits `Strict-Transport-Security: max-age=31536000; includeSubDomains` (HSTS). Set to `true` when serving OVH Nexus over HTTPS behind a [reverse proxy](/getting-started/reverse-proxy/). |
 | `DEFAULT_LOCALE` | No | `en` | Default interface language on first visit (`en`, `fr`, or `zh-CN`). Users can also switch languages at any time in the UI. |
 | `LOG_LEVEL` | No | `INFO` | Minimum backend log level (`DEBUG`, `INFO`, `WARNING`, or `ERROR`). |
 | `LOG_FORMAT` | No | `text` | Container stdout log format (`text` or `json`). Structured records in `/data/nexus.db` and `/api/logs` remain queryable regardless of stdout format. |
@@ -26,7 +26,7 @@ OVH Nexus is configured at startup via environment variables defined in `.env` o
 | `GOGC` | No | `50` | Go garbage collector target percentage (default `50` for tighter memory footprint; increase to `100` on large multi-subsidiary deployments if desired). |
 | `SECRET_KEY` | No | *(auto-generated)* | Optional override for the HMAC-SHA256 `ovh_session` signing key. When configured, must be **at least 16 characters**, must not match known weak/placeholder values, and **must differ from `DATA_ENCRYPTION_KEY`**. If omitted, a random key is generated once and persisted encrypted in `/data/nexus.db` (`kv_settings`). Existing sessions are automatically invalidated across all devices on logout, 2FA changes, or when `API_SECRET_KEY` is rotated. |
 | `CORS_ORIGINS` | No | *(empty)* | Comma-separated explicit origins allowed for cross-origin browser requests and cookie CSRF checks (e.g., `http://localhost:19999,http://127.0.0.1:19999` for split local frontend/backend development). Empty by default (strict same-origin only). Wildcard `*` never sends `Access-Control-Allow-Credentials` and is never trusted for authenticated mutations. Not needed in single-binary production where WebUI and `/api/*` share one origin. |
-| `ALLOW_PRIVATE_SMTP` | No | `false` | Allows outbound SMTP notifications to connect to loopback, RFC1918 private, and CGNAT (`100.64.0.0/10`) mail relays. Link-local and cloud metadata ranges (`169.254.0.0/16`, `fe80::/10`) remain unconditionally blocked. |
+| `ALLOW_PRIVATE_SMTP` | No | `false` | Allows outbound SMTP notifications in the [Notification Center](/features/notification-center/) to connect to loopback, RFC1918 private, and CGNAT (`100.64.0.0/10`) mail relays. Link-local and cloud metadata ranges (`169.254.0.0/16`, `fe80::/10`) remain unconditionally blocked. |
 | `DOCKER_IMAGE` | No | `elleryhe/ovh-nexus:latest` | Used by `docker-compose.yml` to override the container image tag (e.g., `elleryhe/ovh-nexus:1.4.0`). |
 
 ## Generating Strong Keys
@@ -50,3 +50,11 @@ To prevent accidental exposure of self-hosted instances, `server/internal/config
 - `replace-with-a-strong-random-secret`, `replace-with-a-strong-encryption-key`
 - `votre-cle-secrete-robuste`, `encryption-key-example`
 - `请替换为您自己的高强度密码`, `请替换为您自己的高强度加密密钥`, `你得替换为你自己的密钥`
+
+## Related Guides
+
+- Launch your instance with a pre-configured `.env` template in [Quick Start](/getting-started/quick-start/).
+- Configure `COOKIE_SECURE` and `TRUSTED_PROXIES` for HTTPS deployments in [Reverse Proxy & HTTPS](/getting-started/reverse-proxy/).
+- Understand `/data/nexus.db` encryption and backup requirements in [Data Persistence & Backup](/configuration/data-persistence/).
+- Review key validation and session security in [Security Best Practices](/operations/security/).
+- Resolve startup key errors or cookie issues in [Logs & Troubleshooting](/operations/troubleshooting/).

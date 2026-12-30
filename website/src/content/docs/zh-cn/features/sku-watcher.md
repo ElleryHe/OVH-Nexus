@@ -12,7 +12,7 @@ description: 免 API Key 实时追踪 OVHcloud 全量货架（含未开售预上
 由于 OVHcloud 公共接口偶尔会出现 CDN 缓存回退或临时返回残缺数据，为确保精准追踪货架变化并彻底杜绝“假下架/假上新”刷屏告警，监控引擎内置了多层核心机制：
 
 1. **首轮存量基线静默 (`baseline: true`) 与三态生命周期追踪 (`presale` / `announced` / `listed`)**：
-   - 首次部署初始化（或切换监控的 OVH 区域端点）时，系统将当前已存在的全部机型写入 `/data/nexus.db`（`sku_watcher_state`）并标记为存量 `baseline: true`，**既不发送首轮刷屏通知，也不会将存量机型误标为“新上架”**。
+   - 首次部署初始化（或切换监控的 OVH 区域端点）时，系统将当前已存在的全部机型写入 [`/data/nexus.db`](/zh-cn/configuration/data-persistence/)（`sku_watcher_state`）并标记为存量 `baseline: true`，**既不发送首轮刷屏通知，也不会将存量机型误标为“新上架”**。
    - 扫描仅拉取 `eco` 与 `baremetalServers` 两个独服公开目录中的真实 `planCode`（`RealPlans`，与 VPS 目录隔离且严格剔除 `baseCode`/`product` 元数据别名污染），并与实时库存接口比对：
      - **`presale`（预售 / 预上机架）**：已出现在实时机房库存接口中，但尚未写入公开价格目录（记录 `presaleSince`）。
      - **`announced`（已公布未开售）**：已写入公开价格目录（含定价与标配），但实时库存接口中尚无任何配置（典型如 `KS-LE`、`RISE-LE`、`SYS-LE` 等限量版机型）。
@@ -29,7 +29,7 @@ description: 免 API Key 实时追踪 OVHcloud 全量货架（含未开售预上
 
 ## 可配置的监控规则
 
-在 **库存与 SKU 监控（`/monitor`）** 或 **通知中心（`/notifications`）** 中，您可以灵活调整：
+在 **库存与 SKU 监控（`/monitor`）** 或 [**通知中心（`/notifications`）**](/zh-cn/features/notification-center/) 中，您可以灵活调整：
 
 | 配置项 | 字段名 | 默认值 | 说明 |
 | :--- | :--- | :--- | :--- |
@@ -41,4 +41,11 @@ description: 免 API Key 实时追踪 OVHcloud 全量货架（含未开售预上
 
 ## 查看 SKU 变动时间线
 
-在 **库存与 SKU 监控（`/monitor`）** 与 **实时库存矩阵（`/availability`）** 中，均展示了 **SKU 变动时间线**（持久化于 `/data/nexus.db`，并可通过 MCP 网关 `catalog_sku_changes` 工具供 AI 查询），清晰展示变动时间、状态徽标（**新上架**、**已公布未开售**、**预售**、**开售**、**换代 (`oldCode → newCode`)**、**确认下架**）、友好商业型号、CPU/内存/存储规格与不含税月付价格。
+在 **库存与 SKU 监控（`/monitor`）** 与 [**实时库存矩阵（`/availability`）**](/zh-cn/features/availability-matrix/) 中，均展示了 **SKU 变动时间线**（持久化于 [`/data/nexus.db`](/zh-cn/configuration/data-persistence/)，并可通过 [MCP 网关](/zh-cn/features/mcp-gateway/) `catalog_sku_changes` 工具供 AI 查询），清晰展示变动时间、状态徽标（**新上架**、**已公布未开售**、**预售**、**开售**、**换代 (`oldCode → newCode`)**、**确认下架**）、友好商业型号、CPU/内存/存储规格与不含税月付价格。
+
+## 相关指南
+
+- [全球实时库存矩阵与配置级价格](/zh-cn/features/availability-matrix/) — 查看新上架与预售机型的实时机房库存及配置级价格。
+- [可插拔纯出站通知中心](/zh-cn/features/notification-center/) — 配置 Telegram 或 SMTP 邮件接收 `sku.changed` 变动推送。
+- [MCP AI 网关与隐私安全沙盒](/zh-cn/features/mcp-gateway/) — 通过 `catalog_sku_changes` 工具让 AI 助手查询 SKU 变动时间线。
+- [常见问题解答 (FAQ)](/zh-cn/operations/faq/) — 了解 SKU 监控免 API Key 机制及常见疑问解答。

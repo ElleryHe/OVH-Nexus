@@ -8,7 +8,7 @@ description: 配置纯出站 Telegram 机器人与 SMTP 邮件推送通道，支
 ## 三语通知模板与容器时区
 
 - **通知消息语言 (`locale`)**：可在**通知中心**独立选择 **`en`**（English，默认）、**`fr`**（Français）或 **`zh-CN`**（简体中文），使推送的 Telegram 消息与 HTML/纯文本邮件按您习惯的语言渲染，不受 WebUI 当前界面语言限制。
-- **容器时区 (`TZ`)**：通知消息中的时间戳自动遵循容器环境变量 `TZ`（默认 `UTC`，可设为 `Asia/Shanghai`、`Europe/Paris` 等）。
+- **容器时区 (`TZ`)**：通知消息中的时间戳自动遵循容器[环境变量 `TZ`](/zh-cn/configuration/environment-variables/)（默认 `UTC`，可设为 `Asia/Shanghai`、`Europe/Paris` 等）。
 
 ## 支持的 8 类通知事件
 
@@ -50,9 +50,17 @@ OVH Nexus 内置标准 SMTP 推送引擎（`internal/notify`），自动发送�
 | **收件人列表 (`recipients`)** | `ops@example.com, me@example.com` | 收件人邮箱，支持多个地址以英文逗号分隔。 |
 
 :::note[本机与内网 SMTP 邮件中继]
-出于 SSRF 防护策略，默认拦截指向本机回环（loopback）、RFC1918 私有网段及 CGNAT（`100.64.0.0/10`）地址的出站 SMTP 连接。如果您的邮件中继部署在本机或内网，请在 `.env` 中设置 `ALLOW_PRIVATE_SMTP=true`。链路本地与云元数据网段（`169.254.0.0/16`、`fe80::/10`）始终无条件拦截。
+出于 SSRF 防护策略，默认拦截指向本机回环（loopback）、RFC1918 私有网段及 CGNAT（`100.64.0.0/10`）地址的出站 SMTP 连接。如果您的邮件中继部署在本机或内网，请在 `.env` 中设置 [`ALLOW_PRIVATE_SMTP=true`](/zh-cn/configuration/environment-variables/)。链路本地与云元数据网段（`169.254.0.0/16`、`fe80::/10`）始终无条件拦截。
 :::
 
 ## 敏感凭据掩码保护 (`****`)
 
-每当前端读取通知配置（`GET /api/notifications`）时，后端会自动将所有敏感密钥（Telegram 的 `token`、SMTP 的 `password`）脱敏为 `abcd****wxyz`。当您修改渠道名称、语言或订阅事件并点击**保存**或**测试**时，若密码框保持掩码或留空，后端会自动沿用 `/data/nexus.db` 中已加密保存的真实密钥，无需重复输入。
+每当前端读取通知配置（`GET /api/notifications`）时，后端会自动将所有敏感密钥（Telegram 的 `token`、SMTP 的 `password`）脱敏为 `abcd****wxyz`。当您修改渠道名称、语言或订阅事件并点击**保存**或**测试**时，若密码框保持掩码或留空，后端会自动沿用 [`/data/nexus.db`](/zh-cn/configuration/data-persistence/) 中已加密保存的真实密钥，无需重复输入。
+
+## 相关指南
+
+- [环境变量参考](/zh-cn/configuration/environment-variables/) — 配置容器时区 `TZ` 与内网邮件中继 `ALLOW_PRIVATE_SMTP`。
+- [数据持久化与备份恢复](/zh-cn/configuration/data-persistence/) — 备份加密保存的通知渠道凭据与订阅配置。
+- [日志查看与故障排查](/zh-cn/operations/troubleshooting/) — 排查 Telegram 推送失败或 SMTP 连接/鉴权报错。
+- [自动采购队列与配置监控](/zh-cn/features/auto-order-queue/) — 联动补货提醒与自动下单结果推送。
+- [服务到期与自动续费矩阵](/zh-cn/features/renewals/) — 启用 `service.expiring` 到期倒计时预警通知。

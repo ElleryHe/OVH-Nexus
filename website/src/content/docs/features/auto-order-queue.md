@@ -17,7 +17,7 @@ OVH Nexus provides two complementary engines for automated bare-metal procuremen
 
 When the background goroutine worker detects that your target server configuration and datacenter report available stock (`1H-low`, `1H-high`, `24H`, `72H`, or `available`—anything other than `unavailable` or `unknown`):
 
-1. **Create Cart**: Calls `POST /order/cart` with your account's `ovhSubsidiary` (`zone`, e.g., `IE`, `FR`, `CA`, `US`) and assigns the cart to your authenticated account (`POST /order/cart/{cartId}/assign`).
+1. **Create Cart**: Calls `POST /order/cart` with your account's `ovhSubsidiary` (`zone`, e.g., `IE`, `FR`, `CA`, `US`, see [Multi-Account Management](/configuration/multi-account/)) and assigns the cart to your authenticated account (`POST /order/cart/{cartId}/assign`, requires [OVHcloud API Credentials](/configuration/ovh-api-credentials/)).
 2. **Add Server Plan & Commitment Mode**: Calls `POST /order/cart/{cartId}/eco` (or `/baremetal`) with `planCode`, the target's `pricingMode` (`default`, `upfront12`, `upfront24`, etc.), `duration` (`P1M`, `P12M`/`P1Y`, `P24M`/`P2Y`), and configured `quantity` (default `1`).
 3. **Configure Datacenter & Hardware Addons**:
    - Sets the target `datacenter` configuration item on the cart item.
@@ -28,14 +28,22 @@ When the background goroutine worker detects that your target server configurati
 5. **Verify Live Ex-VAT Monthly-Equivalent Quote (`maxMonthlyPrice`)**:
    - Inspects the live OVHcloud cart summary (`GET /order/cart/{cartId}/summary`), extracts the discounted recurring period fee ex-VAT, and divides by the commitment interval (`12` for `upfront12`, `24` for `upfront24`, `1` for monthly) to obtain `liveMonthlyExVAT`.
    - Compares `liveMonthlyExVAT` against the target's `maxMonthlyPrice` (if `> 0`). If the live monthly-equivalent price exceeds `maxMonthlyPrice`, checkout is aborted (`PRICE_ABOVE_LIMIT`), a `WARNING` log is recorded, and an `order.failed` alert is dispatched.
-6. **Checkout / Generate Order**: Calls `POST /order/cart/{cartId}/checkout` with `auto_pay=false` and `waive_retractation_period=false` by default (preserving the EU 14-day statutory right of withdrawal and generating an unpaid order + payment link safely unless explicitly opted in with 2FA Sudo verification).
-7. **Dispatch Notification**: Emits `order.success` (with the Order ID, configuration details, price, and direct OVH payment URL) or `order.failed` through the **Notification Center**.
+6. **Checkout / Generate Order**: Calls `POST /order/cart/{cartId}/checkout` with `auto_pay=false` and `waive_retractation_period=false` by default (preserving the EU 14-day statutory right of withdrawal and generating an unpaid order + payment link safely unless explicitly opted in with [2FA Sudo verification](/operations/security/)).
+7. **Dispatch Notification**: Emits `order.success` (with the Order ID, configuration details, price, and direct OVH payment URL) or `order.failed` through the [Notification Center](/features/notification-center/).
 
 ## Creating a Task or Configuration Target in One Click
 
-From either **Servers Catalog (`/servers`)** or **Live Availability Matrix (`/availability`)**:
+From either **Servers Catalog (`/servers`)** or [Live Availability Matrix](/features/availability-matrix/) (`/availability`):
 
 1. Select the desired model and specific hardware configuration (`memory` + `storage`) from the inline row dropdown or the **Server Configuration & Ordering Modal**.
 2. Click **Add to Queue** or **Quick Monitor**.
 3. Choose your preferred billing period (`default` monthly, `upfront12` 12-month upfront, or `upfront24` 24-month upfront), optionally enter a **Coupon Code (`coupon`)**, and—if enabling **Auto-Order**—confirm the specific configuration, `quantity`, and ex-VAT **Max Monthly Price (`maxMonthlyPrice`)**.
-4. Once an order succeeds, the task automatically marks itself completed and records the order in **History & Orders (`/history`)**.
+4. Once an order succeeds, the task automatically marks itself completed and records the order in [History & Orders](/features/orders-delivery/) (`/history`).
+
+## Related Guides
+
+- Configure `/order/*` API permissions in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+- Target specific regional subsidiaries in [Multi-Account Management](/configuration/multi-account/).
+- Review `auto_pay` defaults and 2FA Sudo rules in [Security Best Practices](/operations/security/).
+- Receive instant payment links via [Multi-Channel Notification Center](/features/notification-center/).
+- Track delivery progress after checkout in [Orders & Live Delivery Pipeline](/features/orders-delivery/).

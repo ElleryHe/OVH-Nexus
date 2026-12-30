@@ -3,7 +3,7 @@ title: OVHcloud API 凭据申请
 description: 如何在欧洲区、加拿大/亚太区与美国区申请 OVHcloud App Key、App Secret 与 Consumer Key。
 ---
 
-虽然 OVH Nexus 的公共监控能力（**全球实时库存矩阵**与**公开货架 SKU 变动监控**）无需任何 OVHcloud 凭据即可运行，但如果您需要管控已购独服/VPS、追踪订单交付进度或执行自动抢购下单，则需要申请一组 OVHcloud API 密钥（`App Key`、`App Secret` 与 `Consumer Key`）。
+虽然 OVH Nexus 的公共监控能力（[全球实时库存矩阵](/zh-cn/features/availability-matrix/)与[公开货架 SKU 变动监控](/zh-cn/features/sku-watcher/)）无需任何 OVHcloud 凭据即可运行，但如果您需要管控已购独服/VPS、追踪订单交付进度或执行自动抢购下单，则需要申请一组 OVHcloud API 密钥（`App Key`、`App Secret` 与 `Consumer Key`）。
 
 ## 1. 打开对应区域的 Token 创建页面
 
@@ -59,3 +59,10 @@ description: 如何在欧洲区、加拿大/亚太区与美国区申请 OVHcloud
 2. 进入左侧导航栏的 **API 账户管理**（或 **系统设置**）。
 3. 填入生成的 **App Key**、**App Secret**、**Consumer Key**，选择对应的 **Endpoint**（`ovh-eu`、`ovh-ca` 或 `ovh-us`），确认 **子区域 (`zone`)**（如 `IE`、`FR`、`DE`、`CA`、`SG`、`US`）。
 4. 点击**测试连接 / 保存**，在弹出的 `strict` 验证窗口中输入最新的 6 位 TOTP 动态码（或应急恢复码）；系统会调用 `/me` 验证凭据有效性，并自动显示您的 `nichandle` 与所属结算区域。
+
+## 下一步
+
+- 阅读 [多账户管理与切换](/zh-cn/configuration/multi-account/)，注册并切换多个跨区域 OVHcloud 账户。
+- 阅读 [安全架构与加固建议](/zh-cn/operations/security/)，了解 2FA 分级验证与静态加密金库机制。
+- 阅读 [独立服务器深度管控](/zh-cn/features/dedicated-servers/)，管理您的已购独服资产。
+- 阅读 [自动采购队列与配置监控](/zh-cn/features/auto-order-queue/)，配置补货自动下单任务。

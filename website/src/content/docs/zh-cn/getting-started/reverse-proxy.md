@@ -3,7 +3,7 @@ title: 反向代理与 HTTPS 配置
 description: 使用 Caddy、Nginx 或 Cloudflare Tunnel 为 OVH Nexus 配置安全的 HTTPS 访问。
 ---
 
-当通过公网访问 OVH Nexus 时，**强烈建议配置 HTTPS 反向代理**，开启 `.env` 中的 `COOKIE_SECURE=true`，并配置 `TRUSTED_PROXIES` 以便准确识别真实客户端 IP 与执行防暴力破解限流。
+当通过公网访问 OVH Nexus 时，**强烈建议配置 HTTPS 反向代理**，开启 `.env` 中的 `COOKIE_SECURE=true`，并配置 `TRUSTED_PROXIES`（参见 [环境变量参考](/zh-cn/configuration/environment-variables/)）以便准确识别真实客户端 IP 与执行防暴力破解限流（参见 [安全架构与加固建议](/zh-cn/operations/security/)）。
 
 ## 1. 在 `.env` 中启用安全 Cookie 与受信代理列表
 
@@ -99,3 +99,10 @@ server {
 1. 在 Cloudflare Zero Trust 控制台中将 Public Hostname（例如 `nexus.example.com`）指向 `http://127.0.0.1:20000`。
 2. 在 `.env` 中设置 `COOKIE_SECURE=true`，并将 `cloudflared` 所在源 IP/CIDR（如 `127.0.0.1` 或 Docker 网段）加入 `TRUSTED_PROXIES`。
 3. 还可以进一步为该域名启用 **Cloudflare Access**（邮箱 OTP 或 GitHub SSO），在流量到达容器前增加一层零信任认证防护。
+
+## 下一步
+
+- 阅读 [环境变量参考](/zh-cn/configuration/environment-variables/)，了解 `COOKIE_SECURE`、`TRUSTED_PROXIES` 及其他 `.env` 参数。
+- 阅读 [安全架构与加固建议](/zh-cn/operations/security/)，完成生产加固清单与 2FA 绑定。
+- 阅读 [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/)，绑定您的区域 OVHcloud 账户。
+- 阅读 [日志查看与故障排查](/zh-cn/operations/troubleshooting/)，排查 HTTPS Cookie 或 `429 Too Many Requests` 限流问题。
