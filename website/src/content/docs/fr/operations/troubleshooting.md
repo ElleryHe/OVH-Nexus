@@ -67,3 +67,15 @@ docker compose up -d
 OVH Nexus met en cache les catalogues publics Eco et Baremetal pendant 12 heures. Pour forcer une mise à jour immédiate :
 
 - Cliquez sur **Rafraîchir** dans la **Matrice de Disponibilité en Direct** (`/ovh-availability`), ou redémarrez le conteneur (`docker compose restart`).
+
+### 7. L'envoi ou le test SMTP échoue avec `smtp target address is blocked by outbound network security policy`
+
+**Cause** : OVH Nexus applique une protection SSRF sortante (`ErrSMTPBlockedTarget`) avant toute connexion SMTP. Par défaut, les destinations locales (`127.0.0.0/8`, `::1`), privées RFC1918 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) et CGNAT (`100.64.0.0/10`) sont refusées. Les plages link-local et de métadonnées cloud (`169.254.0.0/16`, `fe80::/10`), multicast, broadcast et non spécifiées sont toujours bloquées.
+
+**Solution** : Si vous utilisez volontairement un relais SMTP local ou sur réseau privé, définissez `ALLOW_PRIVATE_SMTP=true` dans `.env` (en vérifiant que `docker-compose.yml` transmet `ALLOW_PRIVATE_SMTP=${ALLOW_PRIVATE_SMTP:-false}`), puis recréez le conteneur :
+
+```bash
+docker compose up -d
+```
+
+Les destinations link-local et de métadonnées cloud restent bloquées même lorsque `ALLOW_PRIVATE_SMTP=true`.

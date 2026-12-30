@@ -44,10 +44,14 @@ OVH Nexus 内置标准 SMTP 推送引擎（`internal/notify`），自动发送�
 | **SMTP 服务器 (`host`)** | `smtp.qq.com` / `smtp.gmail.com` / `smtp.feishu.cn` | 发件服务器地址。 |
 | **端口 (`port`)** | `465` (SSL/TLS) 或 `587` (STARTTLS) | SMTP 端口号。 |
 | **加密方式 (`security`)** | `ssl`（465）、`starttls`（587）或 `none`（25） | 传输层加密模式（依托容器内置 `ca-certificates` 校验证书）。 |
-| **用户名 (`username`)** | `alerts@example.com` | SMTP 登录账号（若为内网免密中继可留空）。 |
+| **用户名 (`username`)** | `alerts@example.com` | SMTP 登录账号（若为内网免密中继可留空；连接本机或 RFC1918 内网中继需开启 `ALLOW_PRIVATE_SMTP=true`）。 |
 | **密码 / 授权码 (`password`)** | `xxxx-xxxx-xxxx` | 邮箱密码或客户端专用授权码（落盘经 `AES-256-GCM` 加密，接口返回自动掩码为 `****`）。 |
 | **发件人地址 (`fromAddress`)** | `alerts@example.com` | 邮件 `From` 发件地址。 |
 | **收件人列表 (`recipients`)** | `ops@example.com, me@example.com` | 收件人邮箱，支持多个地址以英文逗号分隔。 |
+
+:::note[本机与内网 SMTP 邮件中继]
+出于 SSRF 防护策略，默认拦截指向本机回环（loopback）、RFC1918 私有网段及 CGNAT（`100.64.0.0/10`）地址的出站 SMTP 连接。如果您的邮件中继部署在本机或内网，请在 `.env` 中设置 `ALLOW_PRIVATE_SMTP=true`。链路本地与云元数据网段（`169.254.0.0/16`、`fe80::/10`）始终无条件拦截。
+:::
 
 ## 敏感凭据掩码保护 (`****`)
 

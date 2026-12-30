@@ -47,6 +47,7 @@ TRUSTED_PROXIES=
 PUID=65532
 PGID=65532
 EOF
+chmod 600 .env
 ```
 
 :::caution[强口令、独立加密主密钥与自动目录权限初始化]
@@ -71,13 +72,23 @@ services:
       - DEFAULT_LOCALE=${DEFAULT_LOCALE:-zh-CN}
       - TZ=${TZ:-UTC}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=${LOG_FORMAT:-text}
       - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
+      - SECRET_KEY=${SECRET_KEY:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-}
+      - ALLOW_PRIVATE_SMTP=${ALLOW_PRIVATE_SMTP:-false}
       - PUID=${PUID:-65532}
       - PGID=${PGID:-65532}
+      - GOMEMLIMIT=${GOMEMLIMIT:-256MiB}
+      - GOGC=${GOGC:-50}
     volumes:
       - ./data:/data
     restart: unless-stopped
 ```
+
+:::tip[公网 VPS 端口绑定安全建议]
+在公网 VPS 上配合 HTTPS 反向代理（Nginx、Caddy 或 Traefik）部署时，建议将端口映射修改为回环地址 `"127.0.0.1:20000:8080"`，避免将 `20000` 端口直接暴露到公网。
+:::
 
 ## 3. 启动容器
 
@@ -89,7 +100,7 @@ docker compose up -d
 
 ```bash
 curl -s http://localhost:20000/api/health
-# 预期输出: {"status":"ok"}
+# 预期输出: {"status":"ok","version":"1.4.3"}
 ```
 
 ## 4. 登录 Web 控制台

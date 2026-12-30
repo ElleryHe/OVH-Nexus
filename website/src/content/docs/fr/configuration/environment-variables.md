@@ -24,8 +24,9 @@ OVH Nexus se configure au démarrage du conteneur via les variables d'environnem
 | `PGID` | Non | `65532` | Identifiant de groupe numérique vers lequel le point d'entrée (`su-exec`) abaisse les privilèges après avoir initialisé `/data` (`0700`). Peut être aligné sur le GID Linux hôte (`id -g`). |
 | `GOMEMLIMIT` | Non | `256MiB` | Plafond souple de mémoire Go (appliqué par défaut dans `Dockerfile` et au démarrage du binaire) pour maintenir une empreinte RSS minimale et restituer les pages libres au noyau. |
 | `GOGC` | Non | `50` | Pourcentage cible du ramasse-miettes Go (`50` par défaut pour une consommation mémoire réduite ; peut être ajusté à `100` selon vos besoins). |
-| `SECRET_KEY` | Non | *(auto-généré)* | Clé optionnelle pour signer `ovh_session` (HMAC-SHA256). Si omise, une clé aléatoire est générée une fois et chiffrée dans `/data/nexus.db` (`kv_settings`). La déconnexion, les modifications 2FA ou la rotation de `API_SECRET_KEY` révoquent immédiatement toutes les sessions existantes. |
-| `CORS_ORIGINS` | Non | `http://localhost:19999,http://127.0.0.1:19999` | Liste d'origines explicites autorisées (séparées par des virgules) pour le CORS avec identifiants et la validation CSRF. Le joker `*` n'envoie jamais `Access-Control-Allow-Credentials` et n'est pas accepté pour les requêtes authentifiées. Inutile en production mono-binaire sur la même origine. |
+| `SECRET_KEY` | Non | *(auto-généré)* | Clé optionnelle pour signer `ovh_session` (HMAC-SHA256). Lorsqu'elle est définie, elle doit comporter **au moins 16 caractères**, ne correspondre à aucune valeur faible connue et être **différente de `DATA_ENCRYPTION_KEY`**. Si omise, une clé aléatoire est générée une fois et chiffrée dans `/data/nexus.db` (`kv_settings`). La déconnexion, les modifications 2FA ou la rotation de `API_SECRET_KEY` révoquent immédiatement toutes les sessions existantes. |
+| `CORS_ORIGINS` | Non | *(vide)* | Liste d'origines explicites autorisées (séparées par des virgules) pour le CORS avec identifiants et la validation CSRF (ex. `http://localhost:19999,http://127.0.0.1:19999` en développement local séparé). Vide par défaut (même origine stricte uniquement). Le joker `*` n'envoie jamais `Access-Control-Allow-Credentials` et n'est pas accepté pour les requêtes authentifiées. Inutile en production mono-binaire sur la même origine. |
+| `ALLOW_PRIVATE_SMTP` | Non | `false` | Autorise les notifications SMTP sortantes à se connecter aux relais locaux (loopback), privés RFC1918 et CGNAT (`100.64.0.0/10`). Les plages link-local et de métadonnées cloud (`169.254.0.0/16`, `fe80::/10`) restent bloquées de manière inconditionnelle. |
 | `DOCKER_IMAGE` | Non | `elleryhe/ovh-nexus:latest` | Permet de remplacer le tag de l'image dans `docker-compose.yml` (ex. `elleryhe/ovh-nexus:1.4.0`). |
 
 ## Générer des Clés Robustes
@@ -42,7 +43,7 @@ openssl rand -hex 32
 
 ## Clés Faibles Rejetées
 
-Pour éviter toute exposition accidentelle, `server/internal/config` bloque le démarrage si `API_SECRET_KEY` (`< 12` caractères) ou `DATA_ENCRYPTION_KEY` (`< 16` caractères) est trop courte, identique ou figure dans la liste d'exclusion suivante :
+Pour éviter toute exposition accidentelle, `server/internal/config` bloque le démarrage si `API_SECRET_KEY` (`< 12` caractères), `DATA_ENCRYPTION_KEY` (`< 16` caractères) ou une `SECRET_KEY` explicitement définie (`< 16` caractères ou identique à `DATA_ENCRYPTION_KEY`) est trop courte, réutilise une clé interdite ou figure dans la liste d'exclusion suivante :
 
 - `123456`, `123456789012`, `1234567890123456`, `password`, `changeme`, `secret`, `admin123456`
 - `ovh-nexus-default-secret-key`, `ovh-nexus-default-encryption-key`

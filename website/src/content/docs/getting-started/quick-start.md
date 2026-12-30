@@ -47,6 +47,7 @@ TRUSTED_PROXIES=
 PUID=65532
 PGID=65532
 EOF
+chmod 600 .env
 ```
 
 :::caution[Strong Password, Independent Encryption Key & Automatic Volume Initialization]
@@ -71,13 +72,23 @@ services:
       - DEFAULT_LOCALE=${DEFAULT_LOCALE:-en}
       - TZ=${TZ:-UTC}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=${LOG_FORMAT:-text}
       - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
+      - SECRET_KEY=${SECRET_KEY:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-}
+      - ALLOW_PRIVATE_SMTP=${ALLOW_PRIVATE_SMTP:-false}
       - PUID=${PUID:-65532}
       - PGID=${PGID:-65532}
+      - GOMEMLIMIT=${GOMEMLIMIT:-256MiB}
+      - GOGC=${GOGC:-50}
     volumes:
       - ./data:/data
     restart: unless-stopped
 ```
+
+:::tip[Public VPS Hardening]
+On a public VPS behind an HTTPS reverse proxy (Nginx, Caddy, or Traefik), bind the port to loopback (`"127.0.0.1:20000:8080"`) instead of `"20000:8080"` so port `20000` is not exposed directly to the public internet.
+:::
 
 ## 3. Start the Container
 
@@ -89,7 +100,7 @@ Verify that the container is healthy:
 
 ```bash
 curl -s http://localhost:20000/api/health
-# Expected output: {"status":"ok"}
+# Expected output: {"status":"ok","version":"1.4.3"}
 ```
 
 ## 4. Sign In to the Web Console

@@ -24,8 +24,9 @@ OVH Nexus 在容器启动时通过 `.env` 文件或 `docker-compose.yml` 中的 
 | `PGID` | 否 | `65532` | 容器启动入口在初始化 `/data`（`0700`）后通过 `su-exec` 降权切换的目标数字 GID。可按需设为与宿主机用户一致的 GID（`id -g`）。 |
 | `GOMEMLIMIT` | 否 | `256MiB` | Go 运行时软内存上限（在 `Dockerfile` 与二进制入口双层默认注入，可由环境变量覆盖），用于在目录解析后及时触发回收并将空闲物理页归还操作系统，保持极低常驻内存占用。 |
 | `GOGC` | 否 | `50` | Go 垃圾回收器触发比例（默认 `50` 以更积极地收敛常驻 RSS；若多子站并发高负载可按需调高至 `100`）。 |
-| `SECRET_KEY` | 否 | *(自动生成)* | 可选的 `ovh_session` HMAC-SHA256 会话签名覆盖密钥。若省略，系统首次启动时自动生成随机密钥并加密持久化在 `/data/nexus.db`（`kv_settings`）。登出、变更 2FA 或轮换 `API_SECRET_KEY` 重启时，所有历史设备会话均会自动失效。 |
-| `CORS_ORIGINS` | 否 | `http://localhost:19999,http://127.0.0.1:19999` | 逗号分隔的显式跨域白名单，同时用于 Cookie 会话的 CSRF Origin 校验（适用于前后端分离本地开发）。通配符 `*` 永不下发 `Access-Control-Allow-Credentials` 且不会被凭据变更请求信任；生产单二进制同源部署无需设置。 |
+| `SECRET_KEY` | 否 | *(自动生成)* | 可选的 `ovh_session` HMAC-SHA256 会话签名覆盖密钥。若显式配置，**长度必须不少于 16 位**，不得使用已知弱口令或占位符，且**必须与 `DATA_ENCRYPTION_KEY` 不同**。若省略，系统首次启动时自动生成随机密钥并加密持久化在 `/data/nexus.db`（`kv_settings`）。登出、变更 2FA 或轮换 `API_SECRET_KEY` 重启时，所有历史设备会话均会自动失效。 |
+| `CORS_ORIGINS` | 否 | *(空)* | 逗号分隔的显式跨域白名单，同时用于 Cookie 会话的 CSRF Origin 校验（如前后端分离本地开发时设为 `http://localhost:19999,http://127.0.0.1:19999`）。默认为空（严格仅允许同源请求）。通配符 `*` 永不下发 `Access-Control-Allow-Credentials` 且不会被凭据变更请求信任；生产单二进制同源部署无需设置。 |
+| `ALLOW_PRIVATE_SMTP` | 否 | `false` | 是否允许出站 SMTP 通知连接本机回环（loopback）、RFC1918 内网及 CGNAT（`100.64.0.0/10`）邮件中继。链路本地与云元数据网段（`169.254.0.0/16`、`fe80::/10`）始终无条件拦截。 |
 | `DOCKER_IMAGE` | 否 | `elleryhe/ovh-nexus:latest` | 供 `docker-compose.yml` 覆盖镜像版本标签（如 `elleryhe/ovh-nexus:1.4.0`）。 |
 
 ## 生成高强度密钥
@@ -42,7 +43,7 @@ openssl rand -hex 32
 
 ## 内置拦截的弱密钥与示例占位符
 
-为防止直接复制示例值上线造成安全风险，`server/internal/config` 会拦截过短、两者相同或命中以下常见占位符的配置并拒绝启动：
+为防止直接复制示例值上线造成安全风险，`server/internal/config` 会拦截过短（`API_SECRET_KEY` 少于 12 位、`DATA_ENCRYPTION_KEY` 或显式配置的 `SECRET_KEY` 少于 16 位）、密钥复用（`DATA_ENCRYPTION_KEY` 与 `API_SECRET_KEY` 或 `SECRET_KEY` 相同）或命中以下常见占位符的配置并拒绝启动：
 
 - `123456`、`123456789012`、`1234567890123456`、`password`、`changeme`、`secret`、`admin123456`
 - `ovh-nexus-default-secret-key`、`ovh-nexus-default-encryption-key`

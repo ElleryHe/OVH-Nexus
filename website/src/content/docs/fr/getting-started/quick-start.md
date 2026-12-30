@@ -47,6 +47,7 @@ TRUSTED_PROXIES=
 PUID=65532
 PGID=65532
 EOF
+chmod 600 .env
 ```
 
 :::caution[Mot de passe robuste, clé de chiffrement & initialisation automatique du volume]
@@ -71,13 +72,23 @@ services:
       - DEFAULT_LOCALE=${DEFAULT_LOCALE:-fr}
       - TZ=${TZ:-UTC}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=${LOG_FORMAT:-text}
       - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
+      - SECRET_KEY=${SECRET_KEY:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-}
+      - ALLOW_PRIVATE_SMTP=${ALLOW_PRIVATE_SMTP:-false}
       - PUID=${PUID:-65532}
       - PGID=${PGID:-65532}
+      - GOMEMLIMIT=${GOMEMLIMIT:-256MiB}
+      - GOGC=${GOGC:-50}
     volumes:
       - ./data:/data
     restart: unless-stopped
 ```
+
+:::tip[Durcissement sur VPS Public]
+Sur un VPS public placé derrière un reverse proxy HTTPS (Nginx, Caddy ou Traefik), liez le port uniquement à l'interface locale (`"127.0.0.1:20000:8080"`) plutôt qu'à `"20000:8080"` afin de ne pas exposer directement le port `20000` sur Internet.
+:::
 
 ## 3. Démarrer le Conteneur
 
@@ -89,7 +100,7 @@ Vérifiez l'état de santé du service :
 
 ```bash
 curl -s http://localhost:20000/api/health
-# Résultat attendu : {"status":"ok"}
+# Résultat attendu : {"status":"ok","version":"1.4.3"}
 ```
 
 ## 4. Se Connecter à la Console Web

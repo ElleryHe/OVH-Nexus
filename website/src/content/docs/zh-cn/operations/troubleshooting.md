@@ -67,3 +67,15 @@ docker compose up -d
 OVH Nexus 会将公开 Eco 与 Baremetal 目录缓存 12 小时。如需立即强制重新拉取最新价格：
 
 - 在**实时库存矩阵（`/ovh-availability`）**页面点击**刷新**按钮，或执行 `docker compose restart`。
+
+### 7. SMTP 测试或告警报错 `smtp target address is blocked by outbound network security policy`
+
+**原因**：OVH Nexus 在发起出站 SMTP 连接前会执行 SSRF 目标校验（`ErrSMTPBlockedTarget`）。默认情况下会拦截本机回环（`127.0.0.0/8`、`::1`）、RFC1918 私有网段（`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`）与 CGNAT（`100.64.0.0/10`）目标地址；链路本地与云元数据网段（`169.254.0.0/16`、`fe80::/10`）、组播、广播及未指定地址则始终无条件拦截。
+
+**解决方法**：如确需连接本机或内网 SMTP 邮件中继，请在 `.env` 中设置 `ALLOW_PRIVATE_SMTP=true`（并确认 `docker-compose.yml` 已透传 `ALLOW_PRIVATE_SMTP=${ALLOW_PRIVATE_SMTP:-false}`），然后重新创建容器：
+
+```bash
+docker compose up -d
+```
+
+即使开启 `ALLOW_PRIVATE_SMTP=true`，链路本地与云元数据网段仍会被无条件拦截。
