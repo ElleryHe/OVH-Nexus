@@ -11,17 +11,28 @@ All notable changes to **OVH Nexus** are documented in this file following [Keep
 
 ## [Unreleased]
 
-### Dependencies
-- **Backend**: Updated `golang.org/x/crypto` from `v0.61.0` to `v0.62.0` (#54).
-- **WebUI & Lint Toolchain**: Updated Radix UI primitives (`alert-dialog` `1.2.6`, `progress` `1.2.5`, `slot` `1.5.4`, `tabs` `1.2.6`, `toast` `1.3.6`, `tooltip` `1.5.1`), `@tanstack/react-query` (`5.108.9`), and `typescript-eslint` (`8.76.0`) (#55, #57).
-- **Documentation Portal**: Updated `wrangler` (`4.176.0`), `astro` (`7.5.3`, pulling `vite` `8.4.5`), `sharp` (`0.35.6`), and `@astrojs/starlight` (`0.43.4`) (#56).
+### Added & Improved
+- **APAC Billing Subsidiaries (`SG` / `AU`) & Automatic `ovhSubsidiary` Detection**:
+  - Added Singapore (`SG`) and Australia (`AU`) to `ovhclient.SupportedZones()` and the **OVH API Accounts** (`/api-accounts`) subsidiary selector.
+  - Extended `POST /api/accounts/resolve-info` and `POST /api/accounts` to expose and automatically apply OVH `/me` `ovhSubsidiary` when creating a new account without an explicit zone override.
+- **Documentation Portal Architecture & Tri-Lingual Parity**:
+  - Added hero documentation CTAs and clickable `LinkCard` guide grids on the EN, FR, and ZH-CN splash homepages, plus `Next Steps` / `Related Guides` cross-links across guide pages (#65, #66).
+  - Documented the mandatory TOTP 2FA gate (`403 TOTP_SETUP_REQUIRED` / `403 TOTP_STEP_UP_REQUIRED`) across onboarding, credential, and troubleshooting guides (#64), and aligned `docker-compose.yml` & environment variable documentation (`SECRET_KEY`, `CORS_ORIGINS`, `ALLOW_PRIVATE_SMTP`) with runtime defaults (#63).
+  - Added the **MCP AI Gateway** 5th capability pillar to `getting-started/introduction`, removed hardcoded `v1.3.0` labels from architecture SVGs, updated Docker tag examples to `1.4.3`, aligned WebUI labels (`OVH API Accounts`, `System & Security`, sidebar footer switcher), and restored French documentation parity (two-step MCP unpaid ordering flow, `strict`/`sudo` action lists, 14 log `source` modules, and concise French `sidebar.label` frontmatter).
 
 ### Fixed
+- **Order Queue Theme Tokens**: Replaced undefined `cyber-*` utility classes in `QueuePage` with valid theme classes for consistent light/dark readability (#62).
+- **Stale Availability Route References**: Updated remaining `/ovh-availability` links to `/availability` across EN, FR, and ZH-CN documentation.
 - **Documentation Dependabot `EOVERRIDE` Failure**: Switched direct-dependency overrides in `website/package.json` from pinned ranges to reference syntax (`"astro": "$astro"`, `"sharp": "$sharp"`) and removed the no-longer-needed `@napi-rs/wasm-runtime` override, unblocking weekly `npm_and_yarn in /website` Dependabot runs that had been failing silently since 2026-11-30.
+
+### Dependencies
+- **Backend**: Updated `golang.org/x/crypto` from `v0.61.0` to `v0.62.0` (#54).
+- **WebUI & Lint Toolchain**: Updated Radix UI primitives (`alert-dialog` `1.2.6`, `progress` `1.2.5`, `slot` `1.5.4`, `tabs` `1.2.6`, `toast` `1.3.6`, `tooltip` `1.5.1`), `@tanstack/react-query` (`5.108.10`), `axios` (`1.23.0`), `lucide-react` (`1.96.0`), `vite` (`8.4.6`), and `typescript-eslint` (`8.77.0`) (#55, #57, #58, #60).
+- **Documentation Portal**: Updated `wrangler` (`4.177.0`), `astro` (`7.5.3`, pulling `vite` `8.4.5`), `sharp` (`0.35.6`), and `@astrojs/starlight` (`0.43.4`) (#56, #59).
 
 ### CI & Tooling
 - **Dependabot-Compatible Overrides Guard**: Added a check step to the `Security Audit` job in `.github/workflows/ci.yml` verifying that direct-dependency overrides in `package.json` and `website/package.json` always use `$<pkg>` reference syntax.
-- **Design System Baseline (`DESIGN.md`)**: Documented dual-theme WebUI (`DESIGN.md`) and Starlight documentation portal (`website/DESIGN.md`) design system specifications and excluded local `.stitch/` / `.stitch.json` artifacts in `.gitignore` and `.dockerignore`.
+- **Design System Baseline (`DESIGN.md`)**: Documented dual-theme WebUI (`DESIGN.md`) and Starlight documentation portal (`website/DESIGN.md`) design system specifications and excluded local `.stitch/` / `.stitch.json` artifacts in `.gitignore` and `.dockerignore` (#61).
 
 ---
 

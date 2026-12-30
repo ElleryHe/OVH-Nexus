@@ -113,7 +113,7 @@ curl -s http://localhost:20000/api/health
 
 Avant d'ajouter vos clés API OVHcloud ou d'exécuter des opérations critiques sur votre flotte, activez le 2FA TOTP pour déverrouiller les actions protégées :
 
-1. Dans la barre latérale de la console web, ouvrez **Paramètres → Authentification à Deux Facteurs**.
+1. Dans la barre latérale de la console web, ouvrez **Système & Sécurité (`/settings`) → Authentification à Deux Facteurs**.
 2. Scannez le QR code (ou saisissez la clé secrète) dans une application d'authentification RFC 6238 (ex. 1Password, Bitwarden, Authy, Google Authenticator) puis saisissez le code à 6 chiffres pour confirmer l'activation.
 3. Conservez vos **8 codes de secours à usage unique** hors ligne ou dans votre gestionnaire de mots de passe.
 

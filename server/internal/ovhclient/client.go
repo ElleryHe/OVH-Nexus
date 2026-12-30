@@ -53,7 +53,7 @@ var endpointBaseURLs = map[string]string{
 }
 
 var supportedZones = []string{
-	"IE", "FR", "GB", "DE", "ES", "PT", "IT", "PL", "FI", "LT", "CZ", "NL", "CA", "US",
+	"IE", "FR", "GB", "DE", "ES", "PT", "IT", "PL", "FI", "LT", "CZ", "NL", "CA", "US", "SG", "AU",
 }
 
 // NormalizeEndpoint validates and normalizes an OVH endpoint identifier, defaulting to ovh-eu.
@@ -132,7 +132,7 @@ func IsSupportedZone(zone string) bool {
 		}
 	}
 	switch z {
-	case "QC", "WE", "WS", "SG", "AU", "IN":
+	case "QC", "WE", "WS", "IN":
 		return true
 	default:
 		return false

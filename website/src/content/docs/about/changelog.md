@@ -11,20 +11,30 @@ All notable changes to **OVH Nexus** are documented on this page following the [
 
 ## [Unreleased]
 
-### Dependencies
+### Added & Improved
 
-- **Backend**: Updated `golang.org/x/crypto` (`v0.62.0`) (#54).
-- **WebUI & Lint Toolchain**: Updated Radix UI primitives ×6, `@tanstack/react-query` (`5.108.9`), and `typescript-eslint` (`8.76.0`) (#55, #57).
-- **Documentation Portal**: Updated `wrangler` (`4.176.0`), `astro` (`7.5.3`, with `vite` `8.4.5`), `sharp` (`0.35.6`), and `@astrojs/starlight` (`0.43.4`) (#56).
+- **APAC Billing Subsidiaries (`SG` / `AU`) & Auto-Detection**: Added Singapore (`SG`) and Australia (`AU`) to `ovhclient.SupportedZones()` and the **OVH API Accounts** (`/api-accounts`) selector, and extended `POST /api/accounts/resolve-info` and `POST /api/accounts` to expose and auto-apply OVH `/me` `ovhSubsidiary` for new accounts.
+- **Documentation Portal Architecture & Tri-Lingual Parity**:
+  - Added hero documentation CTAs and clickable `LinkCard` guide grids across EN, FR, and ZH-CN splash homepages, plus structured `Next Steps` / `Related Guides` cross-links across guide pages (#65, #66).
+  - Documented the mandatory TOTP 2FA gate (`403 TOTP_SETUP_REQUIRED` / `403 TOTP_STEP_UP_REQUIRED`) across onboarding, credential, and troubleshooting guides (#64), and aligned `docker-compose.yml` & environment variable docs (`SECRET_KEY`, `CORS_ORIGINS`, `ALLOW_PRIVATE_SMTP`) with runtime defaults (#63).
+  - Added the **MCP AI Gateway** 5th capability pillar to `getting-started/introduction`, removed hardcoded `v1.3.0` labels from architecture SVGs, updated Docker tag examples to `1.4.3`, aligned WebUI navigation labels (`OVH API Accounts`, `System & Security`, sidebar footer switcher), and restored French documentation parity (`mcp-gateway` two-step unpaid ordering flow, `security` concrete `strict`/`sudo` lists, `troubleshooting` 14 `source` modules, and concise French `sidebar.label` frontmatter).
 
 ### Fixed
 
+- **Order Queue Theme Tokens**: Replaced undefined `cyber-*` utility classes in `QueuePage` with valid theme classes (#62).
+- **Stale Availability Route References**: Updated remaining `/ovh-availability` links to `/availability` across EN, FR, and ZH-CN documentation.
 - **Documentation Dependabot `EOVERRIDE` Failure**: Converted `website/package.json` direct-dependency overrides to `"$astro"` and `"$sharp"` references (and dropped the obsolete `@napi-rs/wasm-runtime` override), fixing weekly `/website` Dependabot runs that had silently failed with `EOVERRIDE`.
+
+### Dependencies
+
+- **Backend**: Updated `golang.org/x/crypto` (`v0.62.0`) (#54).
+- **WebUI & Lint Toolchain**: Updated Radix UI primitives ×6, `@tanstack/react-query` (`5.108.10`), `axios` (`1.23.0`), `lucide-react` (`1.96.0`), `vite` (`8.4.6`), and `typescript-eslint` (`8.77.0`) (#55, #57, #58, #60).
+- **Documentation Portal**: Updated `wrangler` (`4.177.0`), `astro` (`7.5.3`, with `vite` `8.4.5`), `sharp` (`0.35.6`), and `@astrojs/starlight` (`0.43.4`) (#56, #59).
 
 ### CI & Tooling
 
 - **Overrides Compatibility Check**: Added a verification step in the `Security Audit` CI job ensuring direct-dependency npm `overrides` always use `$<pkg>` references.
-- **Design System Specifications**: Added `DESIGN.md` (WebUI light/dark tokens and components) and `website/DESIGN.md` (Starlight documentation portal tokens), and ignored local `.stitch/` / `.stitch.json` workspace files in `.gitignore` and `.dockerignore`.
+- **Design System Specifications**: Added `DESIGN.md` (WebUI light/dark tokens and components) and `website/DESIGN.md` (Starlight documentation portal tokens), and ignored local `.stitch/` / `.stitch.json` workspace files in `.gitignore` and `.dockerignore` (#61).
 
 ---
 

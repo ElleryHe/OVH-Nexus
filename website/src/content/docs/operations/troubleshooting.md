@@ -60,13 +60,13 @@ docker compose up -d
 
 **Cause**: The `Consumer Key` has expired, or the token was created without permission for the requested HTTP method/path (for example, missing `GET /vps*` or `POST /order/*`).
 
-**Fix**: Generate a new token at the regional `/createToken/` page with `GET /*`, `POST /*`, `PUT /*`, `DELETE /*` permissions (see [OVHcloud API Credentials](/configuration/ovh-api-credentials/)) and update the account in **API Accounts**.
+**Fix**: Generate a new token at the regional `/createToken/` page with `GET /*`, `POST /*`, `PUT /*`, `DELETE /*` permissions (see [OVHcloud API Credentials](/configuration/ovh-api-credentials/)) and update the account in **OVH API Accounts** (`/api-accounts`).
 
 ### 6. Forcing a Public Catalog Refresh
 
 OVH Nexus caches public Eco and Baremetal catalogs for 12 hours. To force an immediate re-fetch of commercial names and prices:
 
-- Click **Refresh** in the [Live Availability Matrix](/features/availability-matrix/) (`/ovh-availability`), or restart the container (`docker compose restart`).
+- Click **Refresh** in the [Live Availability Matrix](/features/availability-matrix/) (`/availability`), or restart the container (`docker compose restart`).
 
 ### 7. SMTP Test or Alert Fails with `smtp target address is blocked by outbound network security policy`
 
@@ -87,7 +87,7 @@ Link-local and cloud metadata destinations cannot be bypassed even when `ALLOW_P
 - **`403 TOTP_STEP_UP_REQUIRED`**: TOTP 2FA is enabled, but the request did not include a valid step-up verification code. `strict`-tier actions require a fresh 6-digit TOTP code (or recovery code) on every request, while `sudo`-tier actions require re-verification once the 5-minute Sudo window expires.
 
 **Fix**:
-1. **For `403 TOTP_SETUP_REQUIRED`**: Open **Settings → Two-Factor Authentication** in the Web Console, bind your authenticator app, store your **8 single-use recovery codes** offline, and retry the action.
+1. **For `403 TOTP_SETUP_REQUIRED`**: Open **System & Security (`/settings`) → Two-Factor Authentication** in the Web Console, bind your authenticator app, store your **8 single-use recovery codes** offline, and retry the action.
 2. **For `403 TOTP_STEP_UP_REQUIRED`**: Enter a fresh 6-digit TOTP code from your authenticator app (or an unused recovery code) in the verification prompt and submit again. If you just used a code in the same 30-second window, wait for the next 6-digit code to generate (anti-replay protection rejects reused codes).
 
 For the full list of `strict` vs. `sudo` actions, see [Security Best Practices](/operations/security/).

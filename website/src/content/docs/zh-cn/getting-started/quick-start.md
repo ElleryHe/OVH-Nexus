@@ -113,7 +113,7 @@ curl -s http://localhost:20000/api/health
 
 在绑定 OVHcloud API 凭据或执行高危资产运维操作前，请先启用 TOTP 双因素认证以解锁受保护功能：
 
-1. 在 Web 控制台左侧导航栏进入 **系统设置 → 双因素认证**。
+1. 在 Web 控制台左侧导航栏进入 **系统与安全设置（`/settings`）→ 双因素认证**。
 2. 使用任意支持 RFC 6238 的验证器应用（如 1Password、Bitwarden、Authy、Google Authenticator）扫描二维码或手动输入密钥，并填入 6 位动态码完成绑定。
 3. 将系统生成的 **8 个一次性应急恢复码** 妥善离线备份至密码管理器或安全位置。
 

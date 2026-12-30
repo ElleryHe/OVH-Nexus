@@ -11,20 +11,30 @@ description: OVH Nexus 的版本发布历史与功能演进记录。
 
 ## [Unreleased]
 
-### 依赖更新 (Dependencies)
+### 新增与优化 (Added & Improved)
 
-- **后端**：升级 `golang.org/x/crypto` 至 `v0.62.0`（#54）。
-- **WebUI 与 Lint 工具链**：升级 6 项 Radix UI 组件、`@tanstack/react-query`（`5.108.9`）与 `typescript-eslint`（`8.76.0`）（#55、#57）。
-- **文档站**：升级 `wrangler`（`4.176.0`）、`astro`（`7.5.3`，同步带入 `vite` `8.4.5`）、`sharp`（`0.35.6`）与 `@astrojs/starlight`（`0.43.4`）（#56）。
+- **亚太结算子区域（`SG` / `AU`）与 `ovhSubsidiary` 自动识别**：在后端 `ovhclient.SupportedZones()` 与前端 **OVH API 账户**（`/api-accounts`）下拉列表中新增新加坡（`SG`）与澳大利亚（`AU`），并扩展 `POST /api/accounts/resolve-info` 与 `POST /api/accounts`，在新建账户未手动覆盖区域时自动回填 OVH `/me` 返回的 `ovhSubsidiary`。
+- **文档站信息架构与三语内容对齐**：
+  - 在英/法/中三语首页新增主视觉文档 CTA 与可点击 `LinkCard` 导航网格，并为各指南页面补齐「下一步 / 相关指南」交叉跳转（#65、#66）。
+  - 在新手引导、API 凭据与故障排查文档中补齐强制 TOTP 2FA 门禁说明（`403 TOTP_SETUP_REQUIRED` / `403 TOTP_STEP_UP_REQUIRED`）（#64），并同步 `docker-compose.yml` 与环境变量文档（`SECRET_KEY`、`CORS_ORIGINS`、`ALLOW_PRIVATE_SMTP`）与运行时默认值（#63）。
+  - 在三语项目简介中补充第 5 大核心能力 **MCP AI 网关**，移除三语架构图 SVG 中硬编码的 `v1.3.0` 版本号，将镜像标签示例更新为 `1.4.3`，对齐控制台真实导航名称（`OVH API 账户`、`系统与安全设置`、侧边栏底部账户切换器），并补齐法语文档对等内容（MCP 两步未支付下单流程、`strict`/`sudo` 完整操作清单、14 个日志 `source` 模块名及精简法语侧边栏 `sidebar.label`）。
 
 ### 问题修复 (Fixed)
 
+- **采购队列主题类修复**：将 `QueuePage` 中未定义的 `cyber-*` 工具类替换为有效主题类，修复亮/暗主题视觉显示异常（#62）。
+- **实时库存路由链接修正**：将三语文档中残留的 `/ovh-availability` 路由更正为实际路由 `/availability`。
 - **文档站 Dependabot 静默失败修复**：将 `website/package.json` 中直接依赖的 `overrides` 改为引用写法（`"astro": "$astro"`、`"sharp": "$sharp"`）并移除已不再需要的 `@napi-rs/wasm-runtime` override，修复每周 `npm_and_yarn in /website` 任务因 `EOVERRIDE` 静默失败的问题。
+
+### 依赖更新 (Dependencies)
+
+- **后端**：升级 `golang.org/x/crypto` 至 `v0.62.0`（#54）。
+- **WebUI 与 Lint 工具链**：升级 6 项 Radix UI 组件、`@tanstack/react-query`（`5.108.10`）、`axios`（`1.23.0`）、`lucide-react`（`1.96.0`）、`vite`（`8.4.6`）与 `typescript-eslint`（`8.77.0`）（#55、#57、#58、#60）。
+- **文档站**：升级 `wrangler`（`4.177.0`）、`astro`（`7.5.3`，同步带入 `vite` `8.4.5`）、`sharp`（`0.35.6`）与 `@astrojs/starlight`（`0.43.4`）（#56、#59）。
 
 ### CI 与工程工具 (CI & Tooling)
 
 - **Overrides 兼容性校验**：在 `.github/workflows/ci.yml` 的 `Security Audit` Job 中新增检查步骤，防止直接依赖在 `overrides` 中被写死版本号而再次阻断 Dependabot。
-- **设计系统规范基线**：新增 WebUI（`DESIGN.md`，含亮/暗双主题 token 与组件规范）与文档站（`website/DESIGN.md`）两份设计规范文档，并在 `.gitignore` 与 `.dockerignore` 中排除本地 `.stitch/` 与 `.stitch.json` 文件。
+- **设计系统规范基线**：新增 WebUI（`DESIGN.md`，含亮/暗双主题 token 与组件规范）与文档站（`website/DESIGN.md`）两份设计规范文档，并在 `.gitignore` 与 `.dockerignore` 中排除本地 `.stitch/` 与 `.stitch.json` 文件（#61）。
 
 ---
 

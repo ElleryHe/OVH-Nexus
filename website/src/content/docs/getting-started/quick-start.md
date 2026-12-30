@@ -113,7 +113,7 @@ curl -s http://localhost:20000/api/health
 
 Before adding OVHcloud API credentials or running high-risk fleet operations, enable TOTP 2FA to unlock protected actions:
 
-1. In the Web Console sidebar, open **Settings → Two-Factor Authentication**.
+1. In the Web Console sidebar, open **System & Security (`/settings`) → Two-Factor Authentication**.
 2. Scan the QR code (or enter the setup secret) in any RFC 6238 authenticator app (e.g., 1Password, Bitwarden, Authy, Google Authenticator) and enter the 6-digit code to confirm enrollment.
 3. Save your **8 single-use recovery codes** in a secure offline location or password manager.
 

@@ -3,7 +3,7 @@ title: Live Availability Matrix & Pricing
 description: Inspect real-time OVHcloud bare-metal stock, human-readable hardware specs, and exact configuration-level monthly pricing.
 ---
 
-The **OVH Live Availability Matrix** (`/ovh-availability`) queries OVHcloud's public `/dedicated/server/datacenter/availabilities` API and enriches every result with `internal/catalog` (`/order/catalog/public/eco` and `/order/catalog/public/baremetal`).
+The **OVH Live Availability Matrix** (`/availability`) queries OVHcloud's public `/dedicated/server/datacenter/availabilities` API and enriches every result with `internal/catalog` (`/order/catalog/public/eco` and `/order/catalog/public/baremetal`).
 
 :::tip[No API Key Required]
 Both the availability endpoint and the public Eco/Baremetal catalogs are public OVHcloud endpoints. You can browse live stock and prices across all datacenters immediately after deploying OVH Nexus.

@@ -1,6 +1,8 @@
 ---
 title: Approvisionnement Automatisé & File d'Achat
 description: Configurez des tâches d'achat automatisé de serveurs dédiés et la surveillance par sous-configuration matérielle.
+sidebar:
+  label: File d'Achat Automatisée
 ---
 
 OVH Nexus propose deux moteurs complémentaires pour automatiser l'acquisition de serveurs dédiés lorsque des modèles très demandés (`KS-LE`, `KS-A` ou ventes flash) ne restent en stock que quelques secondes :

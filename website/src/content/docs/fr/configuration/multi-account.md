@@ -7,22 +7,23 @@ OVH Nexus permet d'enregistrer et de basculer instantanément entre plusieurs co
 
 ## Fonctionnement de l'Isolation Multi-Comptes
 
-- **Registre de Comptes Persistant (`/data/nexus.db` · `ovh_accounts`)** : Stocke l'alias de chaque compte, son endpoint (`ovh-eu`, `ovh-ca`, `ovh-us`), sa filiale (`FR`, `IE`, `CA`, `US`, etc.) et ses [clés API OVHcloud](/fr/configuration/ovh-api-credentials/) chiffrées via `AES-256-GCM` dans la base SQLite WAL (`0600`, voir [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/)).
-- **Sélection par Requête (`X-OVH-Account`)** : Lorsque vous changez de compte actif dans la barre supérieure ou sur la page **Comptes API**, le frontend joint l'en-tête `X-OVH-Account: <account-id>` aux requêtes API afin que les opérations sur les serveurs, les réinstallations OS et les commandes s'exécutent sur le compte sélectionné.
+- **Registre de Comptes Persistant (`/data/nexus.db` · `ovh_accounts`)** : Stocke l'alias de chaque compte, son endpoint (`ovh-eu`, `ovh-ca`, `ovh-us`), sa filiale (`FR`, `IE`, `CA`, `SG`, `AU`, `US`, etc.) et ses [clés API OVHcloud](/fr/configuration/ovh-api-credentials/) chiffrées via `AES-256-GCM` dans la base SQLite WAL (`0600`, voir [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/)).
+- **Sélection par Requête (`X-OVH-Account`)** : Lorsque vous changez de compte actif depuis le **sélecteur en pied de barre latérale** ou sur la page **Comptes API OVH (`/api-accounts`)**, le frontend joint l'en-tête `X-OVH-Account: <account-id>` aux requêtes API afin que les opérations sur les serveurs, les réinstallations OS et les commandes s'exécutent sur le compte sélectionné.
 - **Isolation du Cache par Compte** : Les listes de serveurs dédiés et leurs métadonnées sont mises en cache séparément par identifiant de compte, évitant tout mélange de flotte lors du changement de compte.
 
 ## Ajouter et Basculer entre les Comptes
 
 :::caution[2FA obligatoire et vérification `strict` requise]
-L'ajout, la modification ou la suppression de comptes API OVHcloud exige l'activation préalable de l'**Authentification à Deux Facteurs (2FA)** dans **Paramètres → Authentification à Deux Facteurs** (sinon les modifications échouent avec `403 TOTP_SETUP_REQUIRED`). Chaque création, mise à jour d'identifiants ou suppression de compte relève du niveau `strict` et exige un code TOTP à 6 chiffres frais (ou un code de secours). Consultez [Recommandations de Sécurité](/fr/operations/security/) pour le modèle complet des niveaux 2FA.
+L'ajout, la modification ou la suppression de comptes API OVHcloud exige l'activation préalable de l'**Authentification à Deux Facteurs (2FA)** dans **Système & Sécurité (`/settings`) → Authentification à Deux Facteurs** (sinon les modifications échouent avec `403 TOTP_SETUP_REQUIRED`). Chaque création, mise à jour d'identifiants ou suppression de compte relève du niveau `strict` et exige un code TOTP à 6 chiffres frais (ou un code de secours). Consultez [Recommandations de Sécurité](/fr/operations/security/) pour le modèle complet des niveaux 2FA.
 :::
 
-1. Ouvrez **Comptes API** dans la barre latérale.
-2. Cliquez sur **Ajouter un compte** et renseignez :
-   - **Nom / Alias du compte** (ex. `Production EU (FR)`, `APAC Singapour (CA-SG)`, `US Hillsboro`).
-   - **Endpoint** : `ovh-eu`, `ovh-ca` ou `ovh-us`.
+1. Ouvrez **Comptes API OVH** (`/api-accounts`) dans la barre latérale.
+2. Dans le formulaire d'identifiants, renseignez :
+   - **Alias du compte** (optionnel, ex. `Production EU (FR)`, `APAC Singapour (CA-SG)`, `US Hillsboro` — utilise par défaut votre email OVH ou `customerCode`).
    - **App Key**, **App Secret** et **Consumer Key**.
-3. Utilisez **Tester la connexion** pour vérifier les clés auprès de `/me` et récupérer automatiquement votre `nichandle` et votre code filiale (`ovhSubsidiary`).
+   - **Endpoint** : `ovh-eu`, `ovh-ca` ou `ovh-us`.
+   - **Zone / Filiale** : détectée automatiquement depuis `/me` (`ovhSubsidiary`, y compris APAC `SG` et `AU`) si laissée inchangée, ou choisie manuellement dans la liste.
+3. Cliquez sur **Enregistrer le compte** puis validez la vérification `strict` à 6 chiffres (TOTP). OVH Nexus contrôle les clés auprès de `/me` et renseigne automatiquement votre `customerCode` / `nichandle`, votre alias par défaut et votre code filiale (`ovhSubsidiary`).
 4. Définissez le compte souhaité comme **Compte par défaut** — les tâches de fond qui ne spécifient pas d'identifiant de compte explicite utiliseront ce compte par défaut.
 
 ## Filiale (`zone`) et Devise de Tarification

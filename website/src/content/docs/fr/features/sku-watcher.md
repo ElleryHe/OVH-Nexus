@@ -1,6 +1,8 @@
 ---
 title: Veille Publique des Changements SKU
 description: Détectez sans clé API les nouveaux modèles de serveurs OVHcloud mis en baie ou retirés du catalogue.
+sidebar:
+  label: Veille des Changements SKU
 ---
 
 Avant qu'OVHcloud ne lance une nouvelle génération de serveurs ou une série limitée (comme `27skle01-v1` ou `27risele01-v1`), les équipes techniques mettent généralement les machines en baie et enregistrent le SKU dans l'API publique `/dedicated/server/datacenter/availabilities` (souvent avec le statut `unavailable`) plusieurs heures ou jours avant son apparition sur le site commercial.

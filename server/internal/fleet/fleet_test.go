@@ -343,9 +343,10 @@ func TestAccountsCRUDMaskingAndPoolInvalidation(t *testing.T) {
 	env.mockOVH.handler = func(method, path string, _ any) (any, error) {
 		if path == "/me" {
 			return map[string]any{
-				"customerCode": "other-ovh",
-				"nichandle":    "other-ovh",
-				"email":        "other@example.com",
+				"customerCode":  "other-ovh",
+				"nichandle":     "other-ovh",
+				"email":         "other@example.com",
+				"ovhSubsidiary": "sg",
 			}, nil
 		}
 		return nil, nil
@@ -371,7 +372,7 @@ func TestAccountsCRUDMaskingAndPoolInvalidation(t *testing.T) {
 		t.Fatalf("resolve-info failed: %d %s", rec.Code, rec.Body.String())
 	}
 	rMap := decodeMap(t, rec)
-	if rMap["customerCode"] != "other-ovh" || rMap["email"] != "other@example.com" {
+	if rMap["customerCode"] != "other-ovh" || rMap["email"] != "other@example.com" || rMap["ovhSubsidiary"] != "SG" {
 		t.Fatalf("unexpected resolve-info payload: %+v", rMap)
 	}
 
@@ -1343,5 +1344,135 @@ func TestBacklogB07ResolveServerIPv4CIDRAndUnauthorizedFallbackBlock(t *testing.
 	recCIDR := doReq(t, env.router, http.MethodGet, "/api/server-control/ns1.ip.net/ip-security?ip=203.0.113.20", nil, nil)
 	if recCIDR.Code != http.StatusOK {
 		t.Fatalf("expected 200 for owned /28 member IP on /ip-security, got %d %s", recCIDR.Code, recCIDR.Body.String())
+	}
+}
+
+func TestAccountsAPACZonesAndSubsidiaryDetection(t *testing.T) {
+	env := setupFleetTest(t, false)
+
+	// 1. resolve-info returns normalized ovhSubsidiary for APAC SG account.
+	env.mockOVH.handler = func(method, path string, _ any) (any, error) {
+		if path == "/me" {
+			return map[string]any{
+				"customerCode":  "sg1001-ovh",
+				"nichandle":     "sg1001-ovh",
+				"email":         "sg@example.com",
+				"ovhSubsidiary": " sg ",
+			}, nil
+		}
+		return nil, nil
+	}
+	rec := doReq(t, env.router, http.MethodPost, "/api/accounts/resolve-info", map[string]any{
+		"appKey":      "ak_sg_12345678",
+		"appSecret":   "as_sg_12345678",
+		"consumerKey": "ck_sg_12345678",
+		"endpoint":    "ovh-ca",
+	}, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("resolve-info SG status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if got := decodeMap(t, rec)["ovhSubsidiary"]; got != "SG" {
+		t.Fatalf("expected ovhSubsidiary=SG, got %v", got)
+	}
+
+	// 2. Explicit zone=SG persists SG under ovh-ca.
+	rec = doReq(t, env.router, http.MethodPost, "/api/accounts", map[string]any{
+		"alias":       "APAC SG",
+		"endpoint":    "ovh-ca",
+		"zone":        "SG",
+		"appKey":      "ak_sg_12345678",
+		"appSecret":   "as_sg_12345678",
+		"consumerKey": "ck_sg_12345678",
+	}, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST SG account status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	sgAcc, err := env.store.GetAccount(context.Background(), "sg1001-ovh")
+	if err != nil || sgAcc.Zone != "SG" || sgAcc.Endpoint != "ovh-ca" {
+		t.Fatalf("expected stored SG/ovh-ca account, got acc=%+v err=%v", sgAcc, err)
+	}
+
+	// 3. Explicit zone=AU persists AU under ovh-ca.
+	env.mockOVH.handler = func(method, path string, _ any) (any, error) {
+		if path == "/me" {
+			return map[string]any{
+				"customerCode":  "au2002-ovh",
+				"nichandle":     "au2002-ovh",
+				"email":         "au@example.com",
+				"ovhSubsidiary": "AU",
+			}, nil
+		}
+		return nil, nil
+	}
+	rec = doReq(t, env.router, http.MethodPost, "/api/accounts", map[string]any{
+		"alias":       "APAC AU Explicit",
+		"endpoint":    "ovh-ca",
+		"zone":        "AU",
+		"appKey":      "ak_au_12345678",
+		"appSecret":   "as_au_12345678",
+		"consumerKey": "ck_au_12345678",
+	}, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST AU account status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	auAcc, err := env.store.GetAccount(context.Background(), "au2002-ovh")
+	if err != nil || auAcc.Zone != "AU" {
+		t.Fatalf("expected stored AU account, got acc=%+v err=%v", auAcc, err)
+	}
+
+	// 4. Omitted zone auto-detects supported /me ovhSubsidiary (AU) instead of defaulting to CA.
+	env.mockOVH.handler = func(method, path string, _ any) (any, error) {
+		if path == "/me" {
+			return map[string]any{
+				"customerCode":  "au3003-ovh",
+				"nichandle":     "au3003-ovh",
+				"email":         "au-auto@example.com",
+				"ovhSubsidiary": "au",
+			}, nil
+		}
+		return nil, nil
+	}
+	rec = doReq(t, env.router, http.MethodPost, "/api/accounts", map[string]any{
+		"alias":       "APAC AU Auto",
+		"endpoint":    "ovh-ca",
+		"zone":        "",
+		"appKey":      "ak_au3_1234567",
+		"appSecret":   "as_au3_1234567",
+		"consumerKey": "ck_au3_1234567",
+	}, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST auto-AU account status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	auAutoAcc, err := env.store.GetAccount(context.Background(), "au3003-ovh")
+	if err != nil || auAutoAcc.Zone != "AU" {
+		t.Fatalf("expected auto-detected AU zone, got acc=%+v err=%v", auAutoAcc, err)
+	}
+
+	// 5. Omitted zone with unrecognized ovhSubsidiary falls back to endpoint default (CA).
+	env.mockOVH.handler = func(method, path string, _ any) (any, error) {
+		if path == "/me" {
+			return map[string]any{
+				"customerCode":  "ca4004-ovh",
+				"nichandle":     "ca4004-ovh",
+				"email":         "ca-fallback@example.com",
+				"ovhSubsidiary": "ZZ",
+			}, nil
+		}
+		return nil, nil
+	}
+	rec = doReq(t, env.router, http.MethodPost, "/api/accounts", map[string]any{
+		"alias":       "CA Fallback",
+		"endpoint":    "ovh-ca",
+		"zone":        "",
+		"appKey":      "ak_ca4_1234567",
+		"appSecret":   "as_ca4_1234567",
+		"consumerKey": "ck_ca4_1234567",
+	}, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST fallback account status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	caAcc, err := env.store.GetAccount(context.Background(), "ca4004-ovh")
+	if err != nil || caAcc.Zone != "CA" {
+		t.Fatalf("expected fallback CA zone for unrecognized subsidiary, got acc=%+v err=%v", caAcc, err)
 	}
 }

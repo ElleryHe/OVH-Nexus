@@ -1,6 +1,8 @@
 ---
 title: Matrice d'Expiration & Renouvellement des Services
 description: Surveillez les comptes à rebours d'expiration et les modes de renouvellement de tous vos serveurs dédiés et VPS.
+sidebar:
+  label: Renouvellements & Échéances
 ---
 
 Lorsque vous gérez plusieurs dizaines de serveurs dédiés et VPS sur [différents comptes OVHcloud](/fr/configuration/multi-account/) (nécessite des [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/)), l'oubli d'une échéance en renouvellement manuel peut entraîner la résiliation définitive du serveur et la perte des données.

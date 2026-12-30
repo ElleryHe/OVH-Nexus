@@ -1,6 +1,8 @@
 ---
 title: Centre de Notifications Multi-Canaux
 description: Configurez des canaux sortants Telegram Bot et Email SMTP avec modèles trilingues et abonnement à 8 événements.
+sidebar:
+  label: Centre de Notifications
 ---
 
 Le **Centre de Notifications** (`/notifications`, propulsé par `internal/notify`) fournit un répartiteur multi-canaux purement **sortant** prenant en charge simultanément plusieurs **Bots Telegram** et comptes **Email SMTP**.
