@@ -9,6 +9,9 @@ import { XIcon, RefreshCwIcon, PlusIcon, SearchIcon, PlayIcon, PauseIcon, Trash2
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useLocale } from "@/context/LocaleContext";
 import { DCLabel } from "@/components/DCLabel";
+import { Progress } from "@/components/ui/progress";
+import { StatusBadge } from "@/components/AvailabilityBadge";
+import { getQueueStatusMeta, type QueueStatusKey } from "@/lib/availabilityTiers";
 import {
   useCatalogDictionary,
   resolvePlanDisplay,
@@ -114,7 +117,9 @@ const QueuePage = () => {
   const [queueItems, setQueueItems] = useState<QueueItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false); // 区分初始加载和刷新
-  const [showAddForm, setShowAddForm] = useState(true); // 默认展开表单
+  const [showAddForm, setShowAddForm] = useState(false); // 队列优先：默认收起新建表单抽屉
+  const [statusFilter, setStatusFilter] = useState<QueueStatusKey | 'all'>('all');
+  const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
   const [servers, setServers] = useState<ServerPlan[]>([]);
   const [planCodeInput, setPlanCodeInput] = useState<string>("");
   const [selectedServer, setSelectedServer] = useState<ServerPlan | null>(null);
@@ -230,6 +235,7 @@ const QueuePage = () => {
       setCoupon('');
       setAutoPay(false);
       setWaiveRetractationPeriod(false);
+      setShowAddForm(false);
     } catch (error) {
       console.error(`Error adding ${planCodeInput.trim()} to queue:`, error);
       toast.error("添加到队列失败");
@@ -293,6 +299,7 @@ const QueuePage = () => {
       setCoupon('');
       setAutoPay(false);
       setWaiveRetractationPeriod(false);
+      setShowAddForm(false);
       fetchQueueItems(true);
     } catch (error) {
       console.error('更新队列失败', error);
@@ -614,50 +621,443 @@ const QueuePage = () => {
     setSelectedDatacenters([]);
   };
 
+  const hasRunningItems = queueItems.some((it) => it.status === 'running');
+
+  useEffect(() => {
+    if (!hasRunningItems) return;
+    setNowSec(Math.floor(Date.now() / 1000));
+    const timer = window.setInterval(() => {
+      setNowSec(Math.floor(Date.now() / 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [hasRunningItems]);
+
+  useEffect(() => {
+    if (!showAddForm) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowAddForm(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showAddForm]);
+
+  const statusCounts: Record<QueueStatusKey, number> = {
+    running: queueItems.filter((it) => it.status === 'running').length,
+    pending: queueItems.filter((it) => it.status === 'pending').length,
+    paused: queueItems.filter((it) => it.status === 'paused').length,
+    completed: queueItems.filter((it) => it.status === 'completed').length,
+    failed: queueItems.filter((it) => it.status === 'failed').length,
+  };
+
+  const visibleQueueItems = queueItems.filter((it) => {
+    if (filterPlanCode && it.planCode.toLowerCase() !== filterPlanCode.toLowerCase()) {
+      return false;
+    }
+    if (statusFilter !== 'all' && it.status !== statusFilter) {
+      return false;
+    }
+    return true;
+  });
+
+  const handleCloseDrawer = () => {
+    setShowAddForm(false);
+    if (editingItemId) {
+      setEditingItemId(null);
+      setPlanCodeInput('');
+      setSelectedDatacenters([]);
+      setSelectedOptions([]);
+      setOptionsInput('');
+    }
+  };
+
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4">
+      {/* Compact Header & Primary Action Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className={`${isMobile ? 'text-2xl' : 'text-3xl'} font-bold mb-0.5 cyber-glow-text`}>抢购队列</h1>
+          <p className="text-cyber-muted text-sm">管理自动抢购服务器的队列</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingItemId(null);
+              setShowAddForm(true);
+            }}
+            className="cyber-button-primary text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <PlusIcon size={14} className="shrink-0" />
+            <span>{t('queue.addTask')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => fetchQueueItems(true)}
+            className="cyber-button text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap"
+            disabled={isLoading || isRefreshing}
+          >
+            <RefreshCwIcon size={13} className={`shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span>刷新</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowClearConfirm(true)}
+            className="cyber-button text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100 dark:bg-rose-500/15 dark:border-rose-400/40 dark:text-rose-200 dark:hover:bg-rose-500/25 disabled:opacity-40 disabled:cursor-not-allowed"
+            disabled={isLoading || queueItems.length === 0}
+          >
+            <Trash2Icon size={13} className="shrink-0" />
+            <span>{isMobile ? '清空' : '清空队列'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Clickable Status KPI Strip */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('all')}
+          className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 whitespace-nowrap ${
+            statusFilter === 'all'
+              ? 'bg-cyber-accent/15 text-cyber-accent border-cyber-accent/50'
+              : 'bg-cyber-surface text-cyber-muted border-cyber-grid hover:text-cyber-text'
+          }`}
+        >
+          <span>{t('queue.status.all')}</span>
+          <span className="px-1.5 rounded-full text-[10px] font-mono bg-black/10 dark:bg-black/25">
+            {queueItems.length}
+          </span>
+        </button>
+        {(['running', 'pending', 'paused', 'completed', 'failed'] as QueueStatusKey[]).map((st) => {
+          const meta = getQueueStatusMeta(st);
+          const active = statusFilter === st;
+          return (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter((prev) => (prev === st ? 'all' : st))}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+                active
+                  ? `${meta.badgeClass} ring-1 ring-current`
+                  : 'bg-cyber-surface text-cyber-muted border-cyber-grid hover:text-cyber-text'
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
+              <span>{t(meta.i18nKey)}</span>
+              <span className="px-1.5 rounded-full text-[10px] font-mono bg-black/10 dark:bg-black/25">
+                {statusCounts[st]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Queue List (Primary Above-the-Fold Surface) */}
       <div>
-        <h1 className={`${isMobile ? 'text-2xl' : 'text-3xl'} font-bold mb-1 cyber-glow-text`}>抢购队列</h1>
-        <p className="text-cyber-muted text-sm mb-4 sm:mb-6">管理自动抢购服务器的队列</p>
+        {filterPlanCode && (
+          <div className="mb-3 px-3 py-2 rounded-md border border-cyber-accent/40 bg-cyber-accent/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-cyber-accent font-medium">
+              <Filter size={14} />
+              <span>{t('queue.filterPlanCodeBanner', { planCode: filterPlanCode })}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                searchParams.delete('planCode');
+                setSearchParams(searchParams);
+              }}
+              className="px-2 py-0.5 rounded bg-cyber-surface border border-cyber-grid text-cyber-text hover:border-cyber-accent/50 transition-colors"
+            >
+              {t('queue.clearFilter')}
+            </button>
+          </div>
+        )}
+
+        {isLoading && queueItems.length === 0 ? (
+          <div className="cyber-card">
+            <div className="flex items-center justify-center py-12">
+              <RefreshCwIcon className="w-8 h-8 animate-spin text-cyber-accent" />
+            </div>
+          </div>
+        ) : visibleQueueItems.length === 0 ? (
+          <div className="cyber-panel p-8 text-center space-y-3">
+            <ShoppingCart className="w-10 h-10 mx-auto text-cyber-muted opacity-50" />
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-cyber-text">{t('queue.emptyTitle')}</p>
+              <p className="text-xs text-cyber-muted">
+                {statusFilter !== 'all' ? t('queue.emptyFilteredDesc') : t('queue.emptyDesc')}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {statusFilter !== 'all' ? (
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('all')}
+                  className="cyber-button text-xs"
+                >
+                  {t('queue.clearStatusFilter')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingItemId(null);
+                    setShowAddForm(true);
+                  }}
+                  className="cyber-button-primary text-xs inline-flex items-center gap-1.5"
+                >
+                  <PlusIcon size={14} />
+                  <span>{t('queue.addTask')}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {visibleQueueItems.map((item) => {
+              const isHighlighted =
+                editingItemId === item.id ||
+                Boolean(
+                  filterPlanCode &&
+                    item.planCode.toLowerCase() === filterPlanCode.toLowerCase()
+                );
+              const statusMeta = getQueueStatusMeta(item.status);
+              const localizedStatus = t(statusMeta.i18nKey);
+              const qty = Math.max(item.quantity || 1, 1);
+              const purchased = Math.min(item.purchased || 0, qty);
+              const progressPct = Math.round((purchased / qty) * 100);
+              const failures = item.failureCount || 0;
+              const s = servers.find((ss) => ss.planCode === item.planCode);
+              const planMeta = resolvePlanDisplay(item.planCode, '', locale, catalogDict);
+              const displayTitle = s?.name || planMeta.name || item.planCode;
+              const dcList =
+                Array.isArray(item.datacenters) && item.datacenters.length > 0
+                  ? item.datacenters
+                  : item.datacenter
+                  ? [item.datacenter]
+                  : [];
+              const zone = getAccountZone(item.accountId);
+              const next = typeof item.nextAttemptAt === 'number' ? item.nextAttemptAt : 0;
+              const countdownText =
+                item.status !== 'running'
+                  ? `${localizedStatus} · ${new Date(item.createdAt || Date.now()).toLocaleString()}`
+                  : !next || next <= nowSec
+                  ? `下次尝试: 即将开始 (第${(item.retryCount || 0) + 1}次)`
+                  : `下次尝试: ${Math.max(0, Math.round(next - nowSec))}s (第${(item.retryCount || 0) + 1}次)`;
+
+              return (
+                <div
+                  key={item.id}
+                  id={`queue-item-${item.id}`}
+                  className={`relative bg-cyber-surface p-3.5 sm:p-4 rounded-lg shadow-sm border space-y-2.5 ${
+                    isHighlighted
+                      ? 'border-cyber-accent/60 ring-2 ring-cyber-accent/30 bg-cyber-accent/5'
+                      : 'border-cyber-grid'
+                  }`}
+                >
+                  {/* Tier 1: Title, SKU, Status Badge, Primary Actions */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      {editingItemId === item.id && (
+                        <StatusBadge tone="info">编辑中</StatusBadge>
+                      )}
+                      <span className="font-bold text-sm sm:text-base text-cyber-accent break-words">
+                        {displayTitle}
+                      </span>
+                      <span className="px-2 py-0.5 text-[11px] font-mono rounded bg-cyber-grid/40 text-cyber-muted whitespace-nowrap">
+                        SKU: {item.planCode}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-semibold whitespace-nowrap ${statusMeta.badgeClass}`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+                        <span>{localizedStatus}</span>
+                      </span>
+                      {failures > 0 && (
+                        <StatusBadge tone="danger" className="font-mono text-[11px]">
+                          {t('queue.failuresBadge', { count: failures })}
+                        </StatusBadge>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <span className="px-2 py-0.5 text-[11px] rounded-md bg-cyber-grid/40 text-cyber-text border border-cyber-grid whitespace-nowrap">
+                        账户：{getAccountLabel(item.accountId)}
+                      </span>
+                      {zone && (
+                        <span className="px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded bg-cyber-accent/10 text-cyber-accent border border-cyber-accent/30 whitespace-nowrap">
+                          {zone}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => toggleQueueItemStatus(item.id, item.status)}
+                        className="p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-cyber-accent transition-colors"
+                        title={item.status === 'running' ? '暂停' : item.status === 'paused' ? '恢复' : '启动'}
+                      >
+                        {item.status === 'running' ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => beginEditQueueItem(item)}
+                        className="p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-cyber-accent transition-colors"
+                        title="编辑"
+                      >
+                        <Settings size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeQueueItem(item.id)}
+                        className="p-1.5 hover:bg-rose-500/10 rounded text-cyber-muted hover:text-rose-700 dark:hover:text-rose-300 transition-colors"
+                        title="移除"
+                      >
+                        <Trash2Icon size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Tier 2: Progress Bar & Live 1s Retry Countdown */}
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 bg-cyber-bg/50 border border-cyber-grid/60 rounded-md px-3 py-2">
+                    <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                      <span className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-cyber-text whitespace-nowrap shrink-0">
+                        <ShoppingCart size={12} className="text-cyber-accent" />
+                        {purchased} / {qty}
+                      </span>
+                      <Progress value={progressPct} className="h-2 flex-1 min-w-[80px]" />
+                      <span className="text-[11px] font-mono text-cyber-muted whitespace-nowrap shrink-0">
+                        {progressPct}%
+                      </span>
+                    </div>
+                    <div className="text-xs font-mono text-cyber-muted whitespace-nowrap shrink-0">
+                      {countdownText}
+                    </div>
+                  </div>
+
+                  {/* Tier 3: Compact Secondary Metadata */}
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    {planMeta.cpuText && (
+                      <span className="text-cyber-muted mr-1">{planMeta.cpuText}</span>
+                    )}
+                    {item.source === 'stock-monitor' && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/monitor?planCode=${encodeURIComponent(item.planCode)}`)}
+                        className="px-2 py-0.5 font-semibold rounded bg-indigo-50 text-indigo-800 border border-indigo-300 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-400/35 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors inline-flex items-center gap-1"
+                        title={t('quickMonitor.viewInMonitor')}
+                      >
+                        <Bell size={11} />
+                        <span>{t('queue.sourceStockMonitor')}</span>
+                        <ExternalLink size={10} />
+                      </button>
+                    )}
+                    {item.source === 'mcp' && (
+                      <span className="px-2 py-0.5 font-semibold rounded bg-sky-50 text-sky-900 border border-sky-300 dark:bg-sky-500/15 dark:text-sky-200 dark:border-sky-400/35 inline-flex items-center gap-1">
+                        <Bot size={11} />
+                        <span>{t('queue.sourceMcp')}</span>
+                      </span>
+                    )}
+                    {dcList.length > 0 && (
+                      <span className="px-2 py-0.5 rounded bg-cyber-accent/10 text-cyber-accent border border-cyber-accent/30 inline-flex items-center gap-1 flex-wrap">
+                        <span>{dcList.length > 1 ? '机房优先级：' : '机房：'}</span>
+                        {dcList.map((dc, idx) => (
+                          <span key={dc} className="inline-flex items-center gap-0.5">
+                            {idx > 0 && <span className="mx-0.5">&gt;</span>}
+                            <DCLabel code={dc} mode="compact" />
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                    {item.pricingMode && (
+                      <span className="px-2 py-0.5 rounded border border-cyber-grid bg-cyber-bg text-cyber-text font-medium">
+                        {(() => {
+                          const k = `billing.modeShort.${item.pricingMode}`;
+                          const lbl = t(k);
+                          return lbl !== k ? lbl : item.pricingMode;
+                        })()}
+                      </span>
+                    )}
+                    {item.coupon && (
+                      <span className="px-2 py-0.5 rounded border border-amber-300 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 font-mono">
+                        {t('coupon.badge', { coupon: item.coupon })}
+                      </span>
+                    )}
+                    <span
+                      className={`px-2 py-0.5 rounded border font-medium ${
+                        item.auto_pay
+                          ? 'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/35'
+                          : 'bg-emerald-50 text-emerald-900 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-400/35'
+                      }`}
+                    >
+                      {item.auto_pay ? '⚡ 自动扣款' : '🛡️ 仅生成待付订单'}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded border font-medium ${
+                        item.waive_retractation_period
+                          ? 'bg-purple-50 text-purple-900 border-purple-300 dark:bg-purple-500/15 dark:text-purple-200 dark:border-purple-400/35'
+                          : 'bg-sky-50 text-sky-900 border-sky-300 dark:bg-sky-500/15 dark:text-sky-200 dark:border-sky-400/35'
+                      }`}
+                    >
+                      {item.waive_retractation_period
+                        ? '⏩ 已放弃14天撤回权 (立即交付)'
+                        : '🇪🇺 保留欧盟14天撤回权'}
+                    </span>
+                    {Array.isArray(item.options) && item.options.length > 0 && (
+                      <span className="text-cyber-muted">
+                        📦 {item.options.map((opt) => formatOptionCode(opt, locale)).join(' / ')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* Controls */}
-      <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 mb-4 sm:mb-6">
-        <button
-          onClick={() => fetchQueueItems(true)}
-          className="cyber-button text-xs flex items-center justify-center"
-          disabled={isLoading || isRefreshing}
-        >
-          <RefreshCwIcon size={12} className={`mr-1 flex-shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} />
-          <span className="min-w-[2.5rem]">刷新</span>
-        </button>
-        <button
-          onClick={() => setShowClearConfirm(true)}
-          className="cyber-button text-xs flex items-center bg-red-900/30 border-red-700/40 text-red-300 hover:bg-red-800/40 hover:border-red-600/50 hover:text-red-200 justify-center disabled:opacity-40 disabled:cursor-not-allowed"
-          disabled={isLoading || queueItems.length === 0}
-        >
-          <Trash2Icon size={12} className="mr-1" />
-          {!isMobile && '清空队列'}
-          {isMobile && '清空'}
-        </button>
-      </div>
+      {/* Collapsible Slide-Over Creation / Edit Drawer */}
+      {createPortal(
+        <AnimatePresence>
+          {showAddForm && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black/55 backdrop-blur-sm z-[9990]"
+                onClick={handleCloseDrawer}
+              />
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'spring', stiffness: 360, damping: 36 }}
+                role="dialog"
+                aria-modal="true"
+                className="fixed inset-y-0 right-0 z-[9995] w-full max-w-2xl bg-cyber-surface border-l border-cyber-grid shadow-2xl flex flex-col"
+              >
+                <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-cyber-grid shrink-0">
+                  <h2 className="text-lg sm:text-xl font-semibold text-cyber-accent">
+                    {editingItemId ? t('queue.editTaskTitle') : t('queue.addTaskTitle')}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={handleCloseDrawer}
+                    aria-label={t('queue.closeDrawer')}
+                    className="p-1.5 rounded-md border border-cyber-grid text-cyber-muted hover:text-cyber-text hover:border-cyber-accent/50 transition-colors"
+                  >
+                    <XIcon size={16} />
+                  </button>
+                </div>
 
-      {/* Add Form */}
-      {showAddForm && (
-        <div className="cyber-panel p-4 sm:p-6 shadow-xl">
-          <h2 className={`${isMobile ? 'text-lg' : 'text-xl'} font-semibold mb-4 sm:mb-6 text-cyber-accent`}>添加抢购任务</h2>
+                <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {editingItemId && (
             <div className="flex items-center justify-between bg-cyber-grid/10 border border-cyber-accent/30 rounded-md px-3 py-2 mb-3">
               <span className="text-xs text-cyber-muted">正在编辑队列项</span>
               <button
                 type="button"
-                onClick={() => {
-                  setEditingItemId(null);
-                  setPlanCodeInput("");
-                  setSelectedDatacenters([]);
-                  setSelectedOptions([]);
-                  setOptionsInput('');
-                }}
+                onClick={handleCloseDrawer}
                 className="cyber-button text-xs px-2 py-1"
               >
                 取消编辑
@@ -667,16 +1067,16 @@ const QueuePage = () => {
           
           <div className="space-y-4 sm:space-y-6 mb-4 sm:mb-6">
             <div className="flex flex-col md:flex-row md:items-end gap-3">
-              <div className="md:flex-1">
+              <div className="md:flex-1 min-w-0">
                 <label htmlFor="planCode" className="block text-sm font-medium text-cyber-text mb-1">服务器计划代码</label>
-                <div className="flex gap-2">
+                <div className="flex gap-2 min-w-0">
                   <input
                     type="text"
                     id="planCode"
                     value={planCodeInput}
                     onChange={(e) => setPlanCodeInput(e.target.value)}
                     placeholder="例如: 24sk202"
-                    className="flex-1 cyber-input bg-cyber-surface text-cyber-text"
+                    className="flex-1 min-w-0 cyber-input bg-cyber-surface text-cyber-text"
                   />
                   <button
                     type="button"
@@ -1148,52 +1548,52 @@ const QueuePage = () => {
                 <span className="text-xs sm:text-sm font-semibold text-cyber-text">
                   支付与欧盟 14 天撤回权策略（默认关闭，开启任意一项需通过 2FA Sudo 验证）
                 </span>
-                <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-400/35 whitespace-nowrap">
                   财务与消费者权益保护
                 </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <label className="flex items-start gap-2.5 p-3 rounded-md border border-cyber-grid bg-cyber-surface/70 cursor-pointer hover:border-cyber-accent/40 transition-colors">
+                <label className="flex items-start gap-2.5 p-3 rounded-md border border-cyber-grid bg-cyber-surface/70 cursor-pointer hover:border-cyber-accent/40 transition-colors min-w-0">
                   <input
                     type="checkbox"
                     checked={autoPay}
                     onChange={(e) => setAutoPay(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-cyber-accent"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-cyber-accent"
                   />
-                  <div className="space-y-0.5 text-xs">
-                    <div className="font-semibold text-cyber-text flex items-center gap-1.5">
+                  <div className="space-y-0.5 text-xs min-w-0 flex-1">
+                    <div className="font-semibold text-cyber-text flex flex-wrap items-center gap-1.5 break-words">
                       <span>抢购命中后自动扣款 (Auto-Pay)</span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/35 whitespace-nowrap shrink-0">
                         需 2FA
                       </span>
                     </div>
-                    <p className="text-[11px] text-cyber-muted leading-relaxed">
+                    <p className="text-[11px] text-cyber-muted leading-relaxed break-words">
                       默认关闭（仅生成待支付订单，最安全）。勾选后将调用 OVH 默认绑定的支付方式尝试自动付款扣费。
                     </p>
                   </div>
                 </label>
 
-                <label className="flex items-start gap-2.5 p-3 rounded-md border border-cyber-grid bg-cyber-surface/70 cursor-pointer hover:border-cyber-accent/40 transition-colors">
+                <label className="flex items-start gap-2.5 p-3 rounded-md border border-cyber-grid bg-cyber-surface/70 cursor-pointer hover:border-cyber-accent/40 transition-colors min-w-0">
                   <input
                     type="checkbox"
                     checked={waiveRetractationPeriod}
                     onChange={(e) =>
                       setWaiveRetractationPeriod(e.target.checked)
                     }
-                    className="mt-0.5 h-4 w-4 accent-cyber-accent"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-cyber-accent"
                   />
-                  <div className="space-y-0.5 text-xs">
-                    <div className="font-semibold text-cyber-text flex items-center gap-1.5">
-                      <span>
+                  <div className="space-y-0.5 text-xs min-w-0 flex-1">
+                    <div className="font-semibold text-cyber-text flex flex-wrap items-center gap-1.5 break-words">
+                      <span className="break-words">
                         放弃欧盟 14 天无理由撤回权以加速交付 (
-                        <code>waiveRetractationPeriod</code>)
+                        <code className="break-all">waiveRetractationPeriod</code>)
                       </span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/35 whitespace-nowrap shrink-0">
                         需 2FA
                       </span>
                     </div>
-                    <p className="text-[11px] text-cyber-muted leading-relaxed">
+                    <p className="text-[11px] text-cyber-muted leading-relaxed break-words">
                       默认关闭（保留欧盟消费者 14 天法定撤回权）。注意：根据 OVH 欧盟区规则，若保留 14 天撤回权，OVH 可能会在 14 天冷静期结束后才开始装机交付；若希望付款后立即装机且自愿放弃无理由撤回权，请勾选此项。
                     </p>
                   </div>
@@ -1204,252 +1604,20 @@ const QueuePage = () => {
             <div className="mt-4">
               <button
                 onClick={() => editingItemId ? updateQueueItem() : addQueueItem()}
-                className="w-full cyber-button-primary dark:bg-blue-600 dark:hover:bg-blue-500 font-semibold py-2.5"
+                className="w-full cyber-button-primary font-semibold py-2.5"
                 disabled={!planCodeInput.trim() || selectedDatacenters.length === 0}
               >
                 {editingItemId ? '修改队列' : selectedDatacenters.length > 0 ? `添加到队列（目标 ${quantity} 台${selectedOptions.length > 0 ? `，含${selectedOptions.length}个可选配置` : ''}）` : '添加到队列'}
               </button>
             </div>
-          </div>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>,
+        document.body
       )}
 
-      {/* Queue List */}
-      <div>
-        {filterPlanCode && (
-          <div className="mb-3 px-3 py-2 rounded-md border border-cyber-accent/40 bg-cyber-accent/10 flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 text-cyber-accent font-medium">
-              <Filter size={14} />
-              <span>{t('queue.filterPlanCodeBanner', { planCode: filterPlanCode })}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                searchParams.delete('planCode');
-                setSearchParams(searchParams);
-              }}
-              className="px-2 py-0.5 rounded bg-cyber-surface border border-cyber-grid text-cyber-text hover:border-cyber-accent/50 transition-colors"
-            >
-              {t('queue.clearFilter')}
-            </button>
-          </div>
-        )}
-
-        {/* 只在首次加载时显示加载状态，刷新时保留列表 */}
-        {isLoading && queueItems.length === 0 ? (
-          <div className="cyber-card">
-            <div className="flex items-center justify-center py-12">
-              <RefreshCwIcon className="w-8 h-8 animate-spin text-cyber-accent" />
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {(filterPlanCode
-              ? queueItems.filter(
-                  (it) => it.planCode.toLowerCase() === filterPlanCode.toLowerCase()
-                )
-              : queueItems
-            ).map(item => {
-              const isHighlighted =
-                editingItemId === item.id ||
-                Boolean(
-                  filterPlanCode &&
-                    item.planCode.toLowerCase() === filterPlanCode.toLowerCase()
-                );
-              return (
-              <div 
-                key={item.id}
-                id={`queue-item-${item.id}`}
-                className={`relative bg-cyber-surface p-4 rounded-lg shadow-md border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 ${isHighlighted ? 'border-cyber-accent/60 ring-2 ring-cyber-accent/30 bg-cyber-accent/5 shadow-[0_0_16px_rgba(56,189,248,0.25)]' : 'border-cyber-grid'}`}
-              >
-                {editingItemId === item.id && (
-                  <span className="pointer-events-none absolute inset-0 rounded-lg animate-pulse bg-cyber-accent/5"></span>
-                )}
-                <div className="flex-grow">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    {editingItemId === item.id && (
-                      <span className="px-2 py-0.5 text-[10px] rounded-md bg-blue-500/20 text-blue-400 border border-blue-400/40">
-                        编辑中
-                      </span>
-                    )}
-                    {(() => {
-                      const s = servers.find(ss => ss.planCode === item.planCode);
-                      const planMeta = resolvePlanDisplay(item.planCode, '', locale, catalogDict);
-                      const displayTitle = s?.name || planMeta.name || item.planCode;
-                      return (
-                        <>
-                          <span className="font-bold text-sm text-cyber-accent">
-                            {displayTitle}
-                          </span>
-                          <span className="px-2 py-0.5 text-[10px] font-mono rounded-md bg-cyber-grid/40 text-cyber-muted">
-                            SKU: {item.planCode}
-                          </span>
-                          {planMeta.cpuText && (
-                            <span className="text-xs text-cyber-muted">
-                              {planMeta.cpuText}
-                            </span>
-                          )}
-                        </>
-                      );
-                    })()}
-                    {item.source === "stock-monitor" && (
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/monitor?planCode=${encodeURIComponent(item.planCode)}`)}
-                        className="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/35 hover:bg-indigo-500/25 transition-colors inline-flex items-center gap-1"
-                        title={t('quickMonitor.viewInMonitor')}
-                      >
-                        <Bell size={11} />
-                        <span>{t('queue.sourceStockMonitor')}</span>
-                        <ExternalLink size={10} />
-                      </button>
-                    )}
-                    {item.source === "mcp" && (
-                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 inline-flex items-center gap-1">
-                        <Bot size={11} />
-                        <span>{t('queue.sourceMcp')}</span>
-                      </span>
-                    )}
-                    {(() => {
-                      const list = Array.isArray(item.datacenters) && item.datacenters.length > 0 ? item.datacenters : (item.datacenter ? [item.datacenter] : []);
-                      if (list.length > 1) {
-                        return (
-                          <span className="px-2 py-0.5 text-[10px] rounded-md bg-cyber-accent/15 text-cyber-accent border border-cyber-accent/30 inline-flex items-center gap-1 flex-wrap">
-                            <span>机房优先级：</span>
-                            {list.map((dc, idx) => (
-                              <span key={dc} className="inline-flex items-center gap-0.5">
-                                {idx > 0 && <span className="mx-0.5">&gt;</span>}
-                                <DCLabel code={dc} mode="compact" />
-                              </span>
-                            ))}
-                          </span>
-                        );
-                      }
-                      if (list.length === 1) {
-                        return (
-                          <span className="px-2 py-0.5 text-[10px] rounded-md bg-cyber-accent/15 text-cyber-accent border border-cyber-accent/30 inline-flex items-center gap-1">
-                            <span>机房：</span>
-                            <DCLabel code={list[0]} mode="compact" />
-                          </span>
-                        );
-                      }
-                      return null;
-                    })()}
-                    {Array.isArray(item.options) && item.options.length > 0 && (
-                      <span className="px-2 py-0.5 text-[10px] rounded-md bg-cyber-accent/15 text-cyber-accent border border-cyber-accent/30">
-                        含 {item.options.length} 个可选配置
-                      </span>
-                    )}
-                    <span className="px-2 py-0.5 text-[10px] rounded-md bg-cyber-accent/15 text-cyber-accent border border-cyber-accent/30 flex items-center gap-1">
-                      <ShoppingCart size={12} /> {Math.min(item.purchased || 0, item.quantity || 0)} / {item.quantity || 0}
-                    </span>
-                    {item.pricingMode && (
-                      <span className="px-2 py-0.5 text-[10px] rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-semibold">
-                        {(() => {
-                          const k = `billing.modeShort.${item.pricingMode}`;
-                          const lbl = t(k);
-                          return lbl !== k ? lbl : item.pricingMode;
-                        })()}
-                      </span>
-                    )}
-                    {item.coupon && (
-                      <span className="px-2 py-0.5 text-[10px] rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">
-                        {t('coupon.badge', { coupon: item.coupon })}
-                      </span>
-                    )}
-                    <span
-                      className={`px-2 py-0.5 text-[10px] rounded-md border ${
-                        item.auto_pay
-                          ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
-                          : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                      }`}
-                    >
-                      {item.auto_pay ? "⚡ 自动扣款" : "🛡️ 仅生成待付订单"}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 text-[10px] rounded-md border ${
-                        item.waive_retractation_period
-                          ? "bg-purple-500/15 text-purple-400 border-purple-500/30"
-                          : "bg-sky-500/15 text-sky-400 border-sky-500/30"
-                      }`}
-                    >
-                      {item.waive_retractation_period
-                        ? "⏩ 已放弃14天撤回权 (立即交付)"
-                        : "🇪🇺 保留欧盟14天撤回权"}
-                    </span>
-                  </div>
-                  <p className="text-xs text-cyber-muted">
-                    {(() => {
-                      const now = Date.now() / 1000;
-                      const next = typeof item.nextAttemptAt === 'number' ? item.nextAttemptAt : 0;
-                      if (item.status !== 'running') return `状态: ${item.status} | 创建于: ${new Date(item.createdAt || Date.now()).toLocaleString()}`;
-                      if (!next || next <= now) return `下次尝试: 即将开始 | 创建于: ${new Date(item.createdAt || Date.now()).toLocaleString()}`;
-                      const diff = Math.max(0, Math.round(next - now));
-                      return `下次尝试: ${diff} 秒后 (第${(item.retryCount || 0) + 1}次) | 创建于: ${new Date(item.createdAt || Date.now()).toLocaleString()}`;
-                    })()}
-                  </p>
-                  {Array.isArray(item.options) && item.options.length > 0 && (
-                    <p className="text-xs text-cyber-muted mt-1">
-                      📦 可选配置: {item.options.map(opt => formatOptionCode(opt, locale)).join(' / ')}
-                    </p>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 mt-2 sm:mt-0 flex-shrink-0">
-                  <span className="px-2 py-0.5 text-xs bg-slate-600/30 text-slate-200 rounded-full">
-                    账户：{getAccountLabel(item.accountId)}
-                  </span>
-                  {(() => {
-                    const zone = getAccountZone(item.accountId);
-                    if (!zone) return null;
-                    return (
-                      <span className="px-2 py-0.5 text-[10px] rounded-md bg-cyber-accent/15 text-cyber-accent border border-cyber-accent/30">
-                        {zone}
-                      </span>
-                    );
-                  })()}
-                  <span 
-                     className={`text-xs px-2 py-1 rounded-full font-medium
-                      ${item.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' :
-                        item.status === 'running' ? 'bg-green-500/20 text-green-400' :
-                        item.status === 'paused' ? 'bg-orange-500/20 text-orange-400' :
-                        item.status === 'completed' ? 'bg-blue-500/20 text-blue-400' :
-                        item.status === 'failed' ? 'bg-red-500/20 text-red-400' : 'bg-gray-500/20 text-gray-400'}
-                     `}
-                  >
-                    {item.status === "pending" && "待命中"}
-                    {item.status === "running" && "运行中"}
-                    {item.status === "paused" && "已暂停"}
-                    {item.status === "completed" && "已完成"}
-                    {item.status === "failed" && "失败"}
-                  </span>
-                  <button 
-                    onClick={() => toggleQueueItemStatus(item.id, item.status)}
-                    className="p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-cyber-accent transition-colors"
-                    title={item.status === 'running' ? "暂停" : item.status === 'paused' ? "恢复" : "启动"}
-                  >
-                    {item.status === 'running' ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
-                  </button>
-                  <button
-                    onClick={() => beginEditQueueItem(item)}
-                    className="p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-cyber-accent transition-colors"
-                    title="编辑"
-                  >
-                    <Settings size={16} />
-                  </button>
-                  <button 
-                    onClick={() => removeQueueItem(item.id)}
-                    className="p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-red-500 transition-colors"
-                    title="移除"
-                  >
-                    <Trash2Icon size={16} />
-                  </button>
-                </div>
-              </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-      
       {/* 确认清空对话框 */}
       {createPortal(
         <AnimatePresence>
@@ -1467,13 +1635,13 @@ const QueuePage = () => {
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.9 }}
-                  className="bg-cyber-dark border-2 border-cyber-accent/50 rounded-lg p-6 max-w-md w-full pointer-events-auto"
+                  className="bg-cyber-surface border border-cyber-grid shadow-2xl rounded-lg p-6 max-w-md w-full pointer-events-auto"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <h3 className="text-xl font-bold text-cyber-text mb-2">⚠️ 确认清空</h3>
                   <p className="text-cyber-muted mb-6 whitespace-pre-line">
                     确定要清空所有队列任务吗？{'\n'}
-                    <span className="text-red-400 text-sm">此操作不可撤销。</span>
+                    <span className="text-rose-700 dark:text-rose-300 text-sm font-medium">此操作不可撤销。</span>
                   </p>
                   <div className="flex gap-3 justify-end">
                     <button
@@ -1484,7 +1652,7 @@ const QueuePage = () => {
                     </button>
                     <button
                       onClick={clearAllQueue}
-                      className="cyber-button px-4 py-2 bg-red-900/30 border-red-700/40 text-red-300 hover:bg-red-800/40 hover:border-red-600/50 hover:text-red-200"
+                      className="cyber-button px-4 py-2 bg-rose-600 border-rose-700 text-white hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500"
                     >
                       确认清空
                     </button>

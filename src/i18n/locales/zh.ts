@@ -347,6 +347,45 @@ export const zhV132Translations: Record<string, string> = {
   'mcp.tool.baremetal_ipmi_reset.desc': '当带外控制台连接异常时重置 IPMI 接口与会话（禁止通过 MCP 获取带一次性令牌的 KVM 远程控制链接）。',
   'mcp.tool.baremetal_firewall_update.title': '配置 IP 边缘防火墙规则与 Anti-DDoS 清洗',
   'mcp.tool.baremetal_firewall_update.desc': '按独服代号 (bm-xx) 切换永久防洪清洗模式，或增删序列号 0–19 的边缘防火墙规则。',
+
+  // Monitor Engine Controls & Target State Tiers
+  'monitor.engineStart': '启动监控',
+  'monitor.engineStop': '停止监控',
+  'monitor.engineStarting': '启动中...',
+  'monitor.engineStopping': '停止中...',
+  'monitor.statusRunning': '运行中',
+  'monitor.statusStopped': '已停止',
+  'monitor.engineStartedToast': '库存监控引擎已启动',
+  'monitor.engineStoppedToast': '库存监控引擎已停止',
+  'monitor.engineToggleFailed': '切换监控引擎状态失败',
+  'monitor.stateArmed': '自动下单已武装',
+  'monitor.stateNotifyOnly': '仅通知',
+  'monitor.stateLegacyPaused': '旧配置已暂停',
+
+  // Queue-First Layout & Status Labels
+  'queue.addTask': '新建抢购任务',
+  'queue.editTaskTitle': '编辑抢购任务',
+  'queue.addTaskTitle': '添加抢购任务',
+  'queue.closeDrawer': '关闭',
+  'queue.status.all': '全部',
+  'queue.status.running': '运行中',
+  'queue.status.pending': '待命中',
+  'queue.status.paused': '已暂停',
+  'queue.status.completed': '已完成',
+  'queue.status.failed': '失败',
+  'queue.failuresBadge': '{count} 次失败',
+  'queue.emptyTitle': '暂无抢购队列任务',
+  'queue.emptyDesc': '点击新建抢购任务，在目标机型补货时自动下单。',
+  'queue.emptyFilteredDesc': '当前状态筛选下暂无匹配任务。',
+  'queue.clearStatusFilter': '查看全部任务',
+
+  // Availability Compact Toolbar
+  'availability.skuHistory': '货架 SKU 变动',
+  'availability.filtersButton': '筛选',
+  'availability.loadingInline': '正在同步 OVH 公开目录...',
+  'availability.modelsCount': '{count} 款机型',
+  'availability.inStockCount': '{count} 款有货',
+  'availability.oneHourCount': '{count} 款 1H 极速',
 };
 
 export default zhV132Translations;

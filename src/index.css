@@ -13,9 +13,15 @@
     --ovh-text: 15 23 42;           /* #0F172A primary text */
     --ovh-muted: 100 116 139;       /* #64748B secondary text */
     --ovh-accent: 0 80 215;         /* #0050D7 OVHcloud Official Blue */
+    --ovh-accent-solid: 0 80 215;   /* #0050D7 >= 7.3:1 with #FFFFFF */
+    --ovh-accent-text: 0 80 215;    /* #0050D7 >= 7.3:1 on light surfaces */
     --ovh-neon: 2 132 199;          /* #0284C7 secondary blue */
     --ovh-neon-alt: 37 99 235;      /* #2563EB royal blue */
-    --ovh-highlight: 225 29 72;     /* #E11D48 rose accent */
+    --ovh-highlight: 190 18 60;     /* #BE123C rose accent (AA >= 6.2:1) */
+    --ovh-status-success: 4 120 87; /* #047857 emerald-700 (AA >= 5.4:1) */
+    --ovh-status-warning: 146 64 14;/* #92400E amber-800 (AA >= 7.1:1) */
+    --ovh-status-danger: 190 18 60; /* #BE123C rose-700 (AA >= 6.2:1) */
+    --ovh-status-info: 7 89 133;    /* #075985 sky-800 (AA >= 7.2:1) */
 
     --background: 210 40% 98%;
     --foreground: 222 47% 11%;
@@ -65,10 +71,16 @@
     --ovh-grid: 39 39 42;           /* #27272A neutral zinc border */
     --ovh-text: 250 250 250;        /* #FAFAFA crisp white text */
     --ovh-muted: 161 161 170;       /* #A1A1AA neutral zinc muted text */
-    --ovh-accent: 59 130 246;       /* #3B82F6 OVH luminous blue */
+    --ovh-accent: 96 165 250;       /* #60A5FA OVH luminous blue text/borders (AA >= 7.5:1 on dark) */
+    --ovh-accent-solid: 37 99 235;  /* #2563EB solid CTA fill (AA >= 5.17:1 with #FFFFFF) */
+    --ovh-accent-text: 96 165 250;  /* #60A5FA accent ink on dark cards & tinted pills */
     --ovh-neon: 56 189 248;         /* #38BDF8 sky blue */
-    --ovh-neon-alt: 99 102 241;     /* #6366F1 indigo */
-    --ovh-highlight: 244 63 94;     /* #F43F5E rose */
+    --ovh-neon-alt: 129 140 248;    /* #818CF8 luminous indigo */
+    --ovh-highlight: 251 113 133;   /* #FB7185 rose-400 */
+    --ovh-status-success: 110 231 183; /* #6EE7B7 emerald-300 */
+    --ovh-status-warning: 252 211 77;  /* #FCD34D amber-300 */
+    --ovh-status-danger: 253 164 175;  /* #FDA4AF rose-300 */
+    --ovh-status-info: 125 211 252;    /* #7DD3FC sky-300 */
 
     --background: 240 10% 3.9%;
     --foreground: 0 0% 98%;
@@ -203,7 +215,9 @@
   }
 
   @media (max-width: 640px) {
-    button, a {
+    .cyber-button,
+    .cyber-button-primary,
+    .mobile-menu-item {
       @apply min-h-[40px];
     }
   }
@@ -247,7 +261,7 @@
   }
 
   .cyber-button-primary {
-    background-color: rgb(var(--ovh-accent));
+    background-color: rgb(var(--ovh-accent-solid));
     color: #ffffff;
     border: 1px solid transparent;
     @apply relative px-3.5 py-2 rounded-md text-sm font-medium
@@ -307,15 +321,15 @@
   }
 
   .status-available {
-    @apply text-emerald-600 dark:text-emerald-400 font-medium;
+    @apply text-emerald-700 dark:text-emerald-300 font-medium;
   }
 
   .status-unavailable {
-    @apply text-rose-600 dark:text-rose-400;
+    @apply text-rose-700 dark:text-rose-300;
   }
 
   .status-unknown {
-    @apply text-amber-600 dark:text-amber-400;
+    @apply text-amber-800 dark:text-amber-300;
   }
 
   .mobile-menu-item {
@@ -374,7 +388,13 @@
   }
 }
 
-/* Light-mode normalization for legacy dark utility classes inside sub-pages */
+/* Dark-mode solid accent fills with white ink must maintain >= 4.5:1 WCAG AA */
+html.dark .bg-cyber-accent.text-white,
+html.dark .\!bg-cyber-accent.\!text-white {
+  background-color: rgb(var(--ovh-accent-solid)) !important;
+}
+
+/* Light-mode normalization for legacy dark utility classes inside sub-pages (calibrated to WCAG AA >= 4.5:1) */
 html.light .bg-slate-950,
 html.light .bg-slate-950\/50,
 html.light .bg-slate-950\/60,
@@ -415,7 +435,9 @@ html.light .text-slate-200 {
 }
 
 html.light .text-slate-300,
-html.light .text-slate-400 {
+html.light .text-slate-400,
+html.light .text-gray-400,
+html.light .text-zinc-400 {
   color: #475569 !important;
 }
 
@@ -432,23 +454,29 @@ html.light .text-green-400,
 html.light .text-green-300,
 html.light .text-emerald-400,
 html.light .text-emerald-300 {
-  color: #059669 !important;
+  color: #047857 !important;
 }
 
 html.light .text-yellow-400,
 html.light .text-yellow-300,
+html.light .text-yellow-200,
 html.light .text-amber-400,
 html.light .text-amber-300,
+html.light .text-amber-200,
 html.light .text-orange-400,
-html.light .text-orange-300 {
-  color: #d97706 !important;
+html.light .text-orange-300,
+html.light .text-orange-200 {
+  color: #92400e !important;
 }
 
 html.light .text-red-400,
 html.light .text-red-300,
+html.light .text-red-300\/80,
+html.light .text-red-200,
 html.light .text-rose-400,
-html.light .text-rose-300 {
-  color: #e11d48 !important;
+html.light .text-rose-300,
+html.light .text-rose-200 {
+  color: #be123c !important;
 }
 
 html.light .text-purple-400,

@@ -233,9 +233,9 @@ const Dashboard = () => {
               <Activity size={18} />
             </div>
           </div>
-          <div className="mt-4 flex items-center justify-between text-xs text-cyber-muted">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-cyber-muted">
             <span>{t("dashboard.stat.failedOrders", { failed: stats.purchaseFailed })}</span>
-            <Link to="/api-accounts" className="hover:text-cyber-accent transition-colors font-medium">
+            <Link to="/api-accounts" className="hover:text-cyber-accent transition-colors font-medium whitespace-nowrap">
               {t("nav.apiAccounts")} →
             </Link>
           </div>

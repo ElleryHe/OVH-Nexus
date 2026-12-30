@@ -347,6 +347,45 @@ export const frV132Translations: Record<string, string> = {
   'mcp.tool.baremetal_ipmi_reset.desc': 'Réinitialise l’interface et les sessions IPMI (aucune URL KVM temporaire n’est jamais exposée via MCP).',
   'mcp.tool.baremetal_firewall_update.title': 'Configurer le pare-feu Edge & la mitigation Anti-DDoS',
   'mcp.tool.baremetal_firewall_update.desc': 'Bascule la mitigation permanente ou ajoute/supprime des règles Edge Firewall (séquences 0 à 19) sur bm-xx.',
+
+  // Monitor Engine Controls & Target State Tiers
+  'monitor.engineStart': 'Démarrer le moniteur',
+  'monitor.engineStop': 'Arrêter le moniteur',
+  'monitor.engineStarting': 'Démarrage...',
+  'monitor.engineStopping': 'Arrêt...',
+  'monitor.statusRunning': 'En cours',
+  'monitor.statusStopped': 'Arrêté',
+  'monitor.engineStartedToast': 'Moteur de surveillance de stock démarré',
+  'monitor.engineStoppedToast': 'Moteur de surveillance de stock arrêté',
+  'monitor.engineToggleFailed': 'Impossible de basculer le moteur de surveillance',
+  'monitor.stateArmed': 'Commande auto armée',
+  'monitor.stateNotifyOnly': 'Alerte seule',
+  'monitor.stateLegacyPaused': 'En pause (ancien)',
+
+  // Queue-First Layout & Status Labels
+  'queue.addTask': 'Nouvelle tâche',
+  'queue.editTaskTitle': 'Modifier la tâche',
+  'queue.addTaskTitle': 'Ajouter une tâche en file',
+  'queue.closeDrawer': 'Fermer',
+  'queue.status.all': 'Tout',
+  'queue.status.running': 'En cours',
+  'queue.status.pending': 'En attente',
+  'queue.status.paused': 'En pause',
+  'queue.status.completed': 'Terminé',
+  'queue.status.failed': 'Échoué',
+  'queue.failuresBadge': '{count} échecs',
+  'queue.emptyTitle': 'Aucune tâche dans la file de commande',
+  'queue.emptyDesc': 'Créez une tâche pour commander automatiquement un serveur dès son retour en stock.',
+  'queue.emptyFilteredDesc': 'Aucune tâche ne correspond au filtre de statut actif.',
+  'queue.clearStatusFilter': 'Tout afficher',
+
+  // Availability Compact Toolbar
+  'availability.skuHistory': 'Historique SKU',
+  'availability.filtersButton': 'Filtres',
+  'availability.loadingInline': 'Synchronisation du catalogue...',
+  'availability.modelsCount': '{count} modèles',
+  'availability.inStockCount': '{count} en stock',
+  'availability.oneHourCount': '{count} en 1H',
 };
 
 export default frV132Translations;
