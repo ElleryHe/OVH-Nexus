@@ -27,7 +27,7 @@ OVH Nexus 在容器启动时通过 `.env` 文件或 `docker-compose.yml` 中的 
 | `SECRET_KEY` | 否 | *(自动生成)* | 可选的 `ovh_session` HMAC-SHA256 会话签名覆盖密钥。若显式配置，**长度必须不少于 16 位**，不得使用已知弱口令或占位符，且**必须与 `DATA_ENCRYPTION_KEY` 不同**。若省略，系统首次启动时自动生成随机密钥并加密持久化在 `/data/nexus.db`（`kv_settings`）。登出、变更 2FA 或轮换 `API_SECRET_KEY` 重启时，所有历史设备会话均会自动失效。 |
 | `CORS_ORIGINS` | 否 | *(空)* | 逗号分隔的显式跨域白名单，同时用于 Cookie 会话的 CSRF Origin 校验（如前后端分离本地开发时设为 `http://localhost:19999,http://127.0.0.1:19999`）。默认为空（严格仅允许同源请求）。通配符 `*` 永不下发 `Access-Control-Allow-Credentials` 且不会被凭据变更请求信任；生产单二进制同源部署无需设置。 |
 | `ALLOW_PRIVATE_SMTP` | 否 | `false` | 是否允许[通知中心](/zh-cn/features/notification-center/)的出站 SMTP 通知连接本机回环（loopback）、RFC1918 内网及 CGNAT（`100.64.0.0/10`）邮件中继。链路本地与云元数据网段（`169.254.0.0/16`、`fe80::/10`）始终无条件拦截。 |
-| `DOCKER_IMAGE` | 否 | `elleryhe/ovh-nexus:latest` | 供 `docker-compose.yml` 覆盖镜像版本标签（如 `elleryhe/ovh-nexus:1.4.3`）。 |
+| `DOCKER_IMAGE` | 否 | `elleryhe/ovh-nexus:latest` | 供 `docker-compose.yml` 覆盖镜像版本标签（如 `elleryhe/ovh-nexus:1.4.4`）。 |
 
 ## 生成高强度密钥
 

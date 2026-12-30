@@ -9,20 +9,25 @@ All notable changes to **OVH Nexus** are documented in this file following [Keep
 
 ---
 
-## [Unreleased]
+## [1.4.4] - 2026-12-30
 
 ### Added & Improved
-- **APAC Billing Subsidiaries (`SG` / `AU`) & Automatic `ovhSubsidiary` Detection**:
+- **Procurement & Monitoring UI Density Overhaul, Engine Controls & WCAG AA Calibration (#68)**:
+  - **Live Availability Matrix (`/availability`)**: Suppressed redundant unconfigured-API banner on this public page, added inline KPI summary pills, defaulted the SKU change timeline to collapsed, and compressed desktop/mobile filter bars so live server stock cards appear above the fold at `1280×800`.
+  - **Order Queue (`/queue`)**: Restructured to a queue-first layout with clickable status KPI filter chips, 3-tier progress cards (progress bar, 1-second live retry countdown, localized status badges, explicit failure counts), and a slide-over creation/edit drawer.
+  - **Stock Monitor (`/monitor`)**: Added Start/Stop monitor engine toggle (`POST /api/monitor/start|stop`), decoupled public status and subscriptions from OVH API authentication, and introduced distinct operational target state badges (`Auto-Order Armed` / `Notify Only` / `Paused`).
+  - **Shared 8-Tier SLA Badges, WCAG AA Contrast & Mobile Polish**: Extracted `src/lib/availabilityTiers.ts` and `AvailabilityBadge` covering all 8 delivery tiers (`1H-high`, `1H-low`, `24H`, `72H`, `240H`, `480H`, muted `Out`, `—`), separated dark-mode `--ovh-accent-solid` (`#2563EB`) from `--ovh-accent-text` (`#60A5FA`), calibrated light-mode overrides to `>= 4.5:1` WCAG AA contrast, scoped mobile `40px` touch targets, and resolved `390px` mobile and long-label clipping across `AccountManagementPage`, `ServersPage`, `QuickMonitorDialog`, `MCPGatewayPage`, and `Dashboard`.
+- **APAC Billing Subsidiaries (`SG` / `AU`) & Automatic `ovhSubsidiary` Detection (#67)**:
   - Added Singapore (`SG`) and Australia (`AU`) to `ovhclient.SupportedZones()` and the **OVH API Accounts** (`/api-accounts`) subsidiary selector.
   - Extended `POST /api/accounts/resolve-info` and `POST /api/accounts` to expose and automatically apply OVH `/me` `ovhSubsidiary` when creating a new account without an explicit zone override.
-- **Documentation Portal Architecture & Tri-Lingual Parity**:
+- **Documentation Portal Architecture & Tri-Lingual Parity (#63, #64, #65, #66, #67)**:
   - Added hero documentation CTAs and clickable `LinkCard` guide grids on the EN, FR, and ZH-CN splash homepages, plus `Next Steps` / `Related Guides` cross-links across guide pages (#65, #66).
   - Documented the mandatory TOTP 2FA gate (`403 TOTP_SETUP_REQUIRED` / `403 TOTP_STEP_UP_REQUIRED`) across onboarding, credential, and troubleshooting guides (#64), and aligned `docker-compose.yml` & environment variable documentation (`SECRET_KEY`, `CORS_ORIGINS`, `ALLOW_PRIVATE_SMTP`) with runtime defaults (#63).
-  - Added the **MCP AI Gateway** 5th capability pillar to `getting-started/introduction`, removed hardcoded `v1.3.0` labels from architecture SVGs, updated Docker tag examples to `1.4.3`, aligned WebUI labels (`OVH API Accounts`, `System & Security`, sidebar footer switcher), and restored French documentation parity (two-step MCP unpaid ordering flow, `strict`/`sudo` action lists, 14 log `source` modules, and concise French `sidebar.label` frontmatter).
+  - Added the **MCP AI Gateway** 5th capability pillar to `getting-started/introduction`, removed hardcoded `v1.3.0` labels from architecture SVGs, updated Docker tag examples to `1.4.4`, aligned WebUI labels (`OVH API Accounts`, `System & Security`, sidebar footer switcher), and restored French documentation parity (two-step MCP unpaid ordering flow, `strict`/`sudo` action lists, 14 log `source` modules, and concise French `sidebar.label` frontmatter).
 
 ### Fixed
 - **Order Queue Theme Tokens**: Replaced undefined `cyber-*` utility classes in `QueuePage` with valid theme classes for consistent light/dark readability (#62).
-- **Stale Availability Route References**: Updated remaining `/ovh-availability` links to `/availability` across EN, FR, and ZH-CN documentation.
+- **Stale Availability Route References**: Updated remaining `/ovh-availability` links to `/availability` across EN, FR, and ZH-CN documentation (#67).
 - **Documentation Dependabot `EOVERRIDE` Failure**: Switched direct-dependency overrides in `website/package.json` from pinned ranges to reference syntax (`"astro": "$astro"`, `"sharp": "$sharp"`) and removed the no-longer-needed `@napi-rs/wasm-runtime` override, unblocking weekly `npm_and_yarn in /website` Dependabot runs that had been failing silently since 2026-11-30.
 
 ### Dependencies

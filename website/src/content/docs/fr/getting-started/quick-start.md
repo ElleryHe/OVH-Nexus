@@ -100,7 +100,7 @@ Vérifiez l'état de santé du service :
 
 ```bash
 curl -s http://localhost:20000/api/health
-# Résultat attendu : {"status":"ok","version":"1.4.3"}
+# Résultat attendu : {"status":"ok","version":"1.4.4"}
 ```
 
 ## 4. Se Connecter à la Console Web

@@ -3,26 +3,31 @@ title: Changelog
 description: Release history and notable changes for OVH Nexus.
 ---
 
-:::note[Latest Release: v1.4.3]
+:::note[Latest Release: v1.4.4]
 Track official tagged releases and multi-architecture container builds on [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) and [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus).
 :::
 
 All notable changes to **OVH Nexus** are documented on this page following the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.4] - 2026-12-30 — Procurement & Monitoring UI Density Overhaul, WCAG AA Badges, APAC Zones & Tri-Lingual Docs Parity
 
 ### Added & Improved
 
-- **APAC Billing Subsidiaries (`SG` / `AU`) & Auto-Detection**: Added Singapore (`SG`) and Australia (`AU`) to `ovhclient.SupportedZones()` and the **OVH API Accounts** (`/api-accounts`) selector, and extended `POST /api/accounts/resolve-info` and `POST /api/accounts` to expose and auto-apply OVH `/me` `ovhSubsidiary` for new accounts.
-- **Documentation Portal Architecture & Tri-Lingual Parity**:
+- **Procurement & Monitoring UI Density Overhaul, Engine Controls & WCAG AA Calibration (#68)**:
+  - **Live Availability Matrix (`/availability`)**: Suppressed the unconfigured-API banner on this public view, added inline header summary pills, defaulted the SKU change timeline to collapsed, and compressed desktop/mobile filter bars so live stock cards appear above the fold at `1280×800`.
+  - **Order Queue (`/queue`)**: Moved active task monitoring above the fold with clickable status KPI filter chips, 3-tier progress cards (progress bar, live 1-second retry countdown, explicit failure counts), and a slide-over task creation/edit drawer.
+  - **Stock Monitor (`/monitor`)**: Added Start/Stop monitor engine controls (`POST /api/monitor/start|stop`), decoupled public monitor status/subscriptions from OVH API auth, and differentiated target operational states (`Auto-Order Armed` / `Notify Only` / `Paused`).
+  - **Shared 8-Tier SLA Badges, WCAG AA Contrast & Mobile Responsiveness**: Extracted `src/lib/availabilityTiers.ts` and `AvailabilityBadge` (`1H-high`, `1H-low`, `24H`, `72H`, `240H`, `480H`, muted `Out`, `—`), split dark-mode `--ovh-accent-solid` (`#2563EB`) from `--ovh-accent-text` (`#60A5FA`), calibrated light-mode overrides to WCAG AA `>= 4.5:1`, scoped mobile `40px` touch targets, and fixed `390px` mobile and long-label clipping across `AccountManagementPage`, `ServersPage`, `QuickMonitorDialog`, `MCPGatewayPage`, and `Dashboard`.
+- **APAC Billing Subsidiaries (`SG` / `AU`) & Auto-Detection (#67)**: Added Singapore (`SG`) and Australia (`AU`) to `ovhclient.SupportedZones()` and the **OVH API Accounts** (`/api-accounts`) selector, and extended `POST /api/accounts/resolve-info` and `POST /api/accounts` to expose and auto-apply OVH `/me` `ovhSubsidiary` for new accounts.
+- **Documentation Portal Architecture & Tri-Lingual Parity (#63, #64, #65, #66, #67)**:
   - Added hero documentation CTAs and clickable `LinkCard` guide grids across EN, FR, and ZH-CN splash homepages, plus structured `Next Steps` / `Related Guides` cross-links across guide pages (#65, #66).
   - Documented the mandatory TOTP 2FA gate (`403 TOTP_SETUP_REQUIRED` / `403 TOTP_STEP_UP_REQUIRED`) across onboarding, credential, and troubleshooting guides (#64), and aligned `docker-compose.yml` & environment variable docs (`SECRET_KEY`, `CORS_ORIGINS`, `ALLOW_PRIVATE_SMTP`) with runtime defaults (#63).
-  - Added the **MCP AI Gateway** 5th capability pillar to `getting-started/introduction`, removed hardcoded `v1.3.0` labels from architecture SVGs, updated Docker tag examples to `1.4.3`, aligned WebUI navigation labels (`OVH API Accounts`, `System & Security`, sidebar footer switcher), and restored French documentation parity (`mcp-gateway` two-step unpaid ordering flow, `security` concrete `strict`/`sudo` lists, `troubleshooting` 14 `source` modules, and concise French `sidebar.label` frontmatter).
+  - Added the **MCP AI Gateway** 5th capability pillar to `getting-started/introduction`, removed hardcoded `v1.3.0` labels from architecture SVGs, updated Docker tag examples to `1.4.4`, aligned WebUI navigation labels (`OVH API Accounts`, `System & Security`, sidebar footer switcher), and restored French documentation parity (`mcp-gateway` two-step unpaid ordering flow, `security` concrete `strict`/`sudo` lists, `troubleshooting` 14 `source` modules, and concise French `sidebar.label` frontmatter).
 
 ### Fixed
 
 - **Order Queue Theme Tokens**: Replaced undefined `cyber-*` utility classes in `QueuePage` with valid theme classes (#62).
-- **Stale Availability Route References**: Updated remaining `/ovh-availability` links to `/availability` across EN, FR, and ZH-CN documentation.
+- **Stale Availability Route References**: Updated remaining `/ovh-availability` links to `/availability` across EN, FR, and ZH-CN documentation (#67).
 - **Documentation Dependabot `EOVERRIDE` Failure**: Converted `website/package.json` direct-dependency overrides to `"$astro"` and `"$sharp"` references (and dropped the obsolete `@napi-rs/wasm-runtime` override), fixing weekly `/website` Dependabot runs that had silently failed with `EOVERRIDE`.
 
 ### Dependencies
