@@ -42,9 +42,9 @@ If you prefer to restrict the token strictly to the API namespaces used by OVH N
 
 | Feature Group | Methods | Path Patterns |
 | :--- | :--- | :--- |
-| **Account, Orders & SSH Keys** | `GET`, `POST`, `DELETE` | `/me`, `/me/*` |
+| **Account, Orders & SSH Keys** | `GET`, `POST`, `PUT`, `DELETE` | `/me`, `/me/*` |
 | **Shopping Cart & Auto-Ordering** | `GET`, `POST`, `PUT`, `DELETE` | `/order/*` |
-| **Dedicated Server Control & IPMI** | `GET`, `POST`, `PUT` | `/dedicated/server`, `/dedicated/server/*` |
+| **Dedicated Server Control & IPMI** | `GET`, `POST`, `PUT`, `DELETE` | `/dedicated/server`, `/dedicated/server/*` |
 | **OS Installation Templates** | `GET` | `/dedicated/installationTemplate`, `/dedicated/installationTemplate/*` |
 | **VPS Fleet Control** | `GET`, `POST` | `/vps`, `/vps/*` |
 | **IP Edge Firewall & Anti-DDoS** | `GET`, `POST`, `PUT`, `DELETE` | `/ip`, `/ip/*` |
