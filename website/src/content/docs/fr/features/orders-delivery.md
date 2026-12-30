@@ -1,6 +1,8 @@
 ---
 title: Commandes & Pipeline de Livraison en Direct
 description: Suivez vos commandes OVHcloud, récupérez les liens de paiement et observez les 4 étapes de livraison matérielle.
+sidebar:
+  label: Commandes & Livraison
 ---
 
 Une fois qu'une commande est générée (automatiquement par la [file d'achat OVH Nexus](/fr/features/auto-order-queue/) ou manuellement sur le site OVHcloud), la page **Historique & Commandes** (`/history`) permet d'en suivre l'avancement en temps réel via `/me/order` à l'aide de vos [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).

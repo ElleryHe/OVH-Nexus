@@ -52,13 +52,13 @@ If you prefer to restrict the token strictly to the API namespaces used by OVH N
 ## 4. Add Credentials in OVH Nexus
 
 :::caution[Prerequisite: Enable TOTP 2FA First]
-Saving, updating, or deleting OVHcloud API credentials is protected by the `strict` 2FA gatekeeper. Before clicking **Save**, ensure **Two-Factor Authentication (2FA)** is enabled in **Settings → Two-Factor Authentication**—otherwise the request will fail with `403 TOTP_SETUP_REQUIRED`. Every credential save triggers a **strict 6-digit TOTP step-up prompt** requiring a fresh authenticator code (or recovery code). See [Security Best Practices](/operations/security/) for details.
+Saving, updating, or deleting OVHcloud API credentials is protected by the `strict` 2FA gatekeeper. Before clicking **Save**, ensure **Two-Factor Authentication (2FA)** is enabled in **System & Security (`/settings`) → Two-Factor Authentication**—otherwise the request will fail with `403 TOTP_SETUP_REQUIRED`. Every credential save triggers a **strict 6-digit TOTP step-up prompt** requiring a fresh authenticator code (or recovery code). See [Security Best Practices](/operations/security/) for details.
 :::
 
-1. Log in to your OVH Nexus WebUI and ensure TOTP 2FA is enabled in **Settings → Two-Factor Authentication**.
-2. Navigate to **API Accounts** (or **Settings**).
-3. Enter your **App Key**, **App Secret**, **Consumer Key**, select the matching **Endpoint** (`ovh-eu`, `ovh-ca`, or `ovh-us`), and verify the **Zone / Subsidiary** (e.g., `IE`, `FR`, `DE`, `CA`, `SG`, `US`) is auto-detected or set to match your billing subsidiary.
-4. Click **Verify / Save** and enter a fresh 6-digit TOTP (or recovery) code in the strict step-up prompt. OVH Nexus will query `/me` to confirm connectivity and display your `nichandle` and billing subsidiary.
+1. Log in to your OVH Nexus WebUI and ensure TOTP 2FA is enabled in **System & Security (`/settings`) → Two-Factor Authentication**.
+2. Open **OVH API Accounts** (`/api-accounts`) in the sidebar.
+3. Enter your **App Key**, **App Secret**, and **Consumer Key**, select the matching **Endpoint** (`ovh-eu`, `ovh-ca`, or `ovh-us`), and optionally adjust the **Zone / Subsidiary** (e.g., `IE`, `FR`, `DE`, `CA`, `SG`, `AU`, `US`)—if left unchanged, OVH Nexus automatically detects your billing subsidiary (`ovhSubsidiary`) from `/me`.
+4. Click **Save Account** and enter a fresh 6-digit TOTP (or recovery) code in the strict step-up prompt. OVH Nexus queries `/me` to verify connectivity and automatically resolves your `customerCode` / `nichandle`, default alias, and billing subsidiary.
 
 ## Next Steps
 

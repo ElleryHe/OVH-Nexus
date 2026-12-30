@@ -15,12 +15,13 @@ OVH Nexus 在单一控制台内打通了完整生命周期：
 2. **高响应自动化采购**：支持按型号（`planCode` + 机房 + 附加组件）加入采购队列，或直接从实时库存矩阵一键创建指定硬件子配置（`FQN`）监控与自动下单任务，在补货瞬间自动创建购物车并生成订单。
 3. **订单与装机交付可视化**：订单生成后，直接在面板内获取官方支付链接，并实时追踪 4 步硬件交付流水线（`CREATING` → `VALIDATING` → `DELIVERING` → `INSTALLATION`）。
 4. **已购资产深度运维**：集中管控名下所有已购独立服务器与 VPS——支持自定义软硬 RAID / Proxmox ZFS 自动化重装系统、一键注入账户 SSH 公钥、打开 IPMI/KVM 远程终端、配置 IP 边缘防火墙与永久 Anti-DDoS 缓解，以及监控全账户到期续费状态。
+5. **隐私脱敏 MCP AI 网关**：通过 Streamable HTTP（`/api/mcp`）接入 Claude Code、Claude Desktop、Cursor 或 Antigravity，内置双向隐私脱敏、4 级权限沙箱（`L1`–`L4`）与硬编码未支付下单红线（强制 `auto_pay=false`、`quantity=1`）。详见 [MCP AI 网关与隐私沙箱](/zh-cn/features/mcp-gateway/)。
 
 ## 系统架构
 
 OVH Nexus 编译为单一静态 **Go 1.27 二进制文件**（`CGO_ENABLED=0`），内嵌 React SPA 前端与纯 Go SQLite WAL 存储引擎（`elleryhe/ovh-nexus`）：
 
-![OVH Nexus v1.3.0 — Go 单静态二进制系统架构图](../../../../assets/architecture-zh.svg)
+![OVH Nexus — Go 单静态二进制系统架构图](../../../../assets/architecture-zh.svg)
 
 ## 支持的 OVHcloud 区域
 

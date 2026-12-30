@@ -1,9 +1,11 @@
 ---
 title: Matrice de Disponibilité en Direct & Tarification
 description: Consultez le stock bare-metal OVHcloud en temps réel, les spécifications matérielles lisibles et le prix mensuel exact par configuration.
+sidebar:
+  label: Disponibilité & Tarifs
 ---
 
-La **Matrice de Disponibilité OVH en Direct** (`/ovh-availability`) interroge l'API publique `/dedicated/server/datacenter/availabilities` d'OVHcloud et enrichit chaque résultat grâce à `internal/catalog` (`/order/catalog/public/eco` et `/order/catalog/public/baremetal`).
+La **Matrice de Disponibilité OVH en Direct** (`/availability`) interroge l'API publique `/dedicated/server/datacenter/availabilities` d'OVHcloud et enrichit chaque résultat grâce à `internal/catalog` (`/order/catalog/public/eco` et `/order/catalog/public/baremetal`).
 
 :::tip[Aucune clé API requise]
 L'API de disponibilité ainsi que les catalogues Eco et Baremetal sont des points de terminaison publics d'OVHcloud. Vous pouvez consulter les stocks et les tarifs dans tous les datacenters immédiatement après le déploiement d'OVH Nexus.

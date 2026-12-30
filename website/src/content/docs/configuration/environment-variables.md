@@ -27,7 +27,7 @@ OVH Nexus is configured at startup via environment variables defined in `.env` o
 | `SECRET_KEY` | No | *(auto-generated)* | Optional override for the HMAC-SHA256 `ovh_session` signing key. When configured, must be **at least 16 characters**, must not match known weak/placeholder values, and **must differ from `DATA_ENCRYPTION_KEY`**. If omitted, a random key is generated once and persisted encrypted in `/data/nexus.db` (`kv_settings`). Existing sessions are automatically invalidated across all devices on logout, 2FA changes, or when `API_SECRET_KEY` is rotated. |
 | `CORS_ORIGINS` | No | *(empty)* | Comma-separated explicit origins allowed for cross-origin browser requests and cookie CSRF checks (e.g., `http://localhost:19999,http://127.0.0.1:19999` for split local frontend/backend development). Empty by default (strict same-origin only). Wildcard `*` never sends `Access-Control-Allow-Credentials` and is never trusted for authenticated mutations. Not needed in single-binary production where WebUI and `/api/*` share one origin. |
 | `ALLOW_PRIVATE_SMTP` | No | `false` | Allows outbound SMTP notifications in the [Notification Center](/features/notification-center/) to connect to loopback, RFC1918 private, and CGNAT (`100.64.0.0/10`) mail relays. Link-local and cloud metadata ranges (`169.254.0.0/16`, `fe80::/10`) remain unconditionally blocked. |
-| `DOCKER_IMAGE` | No | `elleryhe/ovh-nexus:latest` | Used by `docker-compose.yml` to override the container image tag (e.g., `elleryhe/ovh-nexus:1.4.0`). |
+| `DOCKER_IMAGE` | No | `elleryhe/ovh-nexus:latest` | Used by `docker-compose.yml` to override the container image tag (e.g., `elleryhe/ovh-nexus:1.4.3`). |
 
 ## Generating Strong Keys
 

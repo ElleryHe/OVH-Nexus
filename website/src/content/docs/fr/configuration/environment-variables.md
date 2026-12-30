@@ -27,7 +27,7 @@ OVH Nexus se configure au démarrage du conteneur via les variables d'environnem
 | `SECRET_KEY` | Non | *(auto-généré)* | Clé optionnelle pour signer `ovh_session` (HMAC-SHA256). Lorsqu'elle est définie, elle doit comporter **au moins 16 caractères**, ne correspondre à aucune valeur faible connue et être **différente de `DATA_ENCRYPTION_KEY`**. Si omise, une clé aléatoire est générée une fois et chiffrée dans `/data/nexus.db` (`kv_settings`). La déconnexion, les modifications 2FA ou la rotation de `API_SECRET_KEY` révoquent immédiatement toutes les sessions existantes. |
 | `CORS_ORIGINS` | Non | *(vide)* | Liste d'origines explicites autorisées (séparées par des virgules) pour le CORS avec identifiants et la validation CSRF (ex. `http://localhost:19999,http://127.0.0.1:19999` en développement local séparé). Vide par défaut (même origine stricte uniquement). Le joker `*` n'envoie jamais `Access-Control-Allow-Credentials` et n'est pas accepté pour les requêtes authentifiées. Inutile en production mono-binaire sur la même origine. |
 | `ALLOW_PRIVATE_SMTP` | Non | `false` | Autorise les notifications SMTP sortantes du [Centre de Notifications](/fr/features/notification-center/) à se connecter aux relais locaux (loopback), privés RFC1918 et CGNAT (`100.64.0.0/10`). Les plages link-local et de métadonnées cloud (`169.254.0.0/16`, `fe80::/10`) restent bloquées de manière inconditionnelle. |
-| `DOCKER_IMAGE` | Non | `elleryhe/ovh-nexus:latest` | Permet de remplacer le tag de l'image dans `docker-compose.yml` (ex. `elleryhe/ovh-nexus:1.4.0`). |
+| `DOCKER_IMAGE` | Non | `elleryhe/ovh-nexus:latest` | Permet de remplacer le tag de l'image dans `docker-compose.yml` (ex. `elleryhe/ovh-nexus:1.4.3`). |
 
 ## Générer des Clés Robustes
 

@@ -35,6 +35,22 @@ func TestEndpointZoneAndIAMHelpers(t *testing.T) {
 	if got := EndpointBaseURL(EndpointUS); got != "https://api.us.ovhcloud.com" {
 		t.Fatalf("unexpected US URL: %q", got)
 	}
+	zones := SupportedZones()
+	zoneSet := make(map[string]bool, len(zones))
+	for _, z := range zones {
+		zoneSet[z] = true
+	}
+	for _, required := range []string{"IE", "FR", "CA", "US", "SG", "AU"} {
+		if !zoneSet[required] {
+			t.Fatalf("expected SupportedZones() to include %q, got %v", required, zones)
+		}
+		if !IsSupportedZone(required) {
+			t.Fatalf("expected IsSupportedZone(%q) to be true", required)
+		}
+	}
+	if !IsSupportedZone("sg") || !IsSupportedZone("au") {
+		t.Fatal("expected IsSupportedZone to handle lowercase SG/AU")
+	}
 }
 
 func TestPoolClientResolutionAndPublicHTTP(t *testing.T) {

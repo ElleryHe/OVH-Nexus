@@ -5,6 +5,31 @@ import { useAPI } from "@/context/APIContext";
 import { api } from "@/utils/apiClient";
 import { toast } from "sonner";
 
+const ZONE_OPTIONS: ReadonlyArray<{ code: string; label: string }> = [
+  { code: "IE", label: "爱尔兰 (IE)" },
+  { code: "FR", label: "法国 (FR)" },
+  { code: "GB", label: "英国 (GB)" },
+  { code: "DE", label: "德国 (DE)" },
+  { code: "ES", label: "西班牙 (ES)" },
+  { code: "PT", label: "葡萄牙 (PT)" },
+  { code: "IT", label: "意大利 (IT)" },
+  { code: "PL", label: "波兰 (PL)" },
+  { code: "FI", label: "芬兰 (FI)" },
+  { code: "LT", label: "立陶宛 (LT)" },
+  { code: "CZ", label: "捷克 (CZ)" },
+  { code: "NL", label: "荷兰 (NL)" },
+  { code: "CA", label: "加拿大 (CA)" },
+  { code: "US", label: "美国 (US)" },
+  { code: "SG", label: "新加坡 (SG)" },
+  { code: "AU", label: "澳大利亚 (AU)" },
+];
+
+const defaultZoneForEndpoint = (endpoint: string): string => {
+  if (endpoint === "ovh-us") return "US";
+  if (endpoint === "ovh-ca") return "CA";
+  return "IE";
+};
+
 const APIAccountsPage = () => {
   const { accounts, currentAccountId, defaultAccountId, setCurrentAccount, refreshAccounts, checkAuthentication } = useAPI();
   const [totpEnabled, setTotpEnabled] = useState<boolean | null>(null);
@@ -17,6 +42,7 @@ const APIAccountsPage = () => {
     endpoint: "ovh-eu",
     zone: "IE",
   });
+  const [zoneTouched, setZoneTouched] = useState(false);
   const [showValues, setShowValues] = useState({ appKey: false, appSecret: false, consumerKey: false });
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string>("");
@@ -43,6 +69,15 @@ const APIAccountsPage = () => {
 
   const onChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    if (name === "zone") {
+      setZoneTouched(true);
+      setForm(prev => ({ ...prev, zone: value }));
+      return;
+    }
+    if (name === "endpoint" && !editingId && !zoneTouched) {
+      setForm(prev => ({ ...prev, endpoint: value, zone: defaultZoneForEndpoint(value) }));
+      return;
+    }
     setForm(prev => ({ ...prev, [name]: value }));
   };
 
@@ -52,6 +87,7 @@ const APIAccountsPage = () => {
 
   const fillFromAccount = (acc: any) => {
     setEditingId(acc.id);
+    setZoneTouched(false);
     setForm({
       id: acc.id || "",
       alias: acc.alias || "",
@@ -65,6 +101,7 @@ const APIAccountsPage = () => {
 
   const resetForm = () => {
     setEditingId("");
+    setZoneTouched(false);
     setForm({ id: "", alias: "", appKey: "", appSecret: "", consumerKey: "", endpoint: "ovh-eu", zone: "IE" });
   };
 
@@ -83,9 +120,10 @@ const APIAccountsPage = () => {
 
     setSaving(true);
     try {
-      // 新建账户时自动解析账户ID与别名
+      // 新建账户时自动解析账户ID、别名与结算子区域 (ovhSubsidiary)
       let idVal = form.id;
       let aliasVal = form.alias;
+      let zoneVal = form.zone;
       if (!editing && complete) {
         try {
           const r = await api.post('/accounts/resolve-info', {
@@ -99,9 +137,18 @@ const APIAccountsPage = () => {
             if (!aliasVal) {
               aliasVal = r.data.email || idVal || '';
             }
+            const detectedSubsidiary = typeof r.data.ovhSubsidiary === 'string'
+              ? r.data.ovhSubsidiary.trim().toUpperCase()
+              : '';
+            if (!zoneTouched && detectedSubsidiary) {
+              zoneVal = detectedSubsidiary;
+            }
           }
         } catch {
-          // Optional account metadata auto-fill; user can still submit manually
+          // Optional account metadata auto-fill; let backend resolve /me ovhSubsidiary if zone wasn't explicitly chosen
+          if (!zoneTouched) {
+            zoneVal = '';
+          }
         }
       }
 
@@ -109,7 +156,7 @@ const APIAccountsPage = () => {
         id: idVal,
         alias: aliasVal,
         endpoint: form.endpoint,
-        zone: form.zone,
+        zone: zoneVal,
       };
       if (form.appKey) payload.appKey = form.appKey;
       if (form.appSecret) payload.appSecret = form.appSecret;
@@ -315,22 +362,14 @@ const APIAccountsPage = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-cyber-muted mb-0.5">OVH 子公司 (ZONE)</label>
-                  <p className="text-xs text-cyber-muted mb-1">默认: IE (欧洲区), CA (加拿大), US (美国)</p>
+                  <p className="text-xs text-cyber-muted mb-1">默认自动识别 `/me` 所属子公司（支持 EU / CA / US / SG / AU）</p>
                   <select name="zone" value={form.zone} onChange={onChange} className="cyber-input w-full">
-                    <option value="IE">爱尔兰 (IE)</option>
-                    <option value="FR">法国 (FR)</option>
-                    <option value="GB">英国 (GB)</option>
-                    <option value="DE">德国 (DE)</option>
-                    <option value="ES">西班牙 (ES)</option>
-                    <option value="PT">葡萄牙 (PT)</option>
-                    <option value="IT">意大利 (IT)</option>
-                    <option value="PL">波兰 (PL)</option>
-                    <option value="FI">芬兰 (FI)</option>
-                    <option value="LT">立陶宛 (LT)</option>
-                    <option value="CZ">捷克 (CZ)</option>
-                    <option value="NL">荷兰 (NL)</option>
-                    <option value="CA">加拿大 (CA)</option>
-                    <option value="US">美国 (US)</option>
+                    {ZONE_OPTIONS.map((opt) => (
+                      <option key={opt.code} value={opt.code}>{opt.label}</option>
+                    ))}
+                    {form.zone && !ZONE_OPTIONS.some((opt) => opt.code === form.zone) && (
+                      <option value={form.zone}>{form.zone}</option>
+                    )}
                   </select>
                 </div>
                 <div className="flex items-end gap-2">

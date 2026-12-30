@@ -1,6 +1,8 @@
 ---
 title: Persistance des Données & Sauvegarde
 description: Architecture mono-volume SQLite WAL, chiffrement colonne par colonne et procédures de sauvegarde.
+sidebar:
+  label: Persistance & Sauvegarde
 ---
 
 OVH Nexus regroupe l'ensemble de la configuration, des secrets chiffrés, des files d'achat, des états de veille et des journaux structurés dans **un unique volume persistant (`./data:/data`)** géré par une base **SQLite embarquée pure Go en mode WAL** (`/data/nexus.db`).

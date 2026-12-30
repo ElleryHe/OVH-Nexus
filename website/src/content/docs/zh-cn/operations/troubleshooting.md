@@ -60,13 +60,13 @@ docker compose up -d
 
 **原因**：`Consumer Key` 已过期，或在申请 Token 时未勾选对应的请求方法与路径权限（例如漏掉了 `GET /vps*` 或 `POST /order/*`）。
 
-**解决方法**：前往对应区域的 `/createToken/` 页面重新生成包含 `GET /*`、`POST /*`、`PUT /*`、`DELETE /*` 权限的凭据（参见 [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/)），并在 **API 账户管理**中更新保存。
+**解决方法**：前往对应区域的 `/createToken/` 页面重新生成包含 `GET /*`、`POST /*`、`PUT /*`、`DELETE /*` 权限的凭据（参见 [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/)），并在 **OVH API 账户**（`/api-accounts`）中更新保存。
 
 ### 6. 如何强制刷新公开目录与价格缓存？
 
 OVH Nexus 会将公开 Eco 与 Baremetal 目录缓存 12 小时。如需立即强制重新拉取最新价格：
 
-- 在[全球实时库存矩阵](/zh-cn/features/availability-matrix/)（`/ovh-availability`）页面点击**刷新**按钮，或执行 `docker compose restart`。
+- 在[全球实时库存矩阵](/zh-cn/features/availability-matrix/)（`/availability`）页面点击**刷新**按钮，或执行 `docker compose restart`。
 
 ### 7. SMTP 测试或告警报错 `smtp target address is blocked by outbound network security policy`
 
@@ -87,7 +87,7 @@ docker compose up -d
 - **`403 TOTP_STEP_UP_REQUIRED`**：已启用 2FA，但当前请求未附带有效的二次验证码。`strict` 级操作每次请求都必须提供最新的 6 位 TOTP 动态码（或应急恢复码）；`sudo` 级操作在 5 分钟 Sudo 提权窗口过期后需要重新验证。
 
 **解决方法**：
-1. **针对 `403 TOTP_SETUP_REQUIRED`**：前往 Web 控制台的 **系统设置 → 双因素认证**，完成验证器绑定并将 **8 个一次性应急恢复码** 离线保存，然后重试原操作。
+1. **针对 `403 TOTP_SETUP_REQUIRED`**：前往 Web 控制台的 **系统与安全设置（`/settings`）→ 双因素认证**，完成验证器绑定并将 **8 个一次性应急恢复码** 离线保存，然后重试原操作。
 2. **针对 `403 TOTP_STEP_UP_REQUIRED`**：在验证弹窗中输入验证器 App 当前生成的 6 位动态码（或未使用的应急恢复码）并重新提交。若同一 30 秒周期内的动态码刚刚使用过，请等待下一组 6 位动态码刷新后再试（防重放机制会拒绝重复使用的动态码）。
 
 关于 `strict` 与 `sudo` 分级操作的完整说明，请参阅 [安全架构与加固建议](/zh-cn/operations/security/)。

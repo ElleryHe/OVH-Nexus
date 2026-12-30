@@ -57,9 +57,10 @@ func effectiveDefaultAccountID(accounts []store.OVHAccount) string {
 }
 
 type ovhMeProfile struct {
-	CustomerCode string `json:"customerCode"`
-	Nichandle    string `json:"nichandle"`
-	Email        string `json:"email"`
+	CustomerCode  string `json:"customerCode"`
+	Nichandle     string `json:"nichandle"`
+	Email         string `json:"email"`
+	OvhSubsidiary string `json:"ovhSubsidiary"`
 }
 
 func (s *Service) fetchOVHMe(ctx context.Context, endpoint, appKey, appSecret, consumerKey string) (*ovhMeProfile, error) {
@@ -163,6 +164,8 @@ func (s *Service) HandleUpsertAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	endpoint = ovhclient.NormalizeEndpoint(endpoint)
 
+	var resolvedSubsidiary string
+
 	if accID == "" {
 		if appKey == "" || appSecret == "" || consumerKey == "" {
 			writeSuccessError(w, http.StatusBadRequest, "Account ID is missing and complete OVH credentials were not provided")
@@ -175,6 +178,7 @@ func (s *Service) HandleUpsertAccount(w http.ResponseWriter, r *http.Request) {
 			writeSuccessError(w, http.StatusBadRequest, msg)
 			return
 		}
+		resolvedSubsidiary = strings.ToUpper(strings.TrimSpace(me.OvhSubsidiary))
 		accID = strings.TrimSpace(me.CustomerCode)
 		if accID == "" {
 			accID = strings.TrimSpace(me.Nichandle)
@@ -209,6 +213,7 @@ func (s *Service) HandleUpsertAccount(w http.ResponseWriter, r *http.Request) {
 			writeSuccessError(w, http.StatusBadRequest, msg)
 			return
 		}
+		resolvedSubsidiary = strings.ToUpper(strings.TrimSpace(me.OvhSubsidiary))
 		cc := strings.TrimSpace(me.CustomerCode)
 		nh := strings.TrimSpace(me.Nichandle)
 		if (cc != "" || nh != "") && accID != cc && accID != nh {
@@ -241,6 +246,9 @@ func (s *Service) HandleUpsertAccount(w http.ResponseWriter, r *http.Request) {
 	zone := strings.TrimSpace(body.Zone)
 	if zone == "" {
 		zone = prevZone
+	}
+	if zone == "" && ovhclient.IsSupportedZone(resolvedSubsidiary) {
+		zone = resolvedSubsidiary
 	}
 	zone = ovhclient.NormalizeZone(zone, endpoint)
 
@@ -396,10 +404,11 @@ func (s *Service) HandleResolveAccountInfo(w http.ResponseWriter, r *http.Reques
 		customerCode = strings.TrimSpace(me.Nichandle)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"success":      true,
-		"customerCode": customerCode,
-		"email":        strings.TrimSpace(me.Email),
-		"nichandle":    strings.TrimSpace(me.Nichandle),
+		"success":       true,
+		"customerCode":  customerCode,
+		"email":         strings.TrimSpace(me.Email),
+		"nichandle":     strings.TrimSpace(me.Nichandle),
+		"ovhSubsidiary": strings.ToUpper(strings.TrimSpace(me.OvhSubsidiary)),
 	})
 }
 

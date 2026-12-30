@@ -25,7 +25,7 @@ OVH Nexus 涉及高价值云基础设施管理与自动下单权限，因此其 
    - 容器启动时，Alpine 入口脚本（`/usr/local/bin/docker-entrypoint.sh`）自动将 `/data` 权限收紧为 `0700`，并通过 `su-exec` 就地降权至非 Root 用户 `PUID:PGID`（默认 `65532:65532`，`nexus:nexus`）再拉起 `ovh-nexus`，后者以 `0600` 权限打开 `/data/nexus.db`；同时原生支持 Kubernetes `runAsNonRoot: true`（`id -u != 0`）。
    - 所有落盘敏感凭据（`app_key`、`app_secret`、`consumer_key`、Telegram Token、SMTP 密码、TOTP 种子与 `session_secret`）均通过独立的 `DATA_ENCRYPTION_KEY`（`HKDF-SHA256` + `AES-256-GCM`）加密为 `enc:v1:<nonce>:<ciphertext>` 密文，并在初始化完成后清除内存中的原始主密钥；MCP 网关令牌与 TOTP 应急恢复码仅存储不可逆的 `SHA-256` 哈希。
 8. **RFC 6238 TOTP 双因素认证与分级高危操作门禁 (`internal/auth`)**：
-   - **未启用 2FA 时强制锁定高危操作**：在「系统设置 → 双因素认证」完成绑定前，所有高危操作（独服/VPS 重启、系统重装、退订销毁、过户转移、IPMI 控制台、防火墙变更、API 密钥增删改、开启自动扣款或放弃撤回权、MCP L3 运维工具）均被安全门禁拦截（`403 TOTP_SETUP_REQUIRED`）。
+   - **未启用 2FA 时强制锁定高危操作**：在「系统与安全设置（`/settings`）→ 双因素认证」完成绑定前，所有高危操作（独服/VPS 重启、系统重装、退订销毁、过户转移、IPMI 控制台、防火墙变更、API 密钥增删改、开启自动扣款或放弃撤回权、MCP L3 运维工具）均被安全门禁拦截（`403 TOTP_SETUP_REQUIRED`）。
    - **Strict / Sudo 双层 Step-Up 验证**：
      - **`strict` 级（每次必验）**：重装系统、服务销毁、过户转移、修改 API 密钥、关闭 2FA 等不可逆操作，每次请求均须输入最新 6 位动态码（内置 30 秒窗口防重放）或应急恢复码。
      - **`sudo` 级（5 分钟免重复输入）**：硬件重启、救援模式、IPMI 控制台、边缘防火墙、MCP 配置变更以及开启自动扣款/放弃撤回权，验证一次后授予当前会话 **5 分钟 Sudo 提权窗口**。
@@ -37,7 +37,7 @@ OVH Nexus 涉及高价值云基础设施管理与自动下单权限，因此其 
 ## 生产环境自托管加固清单
 
 - [ ] 分别生成至少 24 字节的强随机 `API_SECRET_KEY`（`openssl rand -hex 24`）与独立的 32 字节 `DATA_ENCRYPTION_KEY`（`openssl rand -hex 32`），详见 [环境变量参考](/zh-cn/configuration/environment-variables/)。
-- [ ] 首次登录面板后，立即前往「API 与系统设置」绑定 **2FA 双因素认证**（参见 [30 秒快速开始](/zh-cn/getting-started/quick-start/)），并将 8 个一次性应急恢复码离线保存在密码管理器中。
+- [ ] 首次登录面板后，立即前往「系统与安全设置（`/settings`）」绑定 **2FA 双因素认证**（参见 [30 秒快速开始](/zh-cn/getting-started/quick-start/)），并将 8 个一次性应急恢复码离线保存在密码管理器中。
 - [ ] 在 `docker-compose.yml` 中将容器端口仅绑定在回环地址（`127.0.0.1:20000:8080`），并通过 Caddy、Nginx 或 Cloudflare Tunnel 提供 HTTPS 访问（参见 [反向代理与 HTTPS 配置](/zh-cn/getting-started/reverse-proxy/)）。
 - [ ] 通过 HTTPS 反向代理访问时，在 `.env` 中设置 `COOKIE_SECURE=true` 并正确配置 `TRUSTED_PROXIES`（参见 [环境变量参考](/zh-cn/configuration/environment-variables/)）。
 - [ ] 收紧宿主机上的 `.env` 文件权限（`chmod 600 .env`）并将 `.env` 与 `./data/` 一并备份（参见 [数据持久化与备份恢复](/zh-cn/configuration/data-persistence/)）；容器启动脚本会自动将 `/data` 设为 `0700`（`PUID:PGID`，默认 `65532:65532`），`ovh-nexus` 会将 `/data/nexus.db` 设为 `0600`。

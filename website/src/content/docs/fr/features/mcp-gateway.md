@@ -1,6 +1,8 @@
 ---
 title: Passerelle IA MCP & Sandbox de Confidentialité
 description: Connectez Claude Code, Claude Desktop, Cursor ou Antigravity à OVH Nexus via le protocole MCP avec pseudonymisation bidirectionnelle et interdiction stricte du paiement automatique.
+sidebar:
+  label: Passerelle IA MCP
 ---
 
 La **Passerelle IA MCP** (`/mcp`, propulsée par `internal/mcp`) expose un point de terminaison **Model Context Protocol (MCP) Streamable HTTP** intégré (`/api/mcp`, JSON-RPC 2.0), inspiré de l'ergonomie de l'[OVHcloud CLI officielle (`ovh/ovhcloud-cli`)](https://github.com/ovh/ovhcloud-cli).
@@ -42,9 +44,26 @@ Lorsque l'IA appelle un outil avec un alias (par ex. `baremetal_get(server="bm-0
 
 ---
 
+## Flux de Commande Non Payée en Deux Étapes
+
+Lorsque le niveau **L2 Commande Non Payée** (`procurement`) est activé :
+
+1. **Étape 1 — Devis en Temps Réel (`order_quote`)** :
+   L'IA appelle `order_quote(plan_code="24ska01", datacenter="gra", options=[...])`. OVH Nexus interroge le tarif réel du panier OVHcloud et délivre un **`quote_id` à usage unique valable 5 minutes** sans passer de commande.
+2. **Étape 2 — Confirmation Utilisateur & Commande Non Payée (`order_create_unpaid`)** :
+   Après votre confirmation du tarif dans la conversation, l'IA appelle `order_create_unpaid(quote_id="q_...")`.
+   - `auto_pay` est **verrouillé en dur à `false`** dans le code Go.
+   - `quantity` est **verrouillé en dur à `1`**.
+   - Un plafond horaire glissant (`hourlyOrderLimit`, par défaut `5 commandes/heure`) empêche toute boucle incontrôlée.
+   - L'URL de paiement générée est **supprimée de la réponse renvoyée à l'IA** et transmise uniquement à votre [Centre de Notifications Multi-Canaux](/fr/features/notification-center/) (`Telegram` / `Email`) ainsi qu'à l'onglet [Commandes & Pipeline de Livraison en Direct](/fr/features/orders-delivery/).
+
+---
+
 ## Configuration des Clients IA
 
-Dans **WebUI → Passerelle IA MCP (`/mcp`)**, le générateur de configuration propose deux modes de copie : **Fichier Complet** (`Full Config File`) pour un fichier `mcp.json` / `mcp_config.json` vierge, ou **Entrée Serveur Uniquement** (`Server Entry Only`, copiant uniquement l'objet `"ovh-nexus": { ... }` avec rappel d'ajouter une virgule `,` après l'entrée précédente lors de l'insertion dans un bloc `mcpServers` existant). Pour un accès distant, remplacez `http://localhost:20000` par votre domaine [Reverse Proxy & HTTPS](/fr/getting-started/reverse-proxy/).
+1. Ouvrez **WebUI → Passerelle IA MCP (`/mcp`)**, activez **Activer la passerelle** et copiez votre jeton Bearer `nxs_mcp_...`.
+2. Dans le **Générateur de Configuration Client**, choisissez entre **Fichier Complet** (`Full Config File`, pour créer un fichier `mcp.json` / `mcp_config.json` autonome) ou **Entrée Serveur Uniquement** (`Server Entry Only`, copiant uniquement l'objet `"ovh-nexus": { ... }` avec rappel d'ajouter une virgule `,` après l'entrée précédente lors de l'insertion dans un bloc `mcpServers` existant).
+3. Ajoutez le point de terminaison dans votre client IA préféré (pour un accès distant, remplacez `http://localhost:20000` par votre domaine [Reverse Proxy & HTTPS](/fr/getting-started/reverse-proxy/)) :
 
 ### Claude Code (CLI)
 

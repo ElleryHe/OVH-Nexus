@@ -15,12 +15,13 @@ OVH Nexus unifies the entire lifecycle in one web interface:
 2. **Automated Procurement**: Queue target server configurations (`planCode`, datacenter, memory, storage, addons) or subscribe to restock alerts so orders are placed automatically the moment inventory appears.
 3. **Order & Delivery Visibility**: Once an order is generated, track payment status and watch the 4-stage physical provisioning pipeline (`CREATING` → `VALIDATING` → `DELIVERING` → `INSTALLATION`) directly in the console.
 4. **Day-2 Infrastructure Control**: Manage your delivered Dedicated Servers and VPS instances—reinstall OS templates with custom RAID/ZFS and SSH keys, open IPMI/KVM consoles, configure IP Edge Firewall rules, and monitor service expiration dates.
+5. **Privacy-Shielded MCP AI Gateway**: Connect Claude Code, Claude Desktop, Cursor, or Antigravity via Streamable HTTP (`/api/mcp`) with bidirectional alias obfuscation, 4-tier permissions (`L1`–`L4`), and hardcoded unpaid-order guardrails (`auto_pay=false`, `quantity=1`). See [MCP AI Gateway & Privacy Sandbox](/features/mcp-gateway/).
 
 ## System Architecture
 
 OVH Nexus is compiled into a **single static Go 1.27 binary** (`CGO_ENABLED=0`) embedded with the React SPA and pure-Go SQLite WAL storage (`elleryhe/ovh-nexus`):
 
-![OVH Nexus v1.3.0 — Go Single Static Binary Architecture](../../../assets/architecture-en.svg)
+![OVH Nexus — Go Single Static Binary Architecture](../../../assets/architecture-en.svg)
 
 ## Supported OVHcloud Regions
 
