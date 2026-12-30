@@ -87,7 +87,7 @@ services:
 ```
 
 :::tip[Durcissement sur VPS Public]
-Sur un VPS public placé derrière un reverse proxy HTTPS (Nginx, Caddy ou Traefik), liez le port uniquement à l'interface locale (`"127.0.0.1:20000:8080"`) plutôt qu'à `"20000:8080"` afin de ne pas exposer directement le port `20000` sur Internet.
+Sur un VPS public placé derrière un reverse proxy HTTPS (Nginx, Caddy ou Traefik), liez le port uniquement à l'interface locale (`"127.0.0.1:20000:8080"`) plutôt qu'à `"20000:8080"` afin de ne pas exposer directement le port `20000` sur Internet. Consultez [Reverse Proxy & HTTPS](/fr/getting-started/reverse-proxy/) pour les exemples complets de configuration.
 :::
 
 ## 3. Démarrer le Conteneur
@@ -124,3 +124,10 @@ Tant que le 2FA TOTP n'est pas activé, l'ajout ou la suppression de comptes API
 :::tip[Surveillance publique vs configuration des comptes API]
 Dès la connexion, vous pouvez utiliser les fonctionnalités publiques — **Matrice de Disponibilité en Direct**, **Veille des Changements SKU** et **Centre de Notifications** — sans activer le 2FA ni configurer de clé API OVHcloud. Pour gérer vos serveurs achetés, suivre vos commandes ou automatiser vos achats, activez d'abord le 2FA TOTP (voir [Recommandations de Sécurité](/fr/operations/security/)) puis ajoutez vos clés dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
 :::
+
+## Prochaines Étapes
+
+- Exposez OVH Nexus en toute sécurité en HTTPS avec Caddy, Nginx ou Cloudflare Tunnel dans [Reverse Proxy & HTTPS](/fr/getting-started/reverse-proxy/).
+- Passez en revue les niveaux de vérification 2FA et la liste de contrôle de production dans [Recommandations de Sécurité](/fr/operations/security/).
+- Découvrez l'ensemble des options `.env` prises en charge dans [Variables d'Environnement](/fr/configuration/environment-variables/).
+- Diagnostiquez les erreurs de démarrage, de cookies ou d'identifiants API dans [Journaux & Dépannage](/fr/operations/troubleshooting/).

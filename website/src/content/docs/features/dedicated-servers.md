@@ -3,7 +3,11 @@ title: Dedicated Server Fleet Control
 description: Manage OVHcloud bare-metal servers, IPMI/KVM consoles, OS reinstallation, SSH keys, and IP Edge Firewall.
 ---
 
-The **Dedicated Server Control** module (`/server-control`) provides day-to-day operational control over all bare-metal servers (`Kimsufi`, `So you Start`, `Rise`, `Advance`, `Scale`, `High Grade`) under your active OVHcloud account.
+The **Dedicated Server Control** module (`/server-control`) provides day-to-day operational control over all bare-metal servers (`Kimsufi`, `So you Start`, `Rise`, `Advance`, `Scale`, `High Grade`) under your active OVHcloud account (requires configured [OVHcloud API Credentials](/configuration/ovh-api-credentials/) and supports [Multi-Account Management](/configuration/multi-account/)).
+
+:::note[2FA Verification for High-Risk Actions]
+Reboots, rescue mode, IPMI access, and IP firewall changes require `sudo`-tier 2FA verification, while OS reinstallation requires `strict`-tier 2FA verification. See [Security Best Practices](/operations/security/).
+:::
 
 ## Hardware Inventory & MRTG Telemetry
 
@@ -40,3 +44,11 @@ Manage OVHcloud's network-level Edge Firewall (`/ip/{ip}/firewall`) and VAC Anti
 - **Edge Firewall Toggle**: Enable or disable the hardware edge firewall on any IPv4 address attached to the server.
 - **Rule Management (Sequence `0–19`)**: Add or delete rules with `permit` or `deny` action, protocol (`tcp`, `udp`, `icmp`, `ipv4`), source CIDR (or any), destination port, and TCP flags (`syn`, `established`).
 - **Permanent Anti-DDoS Mitigation**: View mitigation status (`auto` vs `permanent`) and toggle permanent VAC mitigation (`/ip/{ip}/mitigation`) for latency-sensitive or game workloads.
+
+## Related Guides
+
+- Generate API tokens with bare-metal and IP permissions in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+- Switch between regional OVHcloud accounts in [Multi-Account Management](/configuration/multi-account/).
+- Review `strict` and `sudo` 2FA requirements for server actions in [Security Best Practices](/operations/security/).
+- Track expiration dates and auto-renewal status in [Services Expiration & Renewal Matrix](/features/renewals/).
+- Manage virtual private servers in [VPS Fleet & Stock Monitor](/features/vps/).

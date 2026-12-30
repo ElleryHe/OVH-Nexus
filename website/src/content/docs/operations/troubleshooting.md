@@ -48,7 +48,7 @@ docker compose up -d
 
 **Cause**: `COOKIE_SECURE=true` is enabled in `.env`, while you are accessing the console over plain `http://localhost:20000` or `http://<ip>:20000`. Browsers refuse to store or send `Secure` cookies over unencrypted HTTP.
 
-**Fix**: Either access the console via your `https://` reverse proxy domain, or set `COOKIE_SECURE=false` in `.env` when accessing over plain HTTP on a trusted local network.
+**Fix**: Either access the console via your `https://` [reverse proxy](/getting-started/reverse-proxy/) domain, or set `COOKIE_SECURE=false` in `.env` (see [Environment Variables](/configuration/environment-variables/)) when accessing over plain HTTP on a trusted local network.
 
 ### 4. `429 Too Many Requests` When Signing In
 
@@ -66,7 +66,7 @@ docker compose up -d
 
 OVH Nexus caches public Eco and Baremetal catalogs for 12 hours. To force an immediate re-fetch of commercial names and prices:
 
-- Click **Refresh** in the **Live Availability Matrix** (`/ovh-availability`), or restart the container (`docker compose restart`).
+- Click **Refresh** in the [Live Availability Matrix](/features/availability-matrix/) (`/ovh-availability`), or restart the container (`docker compose restart`).
 
 ### 7. SMTP Test or Alert Fails with `smtp target address is blocked by outbound network security policy`
 
@@ -91,3 +91,11 @@ Link-local and cloud metadata destinations cannot be bypassed even when `ALLOW_P
 2. **For `403 TOTP_STEP_UP_REQUIRED`**: Enter a fresh 6-digit TOTP code from your authenticator app (or an unused recovery code) in the verification prompt and submit again. If you just used a code in the same 30-second window, wait for the next 6-digit code to generate (anti-replay protection rejects reused codes).
 
 For the full list of `strict` vs. `sudo` actions, see [Security Best Practices](/operations/security/).
+
+## Related Guides
+
+- Check all required and optional `.env` variables in [Environment Variables](/configuration/environment-variables/).
+- Verify HTTPS cookie, SSE, and `TRUSTED_PROXIES` configuration in [Reverse Proxy & HTTPS](/getting-started/reverse-proxy/).
+- Inspect `/data/nexus.db` permissions and backup procedures in [Data Persistence & Backup](/configuration/data-persistence/).
+- Review rate limiting and 2FA step-up rules in [Security Best Practices](/operations/security/).
+- Browse answers to common operational questions in [Frequently Asked Questions (FAQ)](/operations/faq/).

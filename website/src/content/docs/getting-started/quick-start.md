@@ -87,7 +87,7 @@ services:
 ```
 
 :::tip[Public VPS Hardening]
-On a public VPS behind an HTTPS reverse proxy (Nginx, Caddy, or Traefik), bind the port to loopback (`"127.0.0.1:20000:8080"`) instead of `"20000:8080"` so port `20000` is not exposed directly to the public internet.
+On a public VPS behind an HTTPS reverse proxy (Nginx, Caddy, or Traefik), bind the port to loopback (`"127.0.0.1:20000:8080"`) instead of `"20000:8080"` so port `20000` is not exposed directly to the public internet. See [Reverse Proxy & HTTPS](/getting-started/reverse-proxy/) for complete proxy configurations.
 :::
 
 ## 3. Start the Container
@@ -124,3 +124,10 @@ Until TOTP 2FA is enabled, saving or deleting OVHcloud API accounts (`POST /api/
 :::tip[Public Monitoring vs. API Account Setup]
 Immediately after logging in, you can use public monitoring features—**Live Availability Matrix**, **Public SKU Change Watcher**, and **Notification Center**—without enabling 2FA or adding an OVHcloud API key. To manage purchased servers, track orders, or run automated purchases, enable TOTP 2FA first (see [Security Best Practices](/operations/security/)) and then add your keys in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
 :::
+
+## Next Steps
+
+- Expose OVH Nexus safely over HTTPS with Caddy, Nginx, or Cloudflare Tunnel in [Reverse Proxy & HTTPS](/getting-started/reverse-proxy/).
+- Review the 2FA verification tiers and production hardening checklist in [Security Best Practices](/operations/security/).
+- Explore all supported `.env` options and tuning flags in [Environment Variables](/configuration/environment-variables/).
+- Diagnose startup, cookie, or API credential issues in [Logs & Troubleshooting](/operations/troubleshooting/).

@@ -12,7 +12,7 @@ OVH Nexus consolidates all runtime configuration, encrypted secrets, queue state
 | `./data` | `/data` | Stores `nexus.db` (plus SQLite `-wal` and `-shm` sidecar files) containing all persistent state. |
 
 :::note[Automatic Non-Root Ownership (`su-exec`, `PUID`/`PGID`)]
-On container boot, `/usr/local/bin/docker-entrypoint.sh` automatically initializes `/data` with `0700` permissions owned by `PUID:PGID` (default `65532:65532`, `nexus:nexus`) and drops privileges in-place via `su-exec` before `ovh-nexus` creates `/data/nexus.db` with `0600` (`rw-------`) permissions—so no manual host `chown` is needed. Non-root Linux host users can optionally set `PUID`/`PGID` in `.env`. When started already as a non-root UID (`id -u != 0`, such as Kubernetes `runAsNonRoot: true`), the entrypoint executes `ovh-nexus` directly; ensure your volume or `fsGroup` grants write access to that UID.
+On container boot, `/usr/local/bin/docker-entrypoint.sh` automatically initializes `/data` with `0700` permissions owned by `PUID:PGID` (default `65532:65532`, `nexus:nexus`) and drops privileges in-place via `su-exec` before `ovh-nexus` creates `/data/nexus.db` with `0600` (`rw-------`) permissions—so no manual host `chown` is needed. Non-root Linux host users can optionally set `PUID`/`PGID` in `.env` (see [Environment Variables](/configuration/environment-variables/)). When started already as a non-root UID (`id -u != 0`, such as Kubernetes `runAsNonRoot: true`), the entrypoint executes `ovh-nexus` directly; ensure your volume or `fsGroup` grants write access to that UID.
 :::
 
 ## SQLite Tables in `/data/nexus.db`
@@ -47,3 +47,10 @@ docker compose start
 :::danger[Protect Your Backup Archives & `DATA_ENCRYPTION_KEY`]
 `/data/nexus.db` contains encrypted OVHcloud API keys, Telegram Bot tokens, SMTP passwords, and 2FA seeds that can only be decrypted with the `DATA_ENCRYPTION_KEY` stored in your `.env` file. Always back up `.env` and `./data/` together, keep backups offline or encrypted, and never commit either to a public Git repository.
 :::
+
+## Related Guides
+
+- Follow safe container upgrade steps in [Installation & Upgrade](/getting-started/installation/).
+- Review `DATA_DIR`, `DATA_ENCRYPTION_KEY`, `PUID`, and `PGID` in [Environment Variables](/configuration/environment-variables/).
+- Learn about `AES-256-GCM` at-rest vault encryption in [Security Best Practices](/operations/security/).
+- Resolve `/data/nexus.db` permission errors in [Logs & Troubleshooting](/operations/troubleshooting/).

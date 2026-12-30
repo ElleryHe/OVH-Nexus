@@ -87,7 +87,7 @@ services:
 ```
 
 :::tip[公网 VPS 端口绑定安全建议]
-在公网 VPS 上配合 HTTPS 反向代理（Nginx、Caddy 或 Traefik）部署时，建议将端口映射修改为回环地址 `"127.0.0.1:20000:8080"`，避免将 `20000` 端口直接暴露到公网。
+在公网 VPS 上配合 HTTPS 反向代理（Nginx、Caddy 或 Traefik）部署时，建议将端口映射修改为回环地址 `"127.0.0.1:20000:8080"`，避免将 `20000` 端口直接暴露到公网。完整反代配置请参阅 [反向代理与 HTTPS 配置](/zh-cn/getting-started/reverse-proxy/)。
 :::
 
 ## 3. 启动容器
@@ -124,3 +124,10 @@ curl -s http://localhost:20000/api/health
 :::tip[公共监控与 API 账户配置的区别]
 登录后，即使尚未启用 2FA 或配置 OVHcloud API 密钥，您也可以立即使用公共监控功能——**全球实时库存矩阵**、**公开货架 SKU 变动监控**与**多通道通知中心**。若需管理已购独服/VPS、查看订单交付进度或开启自动下单，请先完成 TOTP 2FA 绑定（参见 [安全架构与加固建议](/zh-cn/operations/security/)），再前往 [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/) 配置密钥。
 :::
+
+## 下一步
+
+- 阅读 [反向代理与 HTTPS 配置](/zh-cn/getting-started/reverse-proxy/)，通过 Caddy、Nginx 或 Cloudflare Tunnel 安全暴露 HTTPS 访问。
+- 阅读 [安全架构与加固建议](/zh-cn/operations/security/)，了解 2FA 分级验证与生产环境安全加固清单。
+- 阅读 [环境变量参考](/zh-cn/configuration/environment-variables/)，查看全部 `.env` 配置项与调优参数。
+- 阅读 [日志查看与故障排查](/zh-cn/operations/troubleshooting/)，快速定位启动、Cookie 或 API 凭据问题。

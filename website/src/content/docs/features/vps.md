@@ -7,7 +7,7 @@ OVH Nexus covers the complete lifecycle of OVHcloud Virtual Private Servers (VPS
 
 ## Purchased VPS Fleet Management
 
-In the **VPS Monitor** page (`/vps-monitor`), switch to the **My Purchased VPS** tab (requires a configured OVHcloud API key) to inspect all VPS instances returned by `/vps`:
+In the **VPS Monitor** page (`/vps-monitor`), switch to the **My Purchased VPS** tab (requires configured [OVHcloud API Credentials](/configuration/ovh-api-credentials/)) to inspect all VPS instances returned by `/vps`:
 
 - **Instance Overview**: Service name (`vps-xxxx.vps.ovh.net`), custom display name, commercial offer (`VPS-1`, `VPS-2`, `Elite`, `Comfort`, `Essential`, `Starter`), and datacenter zone (`GRA`, `SBG`, `BHS`, `WAW`, `FRA`, `LON`, `SGP`, `SYD`).
 - **Resource Allocation**: vCore count, RAM capacity (GB), and NVMe/SSD disk allocation.
@@ -19,4 +19,12 @@ In the **VPS Monitor** page (`/vps-monitor`), switch to the **My Purchased VPS**
 In the **VPS Stock Monitor** tab, you can track availability across OVHcloud's public VPS catalog (`/order/catalog/public/vps` and datacenter availability endpoints):
 
 - Inspect which datacenters currently have stock (`available` vs `out-of-stock`) for each VPS plan code.
-- Create recurring stock subscriptions (persisted in `/data/nexus.db` · `vps_subscriptions`) so OVH Nexus polls your selected VPS plan codes in the background and dispatches notifications via the **Notification Center** as soon as target zones restock.
+- Create recurring stock subscriptions (persisted in `/data/nexus.db` · `vps_subscriptions`, see [Data Persistence & Backup](/configuration/data-persistence/)) so OVH Nexus polls your selected VPS plan codes in the background and dispatches notifications via the [Notification Center](/features/notification-center/) as soon as target zones restock.
+
+## Related Guides
+
+- Configure regional API keys for purchased VPS control in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+- Manage VPS fleets across multiple regions in [Multi-Account Management](/configuration/multi-account/).
+- Set up Telegram or SMTP restock alerts in [Multi-Channel Notification Center](/features/notification-center/).
+- Review `sudo`-tier 2FA protection for VPS reboots in [Security Best Practices](/operations/security/).
+- Monitor VPS expiration countdowns in [Services Expiration & Renewal Matrix](/features/renewals/).

@@ -34,8 +34,16 @@ OVH Nexus pilote des infrastructures Cloud critiques et des comptes de facturati
 
 ## Liste de Contrôle en Production
 
-- [ ] Générez une clé `API_SECRET_KEY` (`openssl rand -hex 24`) et une clé indépendante `DATA_ENCRYPTION_KEY` (`openssl rand -hex 32`).
-- [ ] Activez l'**Authentification à Deux Facteurs (2FA TOTP)** dès la première connexion et sauvegardez vos 8 codes de secours hors ligne.
-- [ ] Liez le port Docker à localhost (`127.0.0.1:20000:8080`) et exposez la console derrière un reverse proxy HTTPS (Caddy, Nginx ou Cloudflare Tunnel).
-- [ ] Activez `COOKIE_SECURE=true` et configurez `TRUSTED_PROXIES` dans `.env` lorsque vous servez la console en HTTPS.
-- [ ] Restreignez les droits d'accès à `.env` sur l'hôte (`chmod 600 .env`) ; le point d'entrée du conteneur applique automatiquement le mode `0700` sur `/data` (`PUID:PGID`, `65532:65532` par défaut) et `0600` sur `/data/nexus.db`.
+- [ ] Générez une clé `API_SECRET_KEY` (`openssl rand -hex 24`) et une clé indépendante `DATA_ENCRYPTION_KEY` (`openssl rand -hex 32`) comme détaillé dans [Variables d'Environnement](/fr/configuration/environment-variables/).
+- [ ] Activez l'**Authentification à Deux Facteurs (2FA TOTP)** dès la première connexion (voir [Démarrage Rapide](/fr/getting-started/quick-start/)) et sauvegardez vos 8 codes de secours hors ligne.
+- [ ] Liez le port Docker à localhost (`127.0.0.1:20000:8080`) et exposez la console derrière un reverse proxy HTTPS (Caddy, Nginx ou Cloudflare Tunnel) via [Reverse Proxy & HTTPS](/fr/getting-started/reverse-proxy/).
+- [ ] Activez `COOKIE_SECURE=true` et configurez `TRUSTED_PROXIES` dans `.env` lorsque vous servez la console en HTTPS (voir [Variables d'Environnement](/fr/configuration/environment-variables/)).
+- [ ] Restreignez les droits d'accès à `.env` sur l'hôte (`chmod 600 .env`) et sauvegardez `.env` avec `./data/` (voir [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/)) ; le point d'entrée du conteneur applique automatiquement le mode `0700` sur `/data` (`PUID:PGID`, `65532:65532` par défaut) et `0600` sur `/data/nexus.db`.
+
+## Guides Associés
+
+- Configurez la terminaison HTTPS et les proxys de confiance dans [Reverse Proxy & HTTPS](/fr/getting-started/reverse-proxy/).
+- Passez en revue les clés obligatoires et options de sécurité dans [Variables d'Environnement](/fr/configuration/environment-variables/).
+- Protégez et sauvegardez votre base SQLite chiffrée dans [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/).
+- Ajoutez des clés API OVHcloud restreintes après activation du 2FA dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
+- Diagnostiquez les erreurs `403 TOTP_SETUP_REQUIRED`, `429 Too Many Requests` ou de cookies dans [Journaux & Dépannage](/fr/operations/troubleshooting/).

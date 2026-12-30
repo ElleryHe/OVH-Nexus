@@ -29,7 +29,7 @@ Public availability APIs occasionally experience transient CDN cache glitches or
 
 ## Configurable Watcher Rules
 
-In **Stock & SKU Monitor (`/monitor`)** or **Notification Center (`/notifications`)**, you can customize:
+In **Stock & SKU Monitor (`/monitor`)** or [Notification Center](/features/notification-center/) (`/notifications`), you can customize:
 
 | Setting | Key | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -41,4 +41,11 @@ In **Stock & SKU Monitor (`/monitor`)** or **Notification Center (`/notification
 
 ## Viewing the SKU Change Timeline
 
-Both the **Stock & SKU Monitor (`/monitor`)** and **Live Availability Matrix (`/availability`)** display the **SKU Change Timeline** (persisted in `/data/nexus.db` and exposed to AI clients via the MCP `catalog_sku_changes` tool) with timestamps, lifecycle badges (**New**, **Announced**, **Presale**, **Sale Started**, **Replaced (`oldCode → newCode`)**, **Discontinued**), commercial model names, CPU/RAM/storage specs, and ex-VAT monthly pricing.
+Both the **Stock & SKU Monitor (`/monitor`)** and [Live Availability Matrix](/features/availability-matrix/) (`/availability`) display the **SKU Change Timeline** (persisted in `/data/nexus.db`—see [Data Persistence & Backup](/configuration/data-persistence/)—and exposed to AI clients via the [MCP AI Gateway](/features/mcp-gateway/) `catalog_sku_changes` tool) with timestamps, lifecycle badges (**New**, **Announced**, **Presale**, **Sale Started**, **Replaced (`oldCode → newCode`)**, **Discontinued**), commercial model names, CPU/RAM/storage specs, and ex-VAT monthly pricing.
+
+## Related Guides
+
+- Inspect real-time datacenter stock and configuration pricing in [Live Availability Matrix & Pricing](/features/availability-matrix/).
+- Subscribe to `sku.changed` Telegram or SMTP alerts in [Multi-Channel Notification Center](/features/notification-center/).
+- Query SKU changes from AI assistants via [MCP AI Gateway & Privacy Sandbox](/features/mcp-gateway/).
+- Learn why newly racked SKUs may temporarily show no price in [Frequently Asked Questions (FAQ)](/operations/faq/).

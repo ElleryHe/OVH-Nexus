@@ -3,7 +3,7 @@ title: 服务到期与自动续费矩阵
 description: 汇总名下所有独立服务器与 VPS 的到期倒计时预警及自动/手动续费策略。
 ---
 
-当您在多个 OVHcloud 账户下持有数十台独立服务器与 VPS 时，一旦遗漏手动续费账单，机器被机房回收将导致不可逆的数据丢失。
+当您在[多个 OVHcloud 账户](/zh-cn/configuration/multi-account/)下持有数十台独立服务器与 VPS 时，一旦遗漏手动续费账单，机器被机房回收将导致不可逆的数据丢失。
 
 位于**总览大盘（Dashboard）** 的 **服务到期与续费总览（Services Expiration & Renewal Overview）** 模块（后端接口 `/api/ovh/services/renewals`）会自动聚合所有 `/dedicated/server/{name}/serviceInfos` 与 `/vps/{name}/serviceInfos` 数据，按剩余天数由近及远排序展示。
 
@@ -27,4 +27,12 @@ OVH Nexus 会解析每台服务的 `serviceInfos.renew` 结构，并标注为以
 
 ## 到期预警推送 (`service.expiring`)
 
-在**通知中心（`/notifications`）** 中启用 `service.expiring` 事件，并设置**到期预警天数阈值（`expiryDays`，默认 `7` 天，支持 `1–90` 天）**。当任何独服或 VPS 剩余天数进入该阈值窗口时，系统将自动发送提醒。
+在[**通知中心（`/notifications`）**](/zh-cn/features/notification-center/)中启用 `service.expiring` 事件，并设置**到期预警天数阈值（`expiryDays`，默认 `7` 天，支持 `1–90` 天）**。当任何独服或 VPS 剩余天数进入该阈值窗口时，系统将自动发送提醒。
+
+## 相关指南
+
+- [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/) — 绑定 API 密钥以拉取服务到期与续费详情。
+- [多账户管理与切换](/zh-cn/configuration/multi-account/) — 集中管理多个 OVHcloud 账户下的服务器租期。
+- [可插拔纯出站通知中心](/zh-cn/features/notification-center/) — 配置 `service.expiring` 到期预警 Telegram 或邮件提醒。
+- [独立服务器深度管控](/zh-cn/features/dedicated-servers/) — 管理独立服务器硬件资产、电源、重装与边缘防火墙。
+- [VPS 实例管控与库存监控](/zh-cn/features/vps/) — 查看名下 VPS 实例运行状态与续费周期。

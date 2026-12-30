@@ -37,7 +37,7 @@ When the AI invokes a tool using an alias (for example `baremetal_get(server="bm
 | :--- | :---: | :---: | :--- |
 | **L1 Read-Only** | `read` | **ON** | **12 Tools**: Inspect obfuscated accounts, dedicated servers, VPS instances, IP firewall rules, service expiration countdowns, order delivery progress, live datacenter stock (`catalog_availability` with `offset` pagination, `nextOffset`, unified `listingState` (`listed` / `announced` / `presale`), `generation`, `presale_only` filtering, one-time `setupFee` / `originalSetupFee`, promotional pricing `hasPromo` / `promoBadge` / `originalMonthlyPrice`, and multi-period `pricingModes` such as `default`, `upfront12`, and `upfront24`), active public promotions radar (`catalog_promotions` exposing campaign rules, `autoApplied` vs voucher distinction, eligible commitment modes, expiration countdowns, dual-promo stacking, and `agentGuidance` without requiring an API key), and SKU watcher timeline changes (`catalog_sku_changes` with `listingState`, `saleStarted`, and `replaced` / `replacedFrom` version refresh tracking). |
 | **L2 Unpaid Procurement** | `procurement` | **OFF** | **5 Tools**: Two-step unpaid order creation (`order_quote` → `order_create_unpaid` with optional `pricing_mode` (`default` / `upfront12` / `upfront24`) and private `coupon` cart verification), auto-order queue management (`queue_add` with `pricing_mode`, `coupon`, and `max_monthly_price` ex-VAT cap; `queue_manage`), and stock monitor subscriptions. **`auto_pay=false` and `quantity=1` are hardcoded.** |
-| **L3 Reversible Operations** | `operations` | **OFF** | **4 Tools**: Hardware reboot (`baremetal_reboot`, `vps_reboot`), stuck IPMI session reset (`baremetal_ipmi_reset`), and IP Edge Firewall / Anti-DDoS mitigation updates (`baremetal_firewall_update`). Requires 2FA enabled to unlock. |
+| **L3 Reversible Operations** | `operations` | **OFF** | **4 Tools**: Hardware reboot (`baremetal_reboot`, `vps_reboot`), stuck IPMI session reset (`baremetal_ipmi_reset`), and IP Edge Firewall / Anti-DDoS mitigation updates (`baremetal_firewall_update`). Requires [2FA enabled](/operations/security/) and configured [OVHcloud API Credentials](/configuration/ovh-api-credentials/) to unlock. |
 | **L4 Destructive & Financial** | *Hard-Blocked* | **LOCKED** | **0 Tools (Permanently Blocked in Code)**: Automatic payment (`autoPayWithPreferredPaymentMethod`), OS reinstallation / disk wipe, service termination, raw IPMI KVM URLs, and SSH/API key mutations are never exposed. |
 
 ---
@@ -53,7 +53,7 @@ When **L2 Unpaid Procurement** (`procurement`) is enabled:
    - `auto_pay` is **unconditionally hardcoded to `false`** in Go code.
    - `quantity` is **unconditionally hardcoded to `1`**.
    - Rolling hourly rate limit (`hourlyOrderLimit`, default `5 orders/hour`) prevents runaway loops.
-   - The resulting payment URL is **stripped from the AI response** and sent only to your **Notification Center** (`Telegram` / `Email`) and **WebUI → History & Orders** tab.
+   - The resulting payment URL is **stripped from the AI response** and sent only to your [Notification Center](/features/notification-center/) (`Telegram` / `Email`) and [History & Orders](/features/orders-delivery/) tab.
 
 ---
 
@@ -61,7 +61,7 @@ When **L2 Unpaid Procurement** (`procurement`) is enabled:
 
 1. Open **WebUI → MCP AI Gateway (`/mcp`)**, toggle **Enable Gateway**, and copy your `nxs_mcp_...` Bearer Token.
 2. In the **Client Configuration Generator**, choose between **Full Config File** (creates a standalone `mcp.json` / `mcp_config.json`) or **Server Entry Only** (copies only the `"ovh-nexus": { ... }` object with a reminder to add a trailing comma `,` after the preceding entry when pasting into an existing `mcpServers` block).
-3. Add the endpoint to your preferred AI client (replace `http://localhost:20000` with your HTTPS reverse proxy domain if accessing remotely):
+3. Add the endpoint to your preferred AI client (replace `http://localhost:20000` with your [HTTPS reverse proxy](/getting-started/reverse-proxy/) domain if accessing remotely):
 
 ### Claude Code (CLI)
 
@@ -99,3 +99,11 @@ claude mcp add --transport http ovh-nexus "http://localhost:20000/api/mcp" \
   }
 }
 ```
+
+## Related Guides
+
+- Enable 2FA before unlocking `L3` operations in [Security Best Practices](/operations/security/).
+- Expose `/api/mcp` securely over TLS in [Reverse Proxy & HTTPS](/getting-started/reverse-proxy/).
+- Configure account API tokens for `L2`/`L3` tools in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+- Receive stripped payment URLs and `mcp.action` alerts in [Multi-Channel Notification Center](/features/notification-center/).
+- Complete payment and monitor delivery for AI-created orders in [Orders & Live Delivery Pipeline](/features/orders-delivery/).

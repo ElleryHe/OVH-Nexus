@@ -7,7 +7,7 @@ OVH Nexus supports registering and switching between multiple OVHcloud accounts 
 
 ## How Multi-Account Isolation Works
 
-- **Persistent Account Registry (`/data/nexus.db` · `ovh_accounts`)**: Stores each account's display label, endpoint (`ovh-eu`, `ovh-ca`, `ovh-us`), subsidiary zone (`IE`, `FR`, `CA`, `US`, etc.), and `AES-256-GCM` encrypted API credentials inside the `0600` SQLite WAL database.
+- **Persistent Account Registry (`/data/nexus.db` · `ovh_accounts`)**: Stores each account's display label, endpoint (`ovh-eu`, `ovh-ca`, `ovh-us`), subsidiary zone (`IE`, `FR`, `CA`, `US`, etc.), and `AES-256-GCM` encrypted [OVHcloud API credentials](/configuration/ovh-api-credentials/) inside the `0600` SQLite WAL database (see [Data Persistence & Backup](/configuration/data-persistence/)).
 - **Request-Scoped Account Selection (`X-OVH-Account` Header)**: When you switch the active account in the WebUI top bar or **API Accounts** page, the frontend attaches `X-OVH-Account: <account-id>` to API requests so fleet queries, OS installations, and manual orders run against the selected account.
 - **Per-Account Server Cache Isolation**: Dedicated server lists, hardware specifications, and catalog lookups are cached per account ID so switching between accounts never leaks or mixes server lists across accounts.
 
@@ -31,3 +31,10 @@ Each OVHcloud account belongs to an `ovhSubsidiary` (stored as `zone`, such as `
 
 - Creating shopping carts (`/order/cart`) for automated or manual server purchases.
 - Fetching exact configuration-level monthly pricing from `/order/catalog/public/eco` and `/order/catalog/public/baremetal` in your account's native currency (`€`, `$`, `£`, `A$`, `S$`).
+
+## Related Guides
+
+- Generate regional App Key, App Secret, and Consumer Key credentials in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+- Learn how encrypted credentials are stored and backed up in [Data Persistence & Backup](/configuration/data-persistence/).
+- Review `strict`-tier 2FA requirements for account changes in [Security Best Practices](/operations/security/).
+- Track expiration dates across all registered accounts in [Services Expiration & Renewal Matrix](/features/renewals/).

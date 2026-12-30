@@ -3,7 +3,7 @@ title: Clés API OVHcloud
 description: Comment générer vos App Key, App Secret et Consumer Key OVHcloud pour les régions Europe, Canada et US.
 ---
 
-Bien que les fonctionnalités publiques (**Matrice de Disponibilité en Direct** et **Veille Publique des SKU**) fonctionnent sans aucun identifiant OVHcloud, la gestion de votre flotte achetée, le suivi des commandes et l'achat automatisé nécessitent un jeu de clés API OVHcloud (`App Key`, `App Secret` et `Consumer Key`).
+Bien que les fonctionnalités publiques ([Matrice de Disponibilité en Direct](/fr/features/availability-matrix/) et [Veille Publique des Changements SKU](/fr/features/sku-watcher/)) fonctionnent sans aucun identifiant OVHcloud, la gestion de votre flotte achetée, le suivi des commandes et l'achat automatisé nécessitent un jeu de clés API OVHcloud (`App Key`, `App Secret` et `Consumer Key`).
 
 ## 1. Ouvrir le Générateur de Token Régional
 
@@ -59,3 +59,10 @@ L'enregistrement, la modification et la suppression des clés API OVHcloud sont 
 2. Ouvrez la page **Comptes API** (ou **Paramètres**).
 3. Saisissez votre **App Key**, **App Secret** et **Consumer Key**, sélectionnez l'**Endpoint** (`ovh-eu`, `ovh-ca` ou `ovh-us`), et vérifiez la **Zone / Filiale (`zone`)** (ex. `FR`, `IE`, `DE`, `CA`, `SG`, `US`).
 4. Cliquez sur **Vérifier / Enregistrer** et saisissez un code TOTP à 6 chiffres frais (ou un code de secours) dans la fenêtre de confirmation `strict`. OVH Nexus interrogera `/me` pour valider la connexion et afficher votre `nichandle` ainsi que votre filiale de facturation.
+
+## Prochaines Étapes
+
+- Enregistrez et basculez entre plusieurs comptes régionaux dans [Gestion Multi-Comptes](/fr/configuration/multi-account/).
+- Passez en revue les niveaux de vérification 2FA et le chiffrement au repos dans [Recommandations de Sécurité](/fr/operations/security/).
+- Pilotez vos serveurs bare-metal dans [Contrôle des Serveurs Dédiés](/fr/features/dedicated-servers/).
+- Configurez les commandes automatisées lors des réapprovisionnements dans [Approvisionnement Automatisé & File d'Achat](/fr/features/auto-order-queue/).
