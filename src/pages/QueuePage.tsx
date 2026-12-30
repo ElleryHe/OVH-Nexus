@@ -644,8 +644,8 @@ const QueuePage = () => {
 
       {/* Add Form */}
       {showAddForm && (
-        <div className="bg-cyber-surface-dark p-4 sm:p-6 rounded-lg shadow-xl border border-cyber-border">
-          <h2 className={`${isMobile ? 'text-lg' : 'text-xl'} font-semibold mb-4 sm:mb-6 text-cyber-primary-accent`}>添加抢购任务</h2>
+        <div className="cyber-panel p-4 sm:p-6 shadow-xl">
+          <h2 className={`${isMobile ? 'text-lg' : 'text-xl'} font-semibold mb-4 sm:mb-6 text-cyber-accent`}>添加抢购任务</h2>
           {editingItemId && (
             <div className="flex items-center justify-between bg-cyber-grid/10 border border-cyber-accent/30 rounded-md px-3 py-2 mb-3">
               <span className="text-xs text-cyber-muted">正在编辑队列项</span>
@@ -668,7 +668,7 @@ const QueuePage = () => {
           <div className="space-y-4 sm:space-y-6 mb-4 sm:mb-6">
             <div className="flex flex-col md:flex-row md:items-end gap-3">
               <div className="md:flex-1">
-                <label htmlFor="planCode" className="block text-sm font-medium text-cyber-secondary mb-1">服务器计划代码</label>
+                <label htmlFor="planCode" className="block text-sm font-medium text-cyber-text mb-1">服务器计划代码</label>
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -676,7 +676,7 @@ const QueuePage = () => {
                     value={planCodeInput}
                     onChange={(e) => setPlanCodeInput(e.target.value)}
                     placeholder="例如: 24sk202"
-                    className="flex-1 cyber-input bg-cyber-surface text-cyber-text border-cyber-border focus:ring-cyber-primary focus:border-cyber-primary"
+                    className="flex-1 cyber-input bg-cyber-surface text-cyber-text"
                   />
                   <button
                     type="button"
@@ -738,7 +738,7 @@ const QueuePage = () => {
                 </div>
               </div>
               <div className="md:w-[220px]">
-                <label htmlFor="quantity" className="block text-sm font-medium text-cyber-secondary mb-1">抢购单量</label>
+                <label htmlFor="quantity" className="block text-sm font-medium text-cyber-text mb-1">抢购单量</label>
                 <input
                   type="number"
                   id="quantity"
@@ -753,13 +753,13 @@ const QueuePage = () => {
                   }}
                   min={1}
                   max={100}
-                  className="w-full cyber-input bg-cyber-surface text-cyber-text border-cyber-border focus:ring-cyber-primary focus:border-cyber-primary"
+                  className="w-full cyber-input bg-cyber-surface text-cyber-text"
                   placeholder="默认: 1台"
                 />
               </div>
               
               <div className="md:w-[260px]">
-                <label htmlFor="retryInterval" className="block text-sm font-medium text-cyber-secondary mb-1">抢购失败后重试间隔 (秒)</label>
+                <label htmlFor="retryInterval" className="block text-sm font-medium text-cyber-text mb-1">抢购失败后重试间隔 (秒)</label>
                 <input
                   type="number"
                   id="retryInterval"
@@ -772,7 +772,7 @@ const QueuePage = () => {
                   }}
                   min={0}
                   step={1}
-                  className={`w-full cyber-input bg-cyber-surface text-cyber-text border-cyber-border focus:ring-cyber-primary focus:border-cyber-primary ${retryInterval > 0 && retryInterval < MIN_RETRY_INTERVAL ? 'border-yellow-500' : ''}`}
+                  className={`w-full cyber-input bg-cyber-surface text-cyber-text ${retryInterval > 0 && retryInterval < MIN_RETRY_INTERVAL ? 'border-yellow-500' : ''}`}
                   placeholder={`推荐: ${TASK_RETRY_INTERVAL}秒`}
                 />
                 {retryInterval > 0 && retryInterval < MIN_RETRY_INTERVAL && (
@@ -836,7 +836,7 @@ const QueuePage = () => {
                 )}
                 {selectedDatacenters.length > 0 && (
                   <div className="mt-4">
-                    <div className="text-xs font-medium text-cyber-secondary mb-2">拖动标签以设置优先级（越靠前优先级越高）</div>
+                    <div className="text-xs font-medium text-cyber-muted mb-2">拖动标签以设置优先级（越靠前优先级越高）</div>
                     <div className="flex flex-wrap gap-2">
                       {selectedDatacenters.map((dc) => (
                         <div key={dc} draggable onDragStart={() => setDraggingDc(dc)} onDragEnd={() => setDraggingDc(null)} onDragOver={(e) => { e.preventDefault(); if (!draggingDc || draggingDc === dc) return; setSelectedDatacenters(prev => { const from = prev.indexOf(draggingDc); const to = prev.indexOf(dc); if (from === -1 || to === -1) return prev; const next = [...prev]; next.splice(from, 1); next.splice(to, 0, draggingDc); return next; }); }} className={`px-3 py-1.5 text-xs rounded-md border-2 bg-cyber-accent/10 border-cyber-accent/40 text-cyber-accent cursor-move shadow-sm ${draggingDc === dc ? 'opacity-70' : ''}`} title="拖动以调整优先级">
@@ -1204,7 +1204,7 @@ const QueuePage = () => {
             <div className="mt-4">
               <button
                 onClick={() => editingItemId ? updateQueueItem() : addQueueItem()}
-                className="w-full cyber-button bg-cyber-primary hover:bg-cyber-primary-dark text-white font-semibold py-2.5"
+                className="w-full cyber-button-primary dark:bg-blue-600 dark:hover:bg-blue-500 font-semibold py-2.5"
                 disabled={!planCodeInput.trim() || selectedDatacenters.length === 0}
               >
                 {editingItemId ? '修改队列' : selectedDatacenters.length > 0 ? `添加到队列（目标 ${quantity} 台${selectedOptions.length > 0 ? `，含${selectedOptions.length}个可选配置` : ''}）` : '添加到队列'}
@@ -1259,7 +1259,7 @@ const QueuePage = () => {
               <div 
                 key={item.id}
                 id={`queue-item-${item.id}`}
-                className={`relative bg-cyber-surface p-4 rounded-lg shadow-md border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 ${isHighlighted ? 'border-cyber-accent/60 ring-2 ring-cyber-accent/30 bg-cyber-accent/5 shadow-[0_0_16px_rgba(56,189,248,0.25)]' : 'border-cyber-border'}`}
+                className={`relative bg-cyber-surface p-4 rounded-lg shadow-md border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 ${isHighlighted ? 'border-cyber-accent/60 ring-2 ring-cyber-accent/30 bg-cyber-accent/5 shadow-[0_0_16px_rgba(56,189,248,0.25)]' : 'border-cyber-grid'}`}
               >
                 {editingItemId === item.id && (
                   <span className="pointer-events-none absolute inset-0 rounded-lg animate-pulse bg-cyber-accent/5"></span>
@@ -1423,21 +1423,21 @@ const QueuePage = () => {
                   </span>
                   <button 
                     onClick={() => toggleQueueItemStatus(item.id, item.status)}
-                    className="p-1.5 hover:bg-cyber-hover rounded text-cyber-secondary hover:text-cyber-primary transition-colors"
+                    className="p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-cyber-accent transition-colors"
                     title={item.status === 'running' ? "暂停" : item.status === 'paused' ? "恢复" : "启动"}
                   >
                     {item.status === 'running' ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
                   </button>
                   <button
                     onClick={() => beginEditQueueItem(item)}
-                    className="p-1.5 hover:bg-cyber-hover rounded text-cyber-secondary hover:text-cyber-primary transition-colors"
+                    className="p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-cyber-accent transition-colors"
                     title="编辑"
                   >
                     <Settings size={16} />
                   </button>
                   <button 
                     onClick={() => removeQueueItem(item.id)}
-                    className="p-1.5 hover:bg-cyber-hover rounded text-cyber-secondary hover:text-red-500 transition-colors"
+                    className="p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-red-500 transition-colors"
                     title="移除"
                   >
                     <Trash2Icon size={16} />
