@@ -28,7 +28,7 @@ import (
 const (
 	MCPProtocolVersion = "2025-03-26"
 	MCPServerName      = "ovh-nexus-mcp"
-	MCPServerVersion   = "1.4.3"
+	MCPServerVersion   = "1.4.4"
 	maxMCPBodyBytes    = 2 << 20
 )
 

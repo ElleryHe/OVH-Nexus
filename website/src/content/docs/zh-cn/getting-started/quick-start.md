@@ -100,7 +100,7 @@ docker compose up -d
 
 ```bash
 curl -s http://localhost:20000/api/health
-# 预期输出: {"status":"ok","version":"1.4.3"}
+# 预期输出: {"status":"ok","version":"1.4.4"}
 ```
 
 ## 4. 登录 Web 控制台

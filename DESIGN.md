@@ -26,11 +26,12 @@ Design specification for the **OVH Nexus** self-hosted OVHcloud infrastructure c
 
 | Role | Light Mode (`html.light`) | Dark Mode (`html.dark`) | CSS Token / Usage |
 |---|---|---|---|
-| **Primary Brand Accent** | OVHcloud Royal Blue (`#0050D7`) | OVH Luminous Blue (`#3B82F6`) | `--ovh-accent`, `--primary`, `--ring` — Primary CTAs, active nav indicator, focus rings, links |
-| **Active Tint Fill** | Soft Azure (`#DBEAFE` / `10%` accent) | Deep Blue Tint (`rgba(59,130,246,0.10)`) | `--sidebar-accent`, `.cyber-badge` — Active nav item pill, version/zone badges |
+| **Primary Brand Accent (Ink & Borders)** | OVHcloud Royal Blue (`#0050D7`, `>= 7.3:1`) | OVH Luminous Blue (`#60A5FA`, `>= 7.5:1`) | `--ovh-accent`, `--ovh-accent-text`, `--ring` — Links, active nav text/borders, focus rings |
+| **Primary Solid CTA Fill** | OVHcloud Royal Blue (`#0050D7`, `>= 7.3:1` w/ `#FFF`) | Deep Cobalt (`#2563EB`, `>= 5.17:1` w/ `#FFF`) | `--ovh-accent-solid`, `.cyber-button-primary` — Solid primary buttons and active segmented toggles with `#FFFFFF` ink |
+| **Active Tint Fill** | Soft Azure (`#DBEAFE` / `10%` accent) | Deep Blue Tint (`rgba(96,165,250,0.10)`) | `--sidebar-accent`, `.cyber-badge` — Active nav item pill, version/zone badges |
 | **Secondary Sky Telemetry** | Sky Telemetry (`#0284C7`) | Luminous Sky (`#38BDF8`) | `--ovh-neon` — Secondary data highlights and chart/metric accents |
-| **Tertiary Cobalt / Indigo** | Royal Cobalt (`#2563EB`) | Electric Indigo (`#6366F1`) | `--ovh-neon-alt` — Top accent hairline gradient and secondary category highlights |
-| **High-Priority Highlight** | Crimson Rose (`#E11D48`) | Bright Rose (`#F43F5E`) | `--ovh-highlight` — Urgent alerts, logout hover, destructive highlights |
+| **Tertiary Cobalt / Indigo** | Royal Cobalt (`#2563EB`) | Luminous Indigo (`#818CF8`) | `--ovh-neon-alt` — Top accent hairline gradient and secondary category highlights |
+| **High-Priority Highlight** | Crimson Rose (`#BE123C`, `>= 6.2:1`) | Bright Rose (`#FB7185`) | `--ovh-highlight` — Urgent alerts, logout hover, destructive highlights |
 
 ### Typography & Text Hierarchy
 
@@ -38,17 +39,19 @@ Design specification for the **OVH Nexus** self-hosted OVHcloud infrastructure c
 |---|---|---|---|
 | **Primary Ink** | Deep Slate Ink (`#0F172A`) | Crisp White (`#FAFAFA`) | `--ovh-text`, `--foreground` — Headings, primary metrics, table cell values, form inputs |
 | **Secondary / Metadata Ink** | Slate Muted (`#64748B`) | Zinc Muted (`#A1A1AA`) | `--ovh-muted`, `--muted-foreground` — Table headers, helper descriptions, timestamps, inactive nav labels |
-| **Accent Action Text** | OVHcloud Royal Blue (`#0050D7`) | OVH Luminous Blue (`#3B82F6`) | Links, active route labels, interactive inline actions |
-| **Inverse On-Accent Ink** | Pure White (`#FFFFFF`) | Pure White (`#FFFFFF`) | `--primary-foreground` — Labels on primary solid buttons and active segmented toggles |
+| **Accent Action Text** | OVHcloud Royal Blue (`#0050D7`) | OVH Luminous Blue (`#60A5FA`) | `--ovh-accent-text` — Links, active route labels, interactive inline actions |
+| **Inverse On-Accent Ink** | Pure White (`#FFFFFF`) | Pure White (`#FFFFFF`) | `--primary-foreground` — Labels on `--ovh-accent-solid` buttons and active segmented toggles |
 
-### Functional Status States
+### Functional Status States (WCAG AA Calibrated)
 
-| State | Light Mode | Dark Mode | Functional Role |
+| State | Light Mode | Dark Mode | Functional Role / Token |
 |---|---|---|---|
-| **In Stock / Connected / Healthy** | Emerald (`#059669`, dot `#10B981`) | Bright Emerald (`#34D399`, dot `#10B981`) | `.status-available`, `1H-high` / `1H-low` instant stock, connected OVH API dot, completed order |
-| **Pending / Warning / Unknown** | Amber (`#D97706`, tint `rgba(245,158,11,0.05)`) | Luminous Amber (`#FBBF24`, border `amber-500/30`) | `.status-unknown`, `24H`–`72H` delayed delivery, `APINotice` unconfigured banner, paused queue |
-| **Unavailable / Error / Destructive** | Rose (`#E11D48`) / Red (`#EF4444`) | Bright Rose (`#FB7185`) / Red (`#F87171`) | `.status-unavailable`, `--destructive`, out-of-stock datacenter cells, failed procurement attempts |
-| **Promotion / Special Badge** | Deep Indigo (`#4338CA`) / Amber | Soft Indigo (`#818CF8`) / Amber | Active catalog promotion tags, presale generation badges, newly listed SKU indicators |
+| **Instant Stock / Connected (`1H-high`, `1H-low`)** | Emerald-700/900 (`#047857` / `#064E3B`) | Emerald-200/300 (`#A7F3D0` / `#6EE7B7`) | `--ovh-status-success`, `.status-available`, high-emphasis instant delivery badges, connected OVH API dot |
+| **Short Delay / Info (`24H`, Completed)** | Sky-800/900 (`#075985` / `#0C4A6E`) | Sky-200/300 (`#BAE6FD` / `#7DD3FC`) | `--ovh-status-info`, `24H` availability cells, completed procurement queue status |
+| **Medium Delay / Pending (`72H`, `240H`)** | Amber-800/900 (`#92400E`) / Orange-900 | Amber-200/300 (`#FCD34D`) / Orange-200 | `--ovh-status-warning`, `.status-unknown`, `72H` / `240H` delayed delivery, `APINotice`, pending/paused queue |
+| **Extended Delay (`480H`) / Promotions** | Indigo-900 (`#312E81`) / `#4338CA` | Indigo-200 (`#C7D2FE`) / `#818CF8` | `480H` availability tier, active catalog promotion tags, presale badges |
+| **Out of Stock / Unavailable (`Out`)** | Neutral Slate (`#334155` on `#F1F5F9`) | Neutral Zinc (`#A1A1AA` on `#18181B`) | Muted neutral `unavailable` / `unknown` datacenter cells so real stock and errors stand out |
+| **Failed / Destructive / Error** | Rose-700 (`#BE123C`, `>= 6.2:1`) | Rose-300 (`#FDA4AF`) | `--ovh-status-danger`, `.status-unavailable`, `--destructive`, failed procurement attempts |
 
 ## 3. Typography Rules
 
@@ -67,7 +70,7 @@ Design specification for the **OVH Nexus** self-hosted OVHcloud infrastructure c
 ## 4. Component Stylings
 
 ### Core UI Primitives
-- **Primary Button (`.cyber-button-primary`, `Button`)**: Solid `--ovh-accent` (`#0050D7` light / `#3B82F6` dark) fill, `#FFFFFF` label, `1px` transparent border, `6px` (`rounded-md`) radius, `px-3.5 py-2` (or `h-10 px-4`), `hover:opacity-90`, `active:scale-[0.98]`, `disabled:opacity-40`.
+- **Primary Button (`.cyber-button-primary`, `Button`)**: Solid `--ovh-accent-solid` (`#0050D7` light / `#2563EB` dark) fill, `#FFFFFF` label (`>= 4.5:1` WCAG AA in both themes), `1px` transparent border, `6px` (`rounded-md`) radius, `px-3.5 py-2` (or `h-10 px-4`), `hover:opacity-90`, `active:scale-[0.98]`, `disabled:opacity-40`.
 - **Secondary / Utility Button (`.cyber-button`)**: `--ovh-surface` fill, `1px solid --ovh-grid` border, `--ovh-text` label, `6px` radius, `px-3 py-2`; hover shifts border to `accent/60`, fill to `accent/10`, and text to `--ovh-accent`.
 - **Panels & Cards (`.cyber-panel`, `.cyber-card`, `Card`)**: `--ovh-surface` background, `1px solid --ovh-grid` border, `8px` (`rounded-lg`, `--radius: 0.5rem`) radius, `shadow-sm`, `overflow-hidden`. Standard internal padding is `16px` (`p-4`) for operational panels, `24px` (`p-6`) for structured cards, and `32px` (`p-8`) for the centered `PasswordGate` authentication card (`max-w-md`).
 - **Navigation Sidebar (`Sidebar.tsx`)**: Fixed `288px` (`w-72`) left rail on `--ovh-surface` with `1px` right hairline. Organized into 4 uppercase muted groups (`Overview`, `Fleet`, `Procurement`, `System`). Active route uses a `4px` left vertical accent bar (`w-1 h-5 rounded-r-full bg-cyber-accent`), `accent/10` fill, `accent/25` border, and `font-semibold` accent ink. Footer houses the API status dot, segmented Theme (`Light` / `Dark` / `System`) and Language (`EN` / `FR` / `中文`) switchers inside `1px` bordered trays, OVH account/zone selector, and full-width Logout button.
@@ -76,25 +79,25 @@ Design specification for the **OVH Nexus** self-hosted OVHcloud infrastructure c
 - **Banners & Toasts (`APINotice`, Sonner)**: Contextual notices wrap inside `.cyber-panel` tinted with semantic border/fill (e.g., `border-amber-500/30 bg-amber-500/5` with icon + inline CTA + dismiss button). Sonner toasts adapt strictly to `--ovh-surface`, `--ovh-grid`, and `--ovh-text`.
 
 ### Domain-Specific Components
-- **Datacenter Label & Stock Availability Matrix (`DCLabel`, `OVHAvailabilityPage`)**: Compact localized datacenter tags (`GRA`, `SBG`, `RBX`, `FRA`, `BHS`, `SGP`, `SYD`) paired with full region tooltips. Availability cells differentiate instant delivery (`1H-high` / `1H-low` in Emerald), delayed delivery (`24H` / `72H` / `240H` in Amber), and unavailable (`unavailable` in muted Rose) alongside monospace `planCode` names, decoded RAM/storage specs, presale tags, and exact monthly/setup pricing.
-- **Procurement Queue & Monitor Cards (`QueuePage`, `MonitorPage`, `CatalogPromoBanner`)**: Structured status cards pairing monospace hardware specs, target datacenter chips, retry counters/intervals, and explicit status badges (`running`, `pending`, `paused`, `completed`, `failed`) with direct pause/resume/cancel controls and collapsible campaign promo banners.
+- **Datacenter Label & 8-Tier Availability Matrix (`DCLabel`, `AvailabilityBadge`, `src/lib/availabilityTiers.ts`, `OVHAvailabilityPage`)**: Compact localized datacenter tags (`GRA`, `SBG`, `RBX`, `FRA`, `BHS`, `SGP`, `SYD`) paired with full region tooltips. Shared 8-tier SLA cells distinguish instant delivery (`1H-high` / `1H-low` in Emerald), delayed delivery (`24H` Sky, `72H` Amber, `240H` Orange, `480H` Indigo), and unavailable (`Out` in muted Slate/Zinc) alongside monospace `planCode` names, decoded RAM/storage specs, presale tags, and exact monthly/setup pricing. The `/availability` view suppresses `APINotice`, surfaces inline header summary pills, defaults the SKU timeline to collapsed, and uses a compact 2-row desktop filter bar (mobile filter drawer below `lg`) so server cards appear above the fold at `1280×800`.
+- **Queue-First Procurement & Stock Monitor Cards (`QueuePage`, `MonitorPage`, `CatalogPromoBanner`)**: `/queue` prioritizes active tasks above the fold with clickable status KPI filter chips, 3-tier progress cards (progress bar, live 1-second retry countdown, localized `QUEUE_STATUS_META` badges, explicit failure counts), and a slide-over task creation/edit drawer. `/monitor` provides a decoupled Start/Stop engine toggle (`POST /api/monitor/start|stop`), two-tier target operational state badges (`Auto-Order Armed` / `Notify Only` / `Paused`), and shared 8-tier datacenter availability chips.
 
 ## 5. Layout Principles
 
 - **Viewport & Grid Standard**: Designed around a `1280×800` desktop operational canvas (`container mx-auto max-w-7xl`, expanding up to `1400px` at `2xl`). Base spatial rhythm uses a `4px` / `8px` grid (`gap-2`, `gap-3`, `gap-4`, `gap-6`, `space-y-5`).
 - **App Shell Geometry**:
   - **Desktop (`>= 1024px`, Tailwind `lg:`)**: Permanent fixed left sidebar (`288px` / `w-72`), `1px` top brand gradient hairline, scrollable main column (`lg:ml-72 py-6 px-4 sm:px-6`).
-  - **Compact / Mobile (`< 1024px`)**: Sidebar collapses into an edge-swipeable (`24px` left edge gesture) slide-over drawer (`-290px` → `0`) paired with a `56px` (`h-14`) sticky frosted header (`bg-cyber-surface/95 backdrop-blur`) displaying menu toggle, brand emblem, and compact API status pill. Interactive buttons and links enforce a minimum `40px` height below `640px` (`max-sm`).
+  - **Compact / Mobile (`< 1024px`)**: Sidebar collapses into an edge-swipeable (`24px` left edge gesture) slide-over drawer (`-290px` → `0`) paired with a `56px` (`h-14`) sticky frosted header (`bg-cyber-surface/95 backdrop-blur`) displaying menu toggle, brand emblem, and compact API status pill. Minimum `40px` touch heights below `640px` (`max-sm`) are scoped strictly to `.cyber-button`, `.cyber-button-primary`, and `.mobile-menu-item` so compact inline badges stay crisp on `390px` viewports.
 - **Authentication Gate (`PasswordGate`)**: Full-viewport centered single-card layout (`max-w-md`) over the `.cyber-grid-bg` canvas with top-right floating theme and tri-lingual (`EN`/`FR`/`中文`) controls and seamless transition into TOTP 2FA verification.
 
 ## 6. Design System Notes for Stitch Generation
 
-- **Atmosphere Keywords**: Calm enterprise cloud console, OVHcloud Royal Blue (`#0050D7` light / `#3B82F6` dark), crisp `1px` structural hairlines, cool dot-grid canvas (`#F8FAFC` light / `#09090B` dark), tabular monospace telemetry, high-density operational scannability, zero decorative clutter.
+- **Atmosphere Keywords**: Calm enterprise cloud console, OVHcloud Royal Blue (`#0050D7` light / `#2563EB` solid & `#60A5FA` text dark), crisp `1px` structural hairlines, cool dot-grid canvas (`#F8FAFC` light / `#09090B` dark), tabular monospace telemetry, high-density operational scannability, zero decorative clutter.
 - **Canonical Palette Anchors**:
   - Light: Canvas `#F8FAFC`, Surface `#FFFFFF`, Inset `#F1F5F9`, Border `#E2E8F0`, Ink `#0F172A`, Muted `#64748B`, Primary `#0050D7`.
-  - Dark: Canvas `#09090B`, Surface `#121215`, Inset `#18181B`, Border `#27272A`, Ink `#FAFAFA`, Muted `#A1A1AA`, Primary `#3B82F6`.
-  - Semantic: Available Emerald `#059669` / `#34D399`, Warning Amber `#D97706` / `#FBBF24`, Unavailable Rose `#E11D48` / `#FB7185`.
+  - Dark: Canvas `#09090B`, Surface `#121215`, Inset `#18181B`, Border `#27272A`, Ink `#FAFAFA`, Muted `#A1A1AA`, Primary Solid `#2563EB` / Primary Text `#60A5FA`.
+  - Semantic (WCAG AA): `1H` Emerald `#047857` / `#6EE7B7`, `24H` Sky `#075985` / `#7DD3FC`, `72H` Amber `#92400E` / `#FCD34D`, `240H` Orange, `480H` Indigo, `Out` Muted Slate/Zinc, Error Rose `#BE123C` / `#FDA4AF`.
 - **Component Prompts for Future Prototypes**:
-  1. *Availability Matrix Row*: A `1px` bordered white (`#FFFFFF`) or obsidian (`#121215`) panel row featuring a bold commercial model name beside a monospace `planCode` pill, concise RAM/NVMe specs, tabular monthly pricing, and color-coded datacenter stock chips (`1H` emerald, `24H` amber, `unavailable` muted rose) with a single-click monitor/queue CTA.
-  2. *Operational KPI & Queue Card*: A clean `8px`-rounded `.cyber-panel` with an uppercase `11px` muted metric label, bold tabular numeric count, subtle status dot, and compact action rows separated by `1px` hairlines—never heavy drop shadows or glowing neon borders.
-  3. *Multi-Locale Resilience*: Reserve comfortable horizontal breathing room in navigation tabs, buttons, and filter pills so longer French (`fr`) strings and CJK (`zh-CN`) characters align cleanly without truncation or line-wrap overflow.
+  1. *Availability Matrix Row*: A `1px` bordered white (`#FFFFFF`) or obsidian (`#121215`) panel row featuring a bold commercial model name beside a monospace `planCode` pill, concise RAM/NVMe specs, tabular monthly pricing, and 8-tier datacenter stock chips (`1H` emerald, `24H` sky, `72H` amber, `240H` orange, `480H` indigo, `Out` muted slate/zinc) with a single-click monitor/queue CTA.
+  2. *Operational KPI & Queue Card*: A clean `8px`-rounded `.cyber-panel` with clickable status filter pills, 3-tier progress bar + live 1s retry countdown, explicit failure count, and compact action rows separated by `1px` hairlines—never heavy drop shadows or glowing neon borders.
+  3. *Multi-Locale Resilience*: Reserve comfortable horizontal breathing room (`min-w-0`, `flex-wrap`) in navigation tabs, buttons, and filter pills so longer French (`fr`) strings and CJK (`zh-CN`) characters align cleanly without truncation or overflow on `390px` mobile and `1280px` desktop viewports.
