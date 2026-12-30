@@ -24,6 +24,7 @@ Toutes les modifications notables d'**OVH Nexus** sont documentées sur cette pa
 ### CI & Outillage (CI & Tooling)
 
 - **Vérification des `overrides` npm** : ajout d'une étape dans le job CI `Security Audit` garantissant que tout override portant sur une dépendance directe utilise la syntaxe `$<paquet>`.
+- **Référentiels de Design System** : ajout des spécifications `DESIGN.md` (WebUI thèmes clair/sombre) et `website/DESIGN.md` (portail de documentation Starlight), et exclusion des fichiers locaux `.stitch/` et `.stitch.json` dans `.gitignore` et `.dockerignore`.
 
 ---
 

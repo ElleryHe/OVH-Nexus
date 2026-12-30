@@ -21,6 +21,7 @@ All notable changes to **OVH Nexus** are documented in this file following [Keep
 
 ### CI & Tooling
 - **Dependabot-Compatible Overrides Guard**: Added a check step to the `Security Audit` job in `.github/workflows/ci.yml` verifying that direct-dependency overrides in `package.json` and `website/package.json` always use `$<pkg>` reference syntax.
+- **Design System Baseline (`DESIGN.md`)**: Documented dual-theme WebUI (`DESIGN.md`) and Starlight documentation portal (`website/DESIGN.md`) design system specifications and excluded local `.stitch/` / `.stitch.json` artifacts in `.gitignore` and `.dockerignore`.
 
 ---
 

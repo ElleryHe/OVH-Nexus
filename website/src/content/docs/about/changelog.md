@@ -24,6 +24,7 @@ All notable changes to **OVH Nexus** are documented on this page following the [
 ### CI & Tooling
 
 - **Overrides Compatibility Check**: Added a verification step in the `Security Audit` CI job ensuring direct-dependency npm `overrides` always use `$<pkg>` references.
+- **Design System Specifications**: Added `DESIGN.md` (WebUI light/dark tokens and components) and `website/DESIGN.md` (Starlight documentation portal tokens), and ignored local `.stitch/` / `.stitch.json` workspace files in `.gitignore` and `.dockerignore`.
 
 ---
 

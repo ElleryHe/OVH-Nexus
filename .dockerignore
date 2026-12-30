@@ -24,6 +24,8 @@ logs/
 # Development & IDE files
 .git/
 .github/
+.stitch/
+.stitch.json
 .vscode/
 .idea/
 .trae/

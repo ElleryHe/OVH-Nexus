@@ -53,4 +53,6 @@ lerna-debug.log*
 /data/
 /cache/
 /logs/
+.stitch/
+.stitch.json
 问题.png
