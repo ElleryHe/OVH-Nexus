@@ -12,6 +12,10 @@ hero:
       link: /getting-started/quick-start/
       icon: right-arrow
       variant: primary
+    - text: Read the Docs
+      link: /getting-started/introduction/
+      icon: open-book
+      variant: secondary
     - text: View on GitHub
       link: https://github.com/ElleryHe/OVH-Nexus
       icon: external
@@ -21,27 +25,76 @@ hero:
         rel: noopener noreferrer
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-<CardGrid stagger>
-  <Card title="Dedicated Server & VPS Fleet Control" icon="laptop">
-    Inspect hardware inventory, MRTG traffic telemetry, and IPMI/KVM remote consoles (`SOL`, `KVM`, `xterm.js`). Perform automated OS reinstallations with custom hardware/software RAID, Proxmox ZFS profiles, one-click SSH key injection (`/me/sshKey`), and manage OVHcloud IP Edge Firewall & Anti-DDoS mitigation.
-  </Card>
-  <Card title="Live Stock Matrix & Exact Pricing" icon="magnifier">
-    Monitor global OVHcloud datacenters (`GRA`, `SBG`, `RBX`, `LIM`, `FRA`, `LON`, `WAW`, `BHS`, `TOR`, `SGP`, `SYD`, `VIN`, `HIL`) without an API key. Automatically enriches cryptic `planCode` strings with commercial model names (`KS-A`, `RISE-1`, `SCALE-a1`), readable RAM/storage specs, presale badges (`2024`–`2027`), and exact configuration-level monthly pricing.
-  </Card>
-  <Card title="Public SKU Change Watcher" icon="rocket">
-    Track newly racked or removed server SKUs and hardware configurations across OVHcloud shelves in real time—including unreleased models before sales open—with built-in 2-round removal confirmation and >30% drop circuit-breaker protection.
-  </Card>
-  <Card title="Orders, Delivery & Renewal Matrix" icon="approve-check-circle">
-    Follow recent OVHcloud orders, retrieve invoice & payment links, watch the 4-stage hardware delivery pipeline (`CREATING` → `VALIDATING` → `DELIVERING` → `INSTALLATION`), and track expiration countdowns across all accounts.
-  </Card>
-  <Card title="Multi-Channel Notification Center" icon="telegram">
-    Configure multiple outbound **Telegram Bots** and **SMTP Email** channels (`SSL/TLS`, `STARTTLS`, `Plain` with responsive HTML templates) subscribed to 8 fine-grained events (`stock.available`, `stock.unavailable`, `sku.changed`, `order.success`, `order.failed`, `order.delivered`, `service.expiring`, `mcp.action`) in `en`, `fr`, or `zh-CN`.
-  </Card>
-  <Card title="Hardened Go Single-Binary Architecture" icon="padlock">
-    Hardened ~20 MB multi-arch Alpine container (`linux/amd64` & `linux/arm64`, non-root `65532:65532` on `:8080`) running a single static Go 1.27 binary with embedded SPA, native Slowloris defense, pure-Go SQLite WAL (`/data/nexus.db`), `AES-256-GCM` column encryption, RFC 6238 TOTP 2FA, and SSE live logs.
-  </Card>
+## Start Here
+
+<CardGrid>
+  <LinkCard
+    title="Introduction"
+    description="Understand OVH Nexus architecture, capabilities, and supported OVHcloud regions before deploying."
+    href="/getting-started/introduction/"
+  />
+  <LinkCard
+    title="Configuration & API Credentials"
+    description="Generate OVHcloud App Key, App Secret, and Consumer Key credentials and configure environment variables."
+    href="/configuration/ovh-api-credentials/"
+  />
+  <LinkCard
+    title="Feature Guides"
+    description="Explore bare-metal and VPS fleet control, live stock matrices, procurement queues, notifications, and MCP."
+    href="/features/dedicated-servers/"
+  />
+  <LinkCard
+    title="Operations & Security"
+    description="Review AES-256-GCM vault encryption, TOTP 2FA, non-root container hardening, and production checklists."
+    href="/operations/security/"
+  />
+</CardGrid>
+
+## Feature Guides
+
+<CardGrid>
+  <LinkCard
+    title="Dedicated Server & VPS Fleet Control"
+    description="Inspect hardware inventory, MRTG traffic telemetry, IPMI/KVM consoles, automated OS reinstallations, SSH keys, and IP Edge Firewall."
+    href="/features/dedicated-servers/"
+  />
+  <LinkCard
+    title="Live Stock Matrix & Exact Pricing"
+    description="Monitor global OVHcloud datacenters without an API key, with commercial model names, readable hardware specs, and exact monthly pricing."
+    href="/features/availability-matrix/"
+  />
+  <LinkCard
+    title="Public SKU Change Watcher"
+    description="Track newly racked or removed OVHcloud server SKUs and configurations in real time with 2-round removal confirmation and drop protection."
+    href="/features/sku-watcher/"
+  />
+  <LinkCard
+    title="Orders, Delivery & Renewal Matrix"
+    description="Follow OVHcloud orders, retrieve invoice and payment links, watch the 4-stage hardware delivery pipeline, and track renewal countdowns."
+    href="/features/orders-delivery/"
+  />
+  <LinkCard
+    title="Multi-Channel Notification Center"
+    description="Configure outbound Telegram Bots and SMTP Email channels subscribed to 8 fine-grained events in English, French, or Simplified Chinese."
+    href="/features/notification-center/"
+  />
+  <LinkCard
+    title="Automated Procurement & Auto-Order Queue"
+    description="Configure unattended bare-metal ordering tasks and FQN configuration-level stock monitors for high-demand restocks."
+    href="/features/auto-order-queue/"
+  />
+  <LinkCard
+    title="MCP AI Gateway & Privacy Sandbox"
+    description="Connect Claude Code, Claude Desktop, or Cursor via Streamable HTTP MCP with bidirectional asset obfuscation and unpaid-order guardrails."
+    href="/features/mcp-gateway/"
+  />
+  <LinkCard
+    title="Hardened Go Single-Binary Architecture & Security"
+    description="Run a ~20 MB multi-arch non-root Alpine container with pure-Go SQLite WAL, AES-256-GCM encryption, RFC 6238 TOTP 2FA, and SSE live logs."
+    href="/operations/security/"
+  />
 </CardGrid>
 
 <footer class="nexus-home-footer">
