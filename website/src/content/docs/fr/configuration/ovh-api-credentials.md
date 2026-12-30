@@ -51,7 +51,11 @@ Si vous souhaitez limiter le token uniquement aux espaces de noms API utilisés 
 
 ## 4. Enregistrer les Clés dans OVH Nexus
 
-1. Connectez-vous à l'interface web OVH Nexus.
+:::caution[Prérequis : Activer le 2FA TOTP au préalable]
+L'enregistrement, la modification et la suppression des clés API OVHcloud sont protégés par le contrôleur 2FA de niveau `strict`. Avant de cliquer sur **Enregistrer**, assurez-vous que l'**Authentification à Deux Facteurs (2FA)** est activée dans **Paramètres → Authentification à Deux Facteurs** — sinon la requête échouera avec `403 TOTP_SETUP_REQUIRED`. Chaque enregistrement déclenche une **vérification `strict` par code TOTP à 6 chiffres** (ou code de secours). Voir [Recommandations de Sécurité](/fr/operations/security/) pour plus de détails.
+:::
+
+1. Connectez-vous à l'interface web OVH Nexus et vérifiez que le 2FA TOTP est activé dans **Paramètres → Authentification à Deux Facteurs**.
 2. Ouvrez la page **Comptes API** (ou **Paramètres**).
 3. Saisissez votre **App Key**, **App Secret** et **Consumer Key**, sélectionnez l'**Endpoint** (`ovh-eu`, `ovh-ca` ou `ovh-us`), et vérifiez la **Zone / Filiale (`zone`)** (ex. `FR`, `IE`, `DE`, `CA`, `SG`, `US`).
-4. Cliquez sur **Vérifier / Enregistrer**. OVH Nexus interrogera `/me` pour valider la connexion et afficher votre `nichandle` ainsi que votre filiale de facturation.
+4. Cliquez sur **Vérifier / Enregistrer** et saisissez un code TOTP à 6 chiffres frais (ou un code de secours) dans la fenêtre de confirmation `strict`. OVH Nexus interrogera `/me` pour valider la connexion et afficher votre `nichandle` ainsi que votre filiale de facturation.

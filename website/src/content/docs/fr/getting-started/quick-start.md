@@ -109,6 +109,18 @@ curl -s http://localhost:20000/api/health
 2. Saisissez le nom d'utilisateur `Nexus` (ou votre `ADMIN_USERNAME`, sensible à la casse) et la valeur de `API_SECRET_KEY` définie dans votre fichier `.env` (`grep API_SECRET_KEY .env`).
 3. Vous pouvez changer la langue (`EN` / `FR` / `中文`) ou le thème (`Système` / `Clair` / `Sombre`) à tout moment depuis l'écran de connexion ou la barre latérale.
 
-:::tip[Aucune clé API OVHcloud requise pour la surveillance publique]
-Dès la connexion, vous pouvez utiliser la **Matrice de Disponibilité en Direct**, la **Veille des Changements SKU** et le **Centre de Notifications** sans clé API OVHcloud. Pour gérer vos serveurs achetés, suivre vos commandes ou automatiser vos achats, consultez [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
+## 5. Activer l'Authentification à Deux Facteurs (2FA)
+
+Avant d'ajouter vos clés API OVHcloud ou d'exécuter des opérations critiques sur votre flotte, activez le 2FA TOTP pour déverrouiller les actions protégées :
+
+1. Dans la barre latérale de la console web, ouvrez **Paramètres → Authentification à Deux Facteurs**.
+2. Scannez le QR code (ou saisissez la clé secrète) dans une application d'authentification RFC 6238 (ex. 1Password, Bitwarden, Authy, Google Authenticator) puis saisissez le code à 6 chiffres pour confirmer l'activation.
+3. Conservez vos **8 codes de secours à usage unique** hors ligne ou dans votre gestionnaire de mots de passe.
+
+:::caution[Le 2FA est obligatoire avant d'ajouter un compte API OVHcloud]
+Tant que le 2FA TOTP n'est pas activé, l'ajout ou la suppression de comptes API OVHcloud (`POST /api/accounts`, `DELETE /api/accounts/{id}`) ainsi que la mise à jour des identifiants (`POST /api/settings`) sont bloqués avec l'erreur `403 TOTP_SETUP_REQUIRED`. Consultez [Recommandations de Sécurité](/fr/operations/security/) pour le modèle complet des niveaux `strict` et `sudo`.
+:::
+
+:::tip[Surveillance publique vs configuration des comptes API]
+Dès la connexion, vous pouvez utiliser les fonctionnalités publiques — **Matrice de Disponibilité en Direct**, **Veille des Changements SKU** et **Centre de Notifications** — sans activer le 2FA ni configurer de clé API OVHcloud. Pour gérer vos serveurs achetés, suivre vos commandes ou automatiser vos achats, activez d'abord le 2FA TOTP (voir [Recommandations de Sécurité](/fr/operations/security/)) puis ajoutez vos clés dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
 :::

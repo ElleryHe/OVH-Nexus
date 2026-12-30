@@ -79,3 +79,15 @@ docker compose up -d
 ```
 
 Link-local and cloud metadata destinations cannot be bypassed even when `ALLOW_PRIVATE_SMTP=true`.
+
+### 8. `403 TOTP_SETUP_REQUIRED` or `403 TOTP_STEP_UP_REQUIRED` When Saving API Credentials or Running Protected Actions
+
+**Cause**:
+- **`403 TOTP_SETUP_REQUIRED`**: TOTP Two-Factor Authentication (2FA) is not yet enabled. OVH Nexus locks all `strict` and `sudo` high-risk operations—including adding or deleting OVHcloud API accounts (`POST /api/accounts`, `DELETE /api/accounts/{id}`), updating API credentials (`POST /api/settings`), server power/reinstall/termination, firewall mutations, and enabling `auto_pay`—until 2FA is active.
+- **`403 TOTP_STEP_UP_REQUIRED`**: TOTP 2FA is enabled, but the request did not include a valid step-up verification code. `strict`-tier actions require a fresh 6-digit TOTP code (or recovery code) on every request, while `sudo`-tier actions require re-verification once the 5-minute Sudo window expires.
+
+**Fix**:
+1. **For `403 TOTP_SETUP_REQUIRED`**: Open **Settings → Two-Factor Authentication** in the Web Console, bind your authenticator app, store your **8 single-use recovery codes** offline, and retry the action.
+2. **For `403 TOTP_STEP_UP_REQUIRED`**: Enter a fresh 6-digit TOTP code from your authenticator app (or an unused recovery code) in the verification prompt and submit again. If you just used a code in the same 30-second window, wait for the next 6-digit code to generate (anti-replay protection rejects reused codes).
+
+For the full list of `strict` vs. `sudo` actions, see [Security Best Practices](/operations/security/).
