@@ -95,11 +95,13 @@ go vet ./...
 go test -race ./...
 ```
 
-Frontend and documentation changes must compile cleanly without TypeScript, Vite, or Astro bundling errors:
+Frontend and documentation changes must pass type-checking, linting, and production builds:
 
 ```bash
-npx tsc --noEmit
+npm run typecheck
+npm run lint
 npm run build
+npm run check --prefix website
 npm run build --prefix website
 ```
 
@@ -107,7 +109,7 @@ npm run build --prefix website
 
 ## 5. Pull Request Guidelines
 
-1. **Branching**: Create a descriptive feature or bugfix branch (e.g., `feat/discord-notifier` or `fix/catalog-timeout`). Keep branch history linear via `git rebase`.
+1. **Target Branch (`develop`)**: Always branch off **`develop`** and open pull requests against **`develop`** (e.g., `feat/discord-notifier` or `fix/catalog-timeout`). The `main` branch is reserved exclusively for release promotions from `develop`—PRs targeting `main` from other branches or forks are automatically blocked by CI. Keep branch history clean via `git rebase origin/develop`.
 2. **Commit Messages**: Follow [Conventional Commits](https://www.conventionalcommits.org/):
    - `feat(scope): ...` for new features
    - `fix(scope): ...` for bug fixes

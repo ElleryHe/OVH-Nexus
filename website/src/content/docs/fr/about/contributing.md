@@ -52,15 +52,16 @@ Avant de soumettre une Pull Request, vérifiez que toutes les étapes réussisse
 # 1. Analyse statique et suite de tests Go avec détecteur de course
 cd server && go vet ./... && go test -race ./...
 
-# 2. Compilation TypeScript et build de production Vite
-npx tsc --noEmit && npm run build
+# 2. Vérification TypeScript, ESLint et build de production Vite
+npm run typecheck && npm run lint && npm run build
 
-# 3. Build de la documentation et validation des liens
-npm run build --prefix website
+# 3. Vérification Astro et build de la documentation
+npm run check --prefix website && npm run build --prefix website
 ```
 
 ## Règles de Pull Request
 
+- **Branche Cible (`develop`)** : Créez toujours vos Pull Requests de fonctionnalités, correctifs et documentation vers **`develop`** (jamais directement vers `main`, qui est strictement réservée aux fusions de publication depuis `develop` et protégée par la CI).
 - **Conventional Commits** : Utilisez les préfixes `feat(scope): ...`, `fix(scope): ...`, `docs: ...` ou `chore: ...`.
 - **Journaux Standardisés** : Les messages `log/slog` du backend doivent être rédigés en anglais concis avec un nom de `source` canonique et sans exposer de secrets.
 - **Parité Trilingue** : Lors de l'ajout de chaînes d'interface ou de pages de documentation, maintenez la synchronisation entre `en`, `fr` et `zh-CN`.
