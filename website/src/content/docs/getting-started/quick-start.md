@@ -109,6 +109,18 @@ curl -s http://localhost:20000/api/health
 2. Enter username `Nexus` (or your configured `ADMIN_USERNAME`, case-sensitive) and the `API_SECRET_KEY` from your `.env` file (run `grep API_SECRET_KEY .env` to view it).
 3. Switch languages (`EN` / `FR` / `中文`) or theme (`System` / `Light` / `Dark`) anytime from the login header or sidebar.
 
-:::tip[No OVHcloud API Key Needed for Public Monitoring]
-Immediately after logging in, you can use the **Live Availability Matrix**, **Public SKU Change Watcher**, and **Notification Center** without entering an OVHcloud API key. To manage purchased servers, track orders, or run automated purchases, add your credentials in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+## 5. Enable Two-Factor Authentication (2FA)
+
+Before adding OVHcloud API credentials or running high-risk fleet operations, enable TOTP 2FA to unlock protected actions:
+
+1. In the Web Console sidebar, open **Settings → Two-Factor Authentication**.
+2. Scan the QR code (or enter the setup secret) in any RFC 6238 authenticator app (e.g., 1Password, Bitwarden, Authy, Google Authenticator) and enter the 6-digit code to confirm enrollment.
+3. Save your **8 single-use recovery codes** in a secure offline location or password manager.
+
+:::caution[2FA Is Required Before Adding OVHcloud API Accounts]
+Until TOTP 2FA is enabled, saving or deleting OVHcloud API accounts (`POST /api/accounts`, `DELETE /api/accounts/{id}`) and updating API credentials (`POST /api/settings`) are blocked with `403 TOTP_SETUP_REQUIRED`. See [Security Best Practices](/operations/security/) for the full `strict` and `sudo` verification tier model.
+:::
+
+:::tip[Public Monitoring vs. API Account Setup]
+Immediately after logging in, you can use public monitoring features—**Live Availability Matrix**, **Public SKU Change Watcher**, and **Notification Center**—without enabling 2FA or adding an OVHcloud API key. To manage purchased servers, track orders, or run automated purchases, enable TOTP 2FA first (see [Security Best Practices](/operations/security/)) and then add your keys in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
 :::

@@ -13,6 +13,10 @@ OVH Nexus supports registering and switching between multiple OVHcloud accounts 
 
 ## Adding & Switching Accounts
 
+:::caution[Mandatory 2FA & Strict Step-Up Verification]
+Adding, editing, or deleting OVHcloud API accounts requires **Two-Factor Authentication (2FA)** to be enabled in **Settings → Two-Factor Authentication** (otherwise mutations fail with `403 TOTP_SETUP_REQUIRED`). Each account creation, credential update, or deletion is classified as a `strict`-tier action and requires a fresh 6-digit TOTP code (or recovery code). See [Security Best Practices](/operations/security/) for the full 2FA tier model.
+:::
+
 1. Open **API Accounts** in the sidebar.
 2. Click **Add Account** and provide:
    - **Account Name / Alias** (e.g., `EU Production (IE)`, `CA APAC (SG)`, `US Hillsboro`).

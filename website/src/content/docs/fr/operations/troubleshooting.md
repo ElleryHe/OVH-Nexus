@@ -79,3 +79,15 @@ docker compose up -d
 ```
 
 Les destinations link-local et de métadonnées cloud restent bloquées même lorsque `ALLOW_PRIVATE_SMTP=true`.
+
+### 8. Erreur `403 TOTP_SETUP_REQUIRED` ou `403 TOTP_STEP_UP_REQUIRED` lors de l'enregistrement de clés API ou d'une action protégée
+
+**Cause** :
+- **`403 TOTP_SETUP_REQUIRED`** : L'authentification à deux facteurs (2FA TOTP) n'est pas encore activée. OVH Nexus bloque toutes les opérations critiques de niveau `strict` et `sudo` — y compris l'ajout ou la suppression de comptes API OVHcloud (`POST /api/accounts`, `DELETE /api/accounts/{id}`), la mise à jour des clés API (`POST /api/settings`), le redémarrage/réinstallation/résiliation de serveurs, les règles de pare-feu et l'activation d'`auto_pay` — tant que le 2FA n'est pas configuré.
+- **`403 TOTP_STEP_UP_REQUIRED`** : Le 2FA TOTP est activé, mais la requête ne contient pas de code de vérification valide. Les actions de niveau `strict` exigent un code TOTP à 6 chiffres frais (ou un code de secours) à chaque appel ; les actions de niveau `sudo` demandent une nouvelle vérification une fois la fenêtre Sudo de 5 minutes expirée.
+
+**Solution** :
+1. **Pour `403 TOTP_SETUP_REQUIRED`** : Ouvrez **Paramètres → Authentification à Deux Facteurs** dans la console web, associez votre application d'authentification, sauvegardez vos **8 codes de secours à usage unique** hors ligne, puis relancez l'opération.
+2. **Pour `403 TOTP_STEP_UP_REQUIRED`** : Saisissez un code TOTP à 6 chiffres frais depuis votre application d'authentification (ou un code de secours non utilisé) dans la fenêtre de vérification puis validez. Si un code vient d'être utilisé dans la même fenêtre de 30 secondes, attendez le code suivant (la protection anti-rejeu refuse les codes réutilisés).
+
+Pour la liste complète des actions `strict` et `sudo`, consultez [Recommandations de Sécurité](/fr/operations/security/).

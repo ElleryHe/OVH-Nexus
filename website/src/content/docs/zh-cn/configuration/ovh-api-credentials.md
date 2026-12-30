@@ -51,7 +51,11 @@ description: 如何在欧洲区、加拿大/亚太区与美国区申请 OVHcloud
 
 ## 4. 在 OVH Nexus 中绑定凭据
 
-1. 登录 OVH Nexus 控制台。
+:::caution[前置条件：请先启用 TOTP 2FA 双因素认证]
+保存、修改或删除 OVHcloud API 凭据受 `strict` 级 2FA 门禁保护。点击**保存**前，请先在 **系统设置 → 双因素认证** 中启用 **2FA**，否则请求会返回 `403 TOTP_SETUP_REQUIRED`。每次保存凭据都会弹出 **`strict` 级 6 位 TOTP 动态码二次验证**窗口，需输入最新动态码（或应急恢复码）。详情请参阅 [安全架构与加固建议](/zh-cn/operations/security/)。
+:::
+
+1. 登录 OVH Nexus 控制台，并确认已在 **系统设置 → 双因素认证** 中启用 TOTP 2FA。
 2. 进入左侧导航栏的 **API 账户管理**（或 **系统设置**）。
 3. 填入生成的 **App Key**、**App Secret**、**Consumer Key**，选择对应的 **Endpoint**（`ovh-eu`、`ovh-ca` 或 `ovh-us`），确认 **子区域 (`zone`)**（如 `IE`、`FR`、`DE`、`CA`、`SG`、`US`）。
-4. 点击**测试连接 / 保存**，系统会调用 `/me` 验证凭据有效性，并自动显示您的 `nichandle` 与所属结算区域。
+4. 点击**测试连接 / 保存**，在弹出的 `strict` 验证窗口中输入最新的 6 位 TOTP 动态码（或应急恢复码）；系统会调用 `/me` 验证凭据有效性，并自动显示您的 `nichandle` 与所属结算区域。

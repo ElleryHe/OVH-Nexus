@@ -13,6 +13,10 @@ OVH Nexus permet d'enregistrer et de basculer instantanément entre plusieurs co
 
 ## Ajouter et Basculer entre les Comptes
 
+:::caution[2FA obligatoire et vérification `strict` requise]
+L'ajout, la modification ou la suppression de comptes API OVHcloud exige l'activation préalable de l'**Authentification à Deux Facteurs (2FA)** dans **Paramètres → Authentification à Deux Facteurs** (sinon les modifications échouent avec `403 TOTP_SETUP_REQUIRED`). Chaque création, mise à jour d'identifiants ou suppression de compte relève du niveau `strict` et exige un code TOTP à 6 chiffres frais (ou un code de secours). Consultez [Recommandations de Sécurité](/fr/operations/security/) pour le modèle complet des niveaux 2FA.
+:::
+
 1. Ouvrez **Comptes API** dans la barre latérale.
 2. Cliquez sur **Ajouter un compte** et renseignez :
    - **Nom / Alias du compte** (ex. `Production EU (FR)`, `APAC Singapour (CA-SG)`, `US Hillsboro`).
