@@ -24,6 +24,7 @@ description: OVH Nexus 的版本发布历史与功能演进记录。
 ### CI 与工程工具 (CI & Tooling)
 
 - **Overrides 兼容性校验**：在 `.github/workflows/ci.yml` 的 `Security Audit` Job 中新增检查步骤，防止直接依赖在 `overrides` 中被写死版本号而再次阻断 Dependabot。
+- **设计系统规范基线**：新增 WebUI（`DESIGN.md`，含亮/暗双主题 token 与组件规范）与文档站（`website/DESIGN.md`）两份设计规范文档，并在 `.gitignore` 与 `.dockerignore` 中排除本地 `.stitch/` 与 `.stitch.json` 文件。
 
 ---
 
