@@ -44,10 +44,14 @@ OVH Nexus intègre un moteur SMTP (`internal/notify`) qui envoie des e-mails mul
 | **Hôte SMTP (`host`)** | `smtp.gmail.com` / `mail.domaine.fr` | Nom d'hôte du serveur SMTP sortant. |
 | **Port SMTP (`port`)** | `465` (SSL/TLS) ou `587` (STARTTLS) | Port du serveur SMTP. |
 | **Chiffrement (`security`)** | `ssl` (`465`), `starttls` (`587`) ou `none` (`25`) | Mode de sécurité de transport vérifié via le magasin CA système (`ca-certificates`). |
-| **Nom d'utilisateur (`username`)** | `alerts@example.com` | Identifiant de connexion SMTP (optionnel pour un relais local sans authentification). |
+| **Nom d'utilisateur (`username`)** | `alerts@example.com` | Identifiant de connexion SMTP (optionnel pour un relais local sans authentification ; les relais locaux/RFC1918 nécessitent `ALLOW_PRIVATE_SMTP=true`). |
 | **Mot de passe (`password`)** | `mot-de-passe-application` | Mot de passe SMTP (chiffré au repos via `AES-256-GCM` et masqué sous la forme `****`). |
 | **Adresse d'expéditeur (`fromAddress`)** | `alerts@example.com` | Adresse d'expéditeur (`From`). |
 | **Destinataires (`recipients`)** | `ops@example.com, admin@example.com` | Liste d'adresses e-mail destinataires séparées par des virgules. |
+
+:::note[Relais SMTP Locaux et Réseaux Privés]
+Par protection SSRF, les connexions SMTP sortantes vers les adresses locales (loopback), privées RFC1918 et CGNAT (`100.64.0.0/10`) sont bloquées par défaut. Si votre relais mail est hébergé sur une adresse locale ou privée, définissez `ALLOW_PRIVATE_SMTP=true` dans `.env`. Les plages link-local et de métadonnées cloud (`169.254.0.0/16`, `fe80::/10`) restent bloquées de manière inconditionnelle.
+:::
 
 ## Masquage des Secrets (`****`)
 

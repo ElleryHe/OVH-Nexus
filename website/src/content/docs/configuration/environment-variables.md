@@ -24,8 +24,9 @@ OVH Nexus is configured at startup via environment variables defined in `.env` o
 | `PGID` | No | `65532` | Numeric group ID that the container entrypoint (`su-exec`) drops privileges to after initializing `/data` (`0700`). Set to match your Linux host GID (`id -g`) if desired. |
 | `GOMEMLIMIT` | No | `256MiB` | Soft Go runtime heap memory ceiling (applied in both `Dockerfile` and binary fallback when unset) to keep container RSS low and proactively return transient catalog parsing pages to the OS. |
 | `GOGC` | No | `50` | Go garbage collector target percentage (default `50` for tighter memory footprint; increase to `100` on large multi-subsidiary deployments if desired). |
-| `SECRET_KEY` | No | *(auto-generated)* | Optional override for the HMAC-SHA256 `ovh_session` signing key. If omitted, a random key is generated once and persisted encrypted in `/data/nexus.db` (`kv_settings`). Existing sessions are automatically invalidated across all devices on logout, 2FA changes, or when `API_SECRET_KEY` is rotated. |
-| `CORS_ORIGINS` | No | `http://localhost:19999,http://127.0.0.1:19999` | Comma-separated explicit origins allowed for cross-origin browser requests and cookie CSRF checks (e.g. split local frontend/backend development). Wildcard `*` never sends `Access-Control-Allow-Credentials` and is never trusted for authenticated mutations. Not needed in single-binary production where WebUI and `/api/*` share one origin. |
+| `SECRET_KEY` | No | *(auto-generated)* | Optional override for the HMAC-SHA256 `ovh_session` signing key. When configured, must be **at least 16 characters**, must not match known weak/placeholder values, and **must differ from `DATA_ENCRYPTION_KEY`**. If omitted, a random key is generated once and persisted encrypted in `/data/nexus.db` (`kv_settings`). Existing sessions are automatically invalidated across all devices on logout, 2FA changes, or when `API_SECRET_KEY` is rotated. |
+| `CORS_ORIGINS` | No | *(empty)* | Comma-separated explicit origins allowed for cross-origin browser requests and cookie CSRF checks (e.g., `http://localhost:19999,http://127.0.0.1:19999` for split local frontend/backend development). Empty by default (strict same-origin only). Wildcard `*` never sends `Access-Control-Allow-Credentials` and is never trusted for authenticated mutations. Not needed in single-binary production where WebUI and `/api/*` share one origin. |
+| `ALLOW_PRIVATE_SMTP` | No | `false` | Allows outbound SMTP notifications to connect to loopback, RFC1918 private, and CGNAT (`100.64.0.0/10`) mail relays. Link-local and cloud metadata ranges (`169.254.0.0/16`, `fe80::/10`) remain unconditionally blocked. |
 | `DOCKER_IMAGE` | No | `elleryhe/ovh-nexus:latest` | Used by `docker-compose.yml` to override the container image tag (e.g., `elleryhe/ovh-nexus:1.4.0`). |
 
 ## Generating Strong Keys
@@ -42,7 +43,7 @@ openssl rand -hex 32
 
 ## Rejected Weak Keys
 
-To prevent accidental exposure of self-hosted instances, `server/internal/config` blocks startup if `API_SECRET_KEY` (`< 12` chars) or `DATA_ENCRYPTION_KEY` (`< 16` chars) is too short, identical, or matches known placeholders such as:
+To prevent accidental exposure of self-hosted instances, `server/internal/config` blocks startup if `API_SECRET_KEY` (`< 12` chars), `DATA_ENCRYPTION_KEY` (`< 16` chars), or an explicitly configured `SECRET_KEY` (`< 16` chars, or equal to `DATA_ENCRYPTION_KEY`) is too short, reuses a restricted key, or matches known placeholders such as:
 
 - `123456`, `123456789012`, `1234567890123456`, `password`, `changeme`, `secret`, `admin123456`
 - `ovh-nexus-default-secret-key`, `ovh-nexus-default-encryption-key`

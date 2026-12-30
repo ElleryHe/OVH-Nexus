@@ -44,10 +44,14 @@ OVH Nexus includes a built-in SMTP dispatcher (`internal/notify`) that sends mul
 | **SMTP Host** | `smtp.gmail.com` / `smtp.qq.com` / `mail.example.com` | Outbound SMTP hostname. |
 | **SMTP Port** | `465` (SSL/TLS) or `587` (STARTTLS) | Server port. |
 | **Encryption Mode** | `ssl` (`465`), `starttls` (`587`), or `none` (`25`) | Transport security mode verified against system CA certificates (`ca-certificates`). |
-| **Username** | `alerts@example.com` | SMTP login username (optional for IP-whitelisted local relays). |
+| **Username** | `alerts@example.com` | SMTP login username (optional for IP-whitelisted local relays; local/RFC1918 relays require `ALLOW_PRIVATE_SMTP=true`). |
 | **Password** | `app-specific-password` | SMTP password or app password (encrypted at rest via `AES-256-GCM` and masked as `****` in API responses). |
 | **From Address** | `OVH Nexus <alerts@example.com>` | Sender address (`From` header). |
 | **To Addresses** | `ops@example.com, admin@example.com` | Comma-separated recipient email addresses. |
+
+:::note[Local & Private Network SMTP Relays]
+For SSRF protection, outbound SMTP connections to loopback, RFC1918 private, and CGNAT (`100.64.0.0/10`) addresses are blocked by default. If your mail relay runs on a local or private network address, set `ALLOW_PRIVATE_SMTP=true` in `.env`. Link-local and cloud metadata ranges (`169.254.0.0/16`, `fe80::/10`) remain unconditionally blocked.
+:::
 
 ## Secret Masking (`****`)
 

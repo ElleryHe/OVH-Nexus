@@ -67,3 +67,15 @@ docker compose up -d
 OVH Nexus caches public Eco and Baremetal catalogs for 12 hours. To force an immediate re-fetch of commercial names and prices:
 
 - Click **Refresh** in the **Live Availability Matrix** (`/ovh-availability`), or restart the container (`docker compose restart`).
+
+### 7. SMTP Test or Alert Fails with `smtp target address is blocked by outbound network security policy`
+
+**Cause**: OVH Nexus applies outbound SSRF protection (`ErrSMTPBlockedTarget`) before dialing an SMTP host. By default, loopback (`127.0.0.0/8`, `::1`), RFC1918 private (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), and CGNAT (`100.64.0.0/10`) destinations are rejected. Link-local and cloud metadata ranges (`169.254.0.0/16`, `fe80::/10`), multicast, broadcast, and unspecified addresses are always rejected.
+
+**Fix**: If you intentionally use a local or private-network SMTP relay, set `ALLOW_PRIVATE_SMTP=true` in `.env` (and ensure `docker-compose.yml` passes `ALLOW_PRIVATE_SMTP=${ALLOW_PRIVATE_SMTP:-false}`), then recreate the container:
+
+```bash
+docker compose up -d
+```
+
+Link-local and cloud metadata destinations cannot be bypassed even when `ALLOW_PRIVATE_SMTP=true`.
