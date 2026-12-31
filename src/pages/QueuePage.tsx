@@ -719,14 +719,14 @@ const QueuePage = () => {
         <button
           type="button"
           onClick={() => setStatusFilter('all')}
-          className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 whitespace-nowrap ${
+          className={`cyber-action-btn px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors gap-1.5 whitespace-nowrap ${
             statusFilter === 'all'
               ? 'bg-cyber-accent/15 text-cyber-accent border-cyber-accent/50'
               : 'bg-cyber-surface text-cyber-muted border-cyber-grid hover:text-cyber-text'
           }`}
         >
           <span>{t('queue.status.all')}</span>
-          <span className="px-1.5 rounded-full text-[10px] font-mono bg-black/10 dark:bg-black/25">
+          <span className="px-1.5 rounded-full text-[10px] font-mono bg-cyber-surface/90 border border-current/20 dark:bg-black/25 dark:border-transparent">
             {queueItems.length}
           </span>
         </button>
@@ -738,7 +738,7 @@ const QueuePage = () => {
               key={st}
               type="button"
               onClick={() => setStatusFilter((prev) => (prev === st ? 'all' : st))}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+              className={`cyber-action-btn px-2.5 py-1 rounded-md text-xs font-semibold border transition-all gap-1.5 whitespace-nowrap ${
                 active
                   ? `${meta.badgeClass} ring-1 ring-current`
                   : 'bg-cyber-surface text-cyber-muted border-cyber-grid hover:text-cyber-text'
@@ -746,7 +746,7 @@ const QueuePage = () => {
             >
               <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
               <span>{t(meta.i18nKey)}</span>
-              <span className="px-1.5 rounded-full text-[10px] font-mono bg-black/10 dark:bg-black/25">
+              <span className="px-1.5 rounded-full text-[10px] font-mono bg-cyber-surface/90 border border-current/20 dark:bg-black/25 dark:border-transparent">
                 {statusCounts[st]}
               </span>
             </button>
@@ -882,7 +882,7 @@ const QueuePage = () => {
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <span className="px-2 py-0.5 text-[11px] rounded-md bg-cyber-grid/40 text-cyber-text border border-cyber-grid whitespace-nowrap">
                         账户：{getAccountLabel(item.accountId)}
                       </span>
@@ -894,7 +894,7 @@ const QueuePage = () => {
                       <button
                         type="button"
                         onClick={() => toggleQueueItemStatus(item.id, item.status)}
-                        className="p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-cyber-accent transition-colors"
+                        className="cyber-icon-btn p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-cyber-accent border border-transparent hover:border-cyber-accent/30 transition-colors"
                         title={item.status === 'running' ? '暂停' : item.status === 'paused' ? '恢复' : '启动'}
                       >
                         {item.status === 'running' ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
@@ -902,15 +902,16 @@ const QueuePage = () => {
                       <button
                         type="button"
                         onClick={() => beginEditQueueItem(item)}
-                        className="p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-cyber-accent transition-colors"
+                        className="cyber-icon-btn p-1.5 hover:bg-cyber-accent/10 rounded text-cyber-muted hover:text-cyber-accent border border-transparent hover:border-cyber-accent/30 transition-colors"
                         title="编辑"
                       >
                         <Settings size={16} />
                       </button>
+                      <span className="h-4 w-px bg-cyber-grid/80 mx-0.5" aria-hidden="true" />
                       <button
                         type="button"
                         onClick={() => removeQueueItem(item.id)}
-                        className="p-1.5 hover:bg-rose-500/10 rounded text-cyber-muted hover:text-rose-700 dark:hover:text-rose-300 transition-colors"
+                        className="cyber-icon-btn p-1.5 hover:bg-rose-500/10 rounded text-cyber-muted hover:text-rose-700 dark:hover:text-rose-300 border border-transparent hover:border-rose-500/30 transition-colors"
                         title="移除"
                       >
                         <Trash2Icon size={16} />
@@ -944,7 +945,7 @@ const QueuePage = () => {
                       <button
                         type="button"
                         onClick={() => navigate(`/monitor?planCode=${encodeURIComponent(item.planCode)}`)}
-                        className="px-2 py-0.5 font-semibold rounded bg-indigo-50 text-indigo-800 border border-indigo-300 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-400/35 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors inline-flex items-center gap-1"
+                        className="cyber-action-btn px-2 py-0.5 font-semibold rounded bg-indigo-50 text-indigo-800 border border-indigo-300 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-400/35 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors gap-1"
                         title={t('quickMonitor.viewInMonitor')}
                       >
                         <Bell size={11} />
@@ -1213,17 +1214,39 @@ const QueuePage = () => {
                                 <button
                                   key={code}
                                   type="button"
-                                  className={`w-full px-2.5 py-2 rounded-md transition-all duration-200 flex flex-col items-start min-w-0 ${isSelected ? 'bg-cyber-accent/15 border border-cyber-accent/30' : 'bg-cyber-grid/30 border border-cyber-accent/25 hover:bg-cyber-accent/8 hover:border-cyber-accent/40'}`}
+                                  className={`w-full px-2.5 py-2 rounded-md transition-all duration-200 flex flex-col items-start min-w-0 ${
+                                    isSelected
+                                      ? 'bg-cyber-accent/10 border border-cyber-accent'
+                                      : 'bg-cyber-surface border border-cyber-grid hover:bg-cyber-accent/5 hover:border-cyber-accent/50'
+                                  }`}
                                   onClick={() => handleDatacenterChange(code)}
                                   title={formatDatacenter(code, locale, 'full')}
                                 >
                                   <div className="flex items-center justify-between w-full mb-1.5 gap-2">
-                                    <span className="text-[11px] font-bold tracking-wide leading-none text-white transition-colors duration-200">
+                                    <span
+                                      className={`text-[11px] font-bold tracking-wide leading-none transition-colors duration-200 ${
+                                        isSelected ? 'text-cyber-accent' : 'text-cyber-text'
+                                      }`}
+                                    >
                                       <DCLabel code={dcCodeUpper} mode="compact" />
                                     </span>
-                                    <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">{isSelected ? (<Check className="w-4 h-4 text-green-400" strokeWidth={3} />) : (<span className={`w-[6px] h-[6px] rounded-full bg-yellow-400 transition-all duration-200`}></span>)}</div>
+                                    <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">
+                                      {isSelected ? (
+                                        <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400" strokeWidth={3} />
+                                      ) : (
+                                        <span className="w-[6px] h-[6px] rounded-full bg-amber-500 dark:bg-amber-400 transition-all duration-200" />
+                                      )}
+                                    </div>
                                   </div>
-                                  <div className="w-full min-w-0 flex-1 flex items-center"><span className="text-[10px] leading-[1.35] break-words font-normal text-white/90 transition-colors duration-200">{dcMeta.country[locale] || dcObj?.region} - {dcMeta.city[locale] || dcObj?.name}</span></div>
+                                  <div className="w-full min-w-0 flex-1 flex items-center">
+                                    <span
+                                      className={`text-[10px] leading-[1.35] break-words font-normal transition-colors duration-200 ${
+                                        isSelected ? 'text-cyber-text' : 'text-cyber-muted'
+                                      }`}
+                                    >
+                                      {dcMeta.country[locale] || dcObj?.region} - {dcMeta.city[locale] || dcObj?.name}
+                                    </span>
+                                  </div>
                                 </button>
                               );
                             })}

@@ -28,6 +28,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useToast } from '@/components/ToastContainer';
 import { DCLabel } from '@/components/DCLabel';
 import { AvailabilityBadge, StatusBadge } from '@/components/AvailabilityBadge';
+import { getAvailabilityTierMeta } from '@/lib/availabilityTiers';
 import { QuickMonitorDialog } from '@/components/QuickMonitorDialog';
 import {
   useCatalogDictionary,
@@ -468,7 +469,7 @@ const MonitorPage = () => {
               disabled={isTogglingEngine}
               className={`text-xs sm:text-sm px-3 py-1.5 rounded-md font-semibold border inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-50 ${
                 monitorStatus.running
-                  ? 'min-h-[40px] sm:min-h-0 bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-200 dark:border-rose-400/40 dark:hover:bg-rose-500/25'
+                  ? 'cyber-button bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100 hover:text-rose-900 hover:border-rose-400 dark:bg-rose-500/15 dark:text-rose-200 dark:border-rose-400/40 dark:hover:bg-rose-500/25 dark:hover:text-rose-100'
                   : 'cyber-button-primary'
               }`}
             >
@@ -780,7 +781,7 @@ const MonitorPage = () => {
                               subscription: sub,
                             })
                           }
-                          className="px-2.5 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 dark:bg-amber-500/25 dark:hover:bg-amber-500/35 dark:text-amber-100 dark:border-amber-400/50 font-semibold flex items-center gap-1 self-start sm:self-auto whitespace-nowrap shrink-0"
+                          className="cyber-action-btn px-2.5 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 dark:bg-amber-500/25 dark:hover:bg-amber-500/35 dark:text-amber-100 dark:border-amber-400/50 font-semibold gap-1 self-start sm:self-auto whitespace-nowrap shrink-0"
                         >
                           <Edit3 size={12} />
                           <span>{t('monitor.selectConfigAction')}</span>
@@ -818,7 +819,7 @@ const MonitorPage = () => {
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
                           {anyTargetAutoOrder && (
                             <button
                               type="button"
@@ -829,7 +830,7 @@ const MonitorPage = () => {
                                   )}`
                                 )
                               }
-                              className="text-xs px-2 py-1 rounded bg-indigo-50 text-indigo-800 border border-indigo-300 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-400/40 dark:hover:bg-indigo-500/25 transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+                              className="cyber-action-btn text-xs px-2 py-1 rounded bg-indigo-50 text-indigo-800 border border-indigo-300 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-400/40 dark:hover:bg-indigo-500/25 transition-colors gap-1 whitespace-nowrap"
                             >
                               <span>{t('monitor.viewQueueTasks')}</span>
                               <ExternalLink size={11} />
@@ -844,15 +845,16 @@ const MonitorPage = () => {
                                 subscription: sub,
                               })
                             }
-                            className="px-2.5 py-1 text-xs font-medium text-cyber-accent bg-cyber-accent/10 hover:bg-cyber-accent/20 border border-cyber-accent/30 rounded transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+                            className="cyber-action-btn px-2.5 py-1 text-xs font-medium text-cyber-accent bg-cyber-accent/10 hover:bg-cyber-accent/20 border border-cyber-accent/30 rounded transition-colors gap-1 whitespace-nowrap"
                             title={t('monitor.editSubscription')}
                           >
                             <Edit3 size={13} />
                             <span>{t('monitor.editSubscription')}</span>
                           </button>
                           <button
+                            type="button"
                             onClick={() => toggleHistory(sub.planCode)}
-                            className="p-1.5 text-cyber-accent hover:bg-cyber-accent/10 rounded transition-colors"
+                            className="cyber-icon-btn p-1.5 text-cyber-accent hover:bg-cyber-accent/10 border border-transparent hover:border-cyber-accent/30 rounded transition-colors"
                             title="查看历史记录"
                           >
                             {expandedHistory === sub.planCode ? (
@@ -861,11 +863,13 @@ const MonitorPage = () => {
                               <History size={16} />
                             )}
                           </button>
+                          <span className="h-4 w-px bg-cyber-grid/80 mx-0.5" aria-hidden="true" />
                           <button
+                            type="button"
                             onClick={() =>
                               handleRemoveSubscription(sub.planCode)
                             }
-                            className="p-1.5 text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 rounded transition-colors"
+                            className="cyber-icon-btn p-1.5 text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/30 rounded transition-colors"
                             title="删除订阅"
                           >
                             <Trash2 size={16} />
@@ -1038,38 +1042,61 @@ const MonitorPage = () => {
 
                           {historyData[sub.planCode]?.length > 0 ? (
                             <div className="space-y-2 max-h-64 overflow-y-auto">
-                              {historyData[sub.planCode].map((entry, index) => (
-                                <div
-                                  key={index}
-                                  className="flex items-start gap-3 p-2 bg-cyber-grid/10 rounded text-xs"
-                                >
-                                  <div className="flex-shrink-0 mt-1">
-                                    {entry.changeType === 'available' ? (
-                                      <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                                    ) : (
-                                      <div className="w-2 h-2 bg-red-400 rounded-full"></div>
-                                    )}
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="font-medium text-cyber-accent">
-                                        <DCLabel
-                                          code={entry.datacenter}
-                                          mode="full"
-                                        />
-                                      </span>
-                                      <span
-                                        className={`px-1.5 py-0.5 rounded ${
-                                          entry.changeType === 'available'
-                                            ? 'bg-green-500/20 text-green-400'
-                                            : 'bg-red-500/20 text-red-400'
-                                        }`}
-                                      >
-                                        {entry.changeType === 'available'
-                                          ? '有货'
-                                          : '无货'}
-                                      </span>
+                              {historyData[sub.planCode].map((entry, index) => {
+                                const resolvedStatus =
+                                  entry.status ||
+                                  (entry.changeType === 'available'
+                                    ? 'available'
+                                    : 'unavailable');
+                                const tierMeta = getAvailabilityTierMeta(
+                                  resolvedStatus,
+                                  locale
+                                );
+                                const dotClass =
+                                  tierMeta.emphasis === 'high'
+                                    ? 'bg-emerald-600 dark:bg-emerald-400'
+                                    : tierMeta.emphasis === 'medium'
+                                    ? 'bg-amber-600 dark:bg-amber-400'
+                                    : 'bg-slate-400 dark:bg-zinc-500';
+                                return (
+                                  <div
+                                    key={index}
+                                    className="flex items-start gap-3 p-2 bg-cyber-grid/10 rounded text-xs"
+                                  >
+                                    <div className="flex-shrink-0 mt-1.5">
+                                      <div
+                                        className={`w-2 h-2 rounded-full ${dotClass}`}
+                                      />
                                     </div>
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="font-medium text-cyber-accent">
+                                          <DCLabel
+                                            code={entry.datacenter}
+                                            mode="full"
+                                          />
+                                        </span>
+                                        {entry.oldStatus ? (
+                                          <span className="inline-flex items-center gap-1 flex-wrap">
+                                            <AvailabilityBadge
+                                              availability={entry.oldStatus}
+                                            />
+                                            <span
+                                              className="text-cyber-muted text-[10px]"
+                                              aria-hidden="true"
+                                            >
+                                              →
+                                            </span>
+                                            <AvailabilityBadge
+                                              availability={resolvedStatus}
+                                            />
+                                          </span>
+                                        ) : (
+                                          <AvailabilityBadge
+                                            availability={resolvedStatus}
+                                          />
+                                        )}
+                                      </div>
                                     {(entry.config || entry.configKey) && (
                                       <div className="text-xs text-cyber-muted mt-1">
                                         <span className="inline-block px-2 py-0.5 bg-cyber-accent/10 rounded mr-1">
@@ -1104,7 +1131,8 @@ const MonitorPage = () => {
                                     </p>
                                   </div>
                                 </div>
-                              ))}
+                                );
+                              })}
                             </div>
                           ) : (
                             <p className="text-xs text-cyber-muted text-center py-4">

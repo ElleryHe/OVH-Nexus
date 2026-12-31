@@ -100,7 +100,7 @@ Verify that the container is healthy:
 
 ```bash
 curl -s http://localhost:20000/api/health
-# Expected output: {"status":"ok","version":"1.4.4"}
+# Expected output: {"status":"ok","version":"1.4.5"}
 ```
 
 ## 4. Sign In to the Web Console

@@ -38,7 +38,7 @@ Design specification for the **OVH Nexus** self-hosted OVHcloud infrastructure c
 | Role | Light Mode (`html.light`) | Dark Mode (`html.dark`) | CSS Token / Usage |
 |---|---|---|---|
 | **Primary Ink** | Deep Slate Ink (`#0F172A`) | Crisp White (`#FAFAFA`) | `--ovh-text`, `--foreground` — Headings, primary metrics, table cell values, form inputs |
-| **Secondary / Metadata Ink** | Slate Muted (`#64748B`) | Zinc Muted (`#A1A1AA`) | `--ovh-muted`, `--muted-foreground` — Table headers, helper descriptions, timestamps, inactive nav labels |
+| **Secondary / Metadata Ink** | Slate Muted (`#475569`, `>= 6.5:1`) | Zinc Muted (`#A1A1AA`) | `--ovh-muted`, `--muted-foreground` — Table headers, helper descriptions, timestamps, tinted chips, inactive nav labels |
 | **Accent Action Text** | OVHcloud Royal Blue (`#0050D7`) | OVH Luminous Blue (`#60A5FA`) | `--ovh-accent-text` — Links, active route labels, interactive inline actions |
 | **Inverse On-Accent Ink** | Pure White (`#FFFFFF`) | Pure White (`#FFFFFF`) | `--primary-foreground` — Labels on `--ovh-accent-solid` buttons and active segmented toggles |
 
@@ -80,21 +80,21 @@ Design specification for the **OVH Nexus** self-hosted OVHcloud infrastructure c
 
 ### Domain-Specific Components
 - **Datacenter Label & 8-Tier Availability Matrix (`DCLabel`, `AvailabilityBadge`, `src/lib/availabilityTiers.ts`, `OVHAvailabilityPage`)**: Compact localized datacenter tags (`GRA`, `SBG`, `RBX`, `FRA`, `BHS`, `SGP`, `SYD`) paired with full region tooltips. Shared 8-tier SLA cells distinguish instant delivery (`1H-high` / `1H-low` in Emerald), delayed delivery (`24H` Sky, `72H` Amber, `240H` Orange, `480H` Indigo), and unavailable (`Out` in muted Slate/Zinc) alongside monospace `planCode` names, decoded RAM/storage specs, presale tags, and exact monthly/setup pricing. The `/availability` view suppresses `APINotice`, surfaces inline header summary pills, defaults the SKU timeline to collapsed, and uses a compact 2-row desktop filter bar (mobile filter drawer below `lg`) so server cards appear above the fold at `1280×800`.
-- **Queue-First Procurement & Stock Monitor Cards (`QueuePage`, `MonitorPage`, `CatalogPromoBanner`)**: `/queue` prioritizes active tasks above the fold with clickable status KPI filter chips, 3-tier progress cards (progress bar, live 1-second retry countdown, localized `QUEUE_STATUS_META` badges, explicit failure counts), and a slide-over task creation/edit drawer. `/monitor` provides a decoupled Start/Stop engine toggle (`POST /api/monitor/start|stop`), two-tier target operational state badges (`Auto-Order Armed` / `Notify Only` / `Paused`), and shared 8-tier datacenter availability chips.
+- **Queue-First Procurement & Stock Monitor Cards (`QueuePage`, `MonitorPage`, `CatalogPromoBanner`)**: `/queue` prioritizes active tasks above the fold with clickable status KPI filter chips, 3-tier progress cards (progress bar, live 1-second retry countdown, localized `QUEUE_STATUS_META` badges, explicit failure counts), and a slide-over task creation/edit drawer with theme-aware datacenter selector cards. `/monitor` suppresses `APINotice`, flattens engine status and inline KPI chips (`Subscriptions`, `Check Interval`, `Known Servers`, Start/Stop toggle) into a single horizontal control bar above the collapsible SKU timeline and subscription list, and uses `AvailabilityBadge` for both live chips and stock change history transitions.
 
 ## 5. Layout Principles
 
 - **Viewport & Grid Standard**: Designed around a `1280×800` desktop operational canvas (`container mx-auto max-w-7xl`, expanding up to `1400px` at `2xl`). Base spatial rhythm uses a `4px` / `8px` grid (`gap-2`, `gap-3`, `gap-4`, `gap-6`, `space-y-5`).
 - **App Shell Geometry**:
   - **Desktop (`>= 1024px`, Tailwind `lg:`)**: Permanent fixed left sidebar (`288px` / `w-72`), `1px` top brand gradient hairline, scrollable main column (`lg:ml-72 py-6 px-4 sm:px-6`).
-  - **Compact / Mobile (`< 1024px`)**: Sidebar collapses into an edge-swipeable (`24px` left edge gesture) slide-over drawer (`-290px` → `0`) paired with a `56px` (`h-14`) sticky frosted header (`bg-cyber-surface/95 backdrop-blur`) displaying menu toggle, brand emblem, and compact API status pill. Minimum `40px` touch heights below `640px` (`max-sm`) are scoped strictly to `.cyber-button`, `.cyber-button-primary`, and `.mobile-menu-item` so compact inline badges stay crisp on `390px` viewports.
+  - **Compact / Mobile (`< 1024px`)**: Sidebar collapses into an edge-swipeable (`24px` left edge gesture) slide-over drawer (`-290px` → `0`) paired with a `56px` (`h-14`) sticky frosted header (`bg-cyber-surface/95 backdrop-blur`) displaying menu toggle, brand emblem, and compact API status pill. Minimum `40px` touch heights below `640px` (`max-sm`) are scoped strictly to `.cyber-button`, `.cyber-button-primary`, `.cyber-action-btn`, `.cyber-icon-btn` (`40×40px`), and `.mobile-menu-item` so compact inline badges stay crisp on `390px` viewports while all operational card controls remain mis-tap safe.
 - **Authentication Gate (`PasswordGate`)**: Full-viewport centered single-card layout (`max-w-md`) over the `.cyber-grid-bg` canvas with top-right floating theme and tri-lingual (`EN`/`FR`/`中文`) controls and seamless transition into TOTP 2FA verification.
 
 ## 6. Design System Notes for Stitch Generation
 
 - **Atmosphere Keywords**: Calm enterprise cloud console, OVHcloud Royal Blue (`#0050D7` light / `#2563EB` solid & `#60A5FA` text dark), crisp `1px` structural hairlines, cool dot-grid canvas (`#F8FAFC` light / `#09090B` dark), tabular monospace telemetry, high-density operational scannability, zero decorative clutter.
 - **Canonical Palette Anchors**:
-  - Light: Canvas `#F8FAFC`, Surface `#FFFFFF`, Inset `#F1F5F9`, Border `#E2E8F0`, Ink `#0F172A`, Muted `#64748B`, Primary `#0050D7`.
+  - Light: Canvas `#F8FAFC`, Surface `#FFFFFF`, Inset `#F1F5F9`, Border `#E2E8F0`, Ink `#0F172A`, Muted `#475569`, Primary `#0050D7`.
   - Dark: Canvas `#09090B`, Surface `#121215`, Inset `#18181B`, Border `#27272A`, Ink `#FAFAFA`, Muted `#A1A1AA`, Primary Solid `#2563EB` / Primary Text `#60A5FA`.
   - Semantic (WCAG AA): `1H` Emerald `#047857` / `#6EE7B7`, `24H` Sky `#075985` / `#7DD3FC`, `72H` Amber `#92400E` / `#FCD34D`, `240H` Orange, `480H` Indigo, `Out` Muted Slate/Zinc, Error Rose `#BE123C` / `#FDA4AF`.
 - **Component Prompts for Future Prototypes**:

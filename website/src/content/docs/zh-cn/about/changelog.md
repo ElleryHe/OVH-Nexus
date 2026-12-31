@@ -3,11 +3,39 @@ title: 版本更新日志 (Changelog)
 description: OVH Nexus 的版本发布历史与功能演进记录。
 ---
 
-:::note[当前最新版本：v1.4.4]
+:::note[当前最新版本：v1.4.5]
 您可以在 [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) 与 [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus) 查看所有正式版发布包与多架构容器镜像。
 :::
 
 本页面遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与 [语义化版本 (SemVer)](https://semver.org/lang/zh-CN/) 记录 **OVH Nexus** 的重要变更。
+
+## [1.4.5] - 2026-12-31 — 浅色模式 WCAG AA 深度校准、移动端 40px 触控与防裁切、三语文档对齐及自动化分支闭环
+
+### 问题修复与体验优化 (Fixed & Improved)
+
+- **浅色模式队列抽屉与 WCAG AA 对比度校准**：
+  - 修复 `/queue` 任务创建抽屉机房选择器硬编码 `text-white` 导致的浅色模式不可读问题（改为语义化主题色），将浅色次级文本 `--ovh-muted` 校准至 `#475569`，同步升级浅色筛选计数胶囊与 `已公布未开售` 提示文字对比度，使 `/availability`、`/queue`、`/monitor` 全面达标 WCAG 2.1 AA（`>= 4.5:1`）。
+- **移动端适配、40px 触控高度与监控页首屏收紧（#73、#74、#75）**：
+  - 将 `/availability` 的 6 个生命周期筛选 Tab 在 `390px` 移动端改为自动换行，不再隐藏 `预售` 与 `新上架` 标签（#73）。
+  - 在 `/monitor` 隐藏冗余 `APINotice` 并将监控状态栏压平为单行内联 KPI 控制条，使订阅列表直接进入首屏（#74）。
+  - 将 `QuickMonitorDialog` 移动端机房磁贴改为上下双行布局并复用 8 档紧凑徽章与 `inline-block` 机房标签，彻底消除窄屏单字母裁切（#75）。
+  - 新增 `.cyber-action-btn` 与 `.cyber-icon-btn` 移动端 `40×40px` 触控类覆盖 `/queue`、`/monitor`、`/availability` 与 `APINotice` 卡片操作按钮，并在删除图标前增加视觉分隔与 `8px` 间距防止误触。
+- **二级状态徽章色值统一**：
+  - 将 `/availability` 头部 `1H` 现货概览徽章统一为翡翠绿，并将 `/monitor` 库存变化历史升级为基于 `AvailabilityBadge` 的 `旧状态 → 新状态` 双徽章展示（无货统一采用中性灰而非警示红）。
+
+### 文档完善 (Documentation)
+
+- **最小权限表补齐、账户中心路由对齐与 `v1.4.4` 指南同步（#71、#72、#76）**：
+  - 在三语 OVHcloud API 凭据文档方案 B 最小权限表中补齐 `PUT /me/*` 与 `DELETE /dedicated/server/*`（#71）。
+  - 将 18 份三语功能指南与 FAQ 全面对齐至真实 `/account-management` 四大标签页（`ssh`、`orders`、`services`、`vps`）、`/notifications` SKU 规则配置与侧边栏底部账户切换器（#72）。
+  - 补齐三语快速开始、库存矩阵与自动采购队列文档中的免 Key `/monitor` 启停、8 档 SLA 徽章与队列新交互说明（#76），并将文档站 `editLink` 指向 `develop` 分支。
+
+### 安全、依赖与 CI 自动化 (Security, Dependencies & CI Automation)
+
+- **零漏洞依赖安全覆盖**：将根目录 `package.json` 传递依赖 `minimatch` override 升级至 `^11.0.25`（解析为 `11.0.31`，修复 `GHSA-p9q2-3w37-w9wr`），并在 `website/package.json` 新增 `ws >= 8.23.4` override（修复 4 项 `ws` 高危 DoS 公告），双仓 `npm audit` 均保持 0 漏洞。
+- **自动化分支回同步与主分支 PR 门禁**：新增可复用的 `.github/workflows/sync-main-to-develop.yml`（Squash 发版后通过最小权限 GitHub App 自动回合并 `main → develop`，零差异时自动附加 `[skip ci]`）及零检出安全版 `.github/workflows/main-pr-guard.yml`（仅允许 `develop → main` 发版 PR，并对误提 PR 发布幂等双语引导评论），同步更新 PR 模板与三语贡献指南。
+
+---
 
 ## [1.4.4] - 2026-12-30 — 采购与监控界面信息密度升级、WCAG AA 语义徽章、亚太区域与三语文档全量对齐
 
