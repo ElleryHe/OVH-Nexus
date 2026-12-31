@@ -59,7 +59,7 @@ const Layout = () => {
     };
   }, [isCompact, drawerOpen]);
 
-  const hideApiNoticePaths = ["/availability", "/server-control", "/api-accounts", "/settings"];
+  const hideApiNoticePaths = ["/availability", "/monitor", "/server-control", "/api-accounts", "/settings"];
   const shouldShowApiNotice =
     !isLoading &&
     !isAuthenticated &&
