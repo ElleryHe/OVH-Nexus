@@ -1165,7 +1165,7 @@ const OVHAvailabilityPage = () => {
                   <TrendingUp className="w-3 h-3 shrink-0" />
                   <span>{t('availability.inStockCount', { count: stats.available })}</span>
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-400/40 text-amber-900 dark:text-amber-200 font-medium whitespace-nowrap">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-500/70 dark:border-emerald-400/50 text-emerald-900 dark:text-emerald-200 font-semibold whitespace-nowrap">
                   <Filter className="w-3 h-3 shrink-0" />
                   <span>{t('availability.oneHourCount', { count: stats.oneHour })}</span>
                 </span>
@@ -1306,7 +1306,7 @@ const OVHAvailabilityPage = () => {
         </div>
       )}
 
-      {/* Compact Two-Row Toolbar (Mobile: search + filter drawer toggle + scrollable tabs) */}
+      {/* Compact Two-Row Toolbar (Mobile: search + filter drawer toggle + wrapped lifecycle tabs) */}
       {mergedRows.length > 0 && (
         <div className="cyber-panel p-2.5 sm:p-3 backdrop-blur-0 overflow-visible space-y-2">
           {/* Row 1: Search + Mobile Filter Trigger + Desktop Selects */}
@@ -1413,8 +1413,8 @@ const OVHAvailabilityPage = () => {
             </div>
           </div>
 
-          {/* Row 2: Sort Pills (collapsed into mobile filter panel) + Horizontal Scrollable Listing Tabs */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-xs pt-1.5 border-t border-cyber-grid/50">
+          {/* Row 2: Sort Pills (collapsed into mobile filter panel) + Wrapped Lifecycle Filter Tabs */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-xs pt-1.5 border-t border-cyber-grid/50 min-w-0">
             <div
               className={`${
                 showMobileFilters ? 'flex' : 'hidden sm:flex'
@@ -1451,8 +1451,8 @@ const OVHAvailabilityPage = () => {
               ))}
             </div>
 
-            {/* Listing State Filter Tabs (single scrollable strip on mobile) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5 sm:pb-0 sm:flex-wrap">
+            {/* Listing State Filter Tabs (wrapped lifecycle filter tabs) */}
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
               {(
                 [
                   {
@@ -1505,7 +1505,7 @@ const OVHAvailabilityPage = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setListingFilterTab(tab.id)}
-                    className={`px-2 py-1 rounded-md text-xs font-semibold border transition-all inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                    className={`px-2 py-1 rounded-md text-xs font-semibold border transition-all inline-flex items-center gap-1 whitespace-nowrap ${
                       isActive
                         ? tab.activeCls
                         : tab.id === 'promo'
@@ -1514,7 +1514,7 @@ const OVHAvailabilityPage = () => {
                     }`}
                   >
                     <span>{tab.label}</span>
-                    <span className="px-1.5 rounded-full text-[10px] font-mono bg-black/10 dark:bg-black/25 text-current">
+                    <span className="px-1.5 rounded-full text-[10px] font-mono bg-cyber-surface/90 border border-current/20 dark:bg-black/25 dark:border-transparent text-current">
                       {tab.count}
                     </span>
                   </button>
@@ -1636,7 +1636,7 @@ const OVHAvailabilityPage = () => {
                           </span>
                         )}
                         {row.listingState === 'announced' && (
-                          <span className="px-2 py-0.5 text-[10px] font-semibold rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 whitespace-nowrap shrink-0 inline-flex items-center gap-1">
+                          <span className="px-2 py-0.5 text-[10px] font-semibold rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 whitespace-nowrap shrink-0 inline-flex items-center gap-1">
                             <Sparkles className="w-2.5 h-2.5 shrink-0" />
                             {t('announced.badge')}
                           </span>
@@ -1858,7 +1858,7 @@ const OVHAvailabilityPage = () => {
                             })),
                           })
                         }
-                        className="px-2.5 py-1 rounded-md bg-cyber-accent/15 hover:bg-cyber-accent/25 border border-cyber-accent/40 text-cyber-accent text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
+                        className="cyber-action-btn px-2.5 py-1 rounded-md bg-cyber-accent/15 hover:bg-cyber-accent/25 border border-cyber-accent/40 text-cyber-accent text-xs font-semibold gap-1 transition-colors whitespace-nowrap shrink-0"
                       >
                         <Bell className="w-3.5 h-3.5 shrink-0" />
                         <span>{t('quickMonitor.button')}</span>
@@ -1870,7 +1870,7 @@ const OVHAvailabilityPage = () => {
                   <div className="mt-2 pt-2 border-t border-cyber-grid/40">
                     {row.listingState === 'announced' &&
                     dcCellsToRender.length === 0 ? (
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded px-2.5 py-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded px-2.5 py-1.5">
                         <span>{t('announced.noStockFeedHint')}</span>
                         {row.configs[0] &&
                           (row.configs[0].memory || row.configs[0].storage) && (

@@ -29,7 +29,7 @@ Public availability APIs occasionally experience transient CDN cache glitches or
 
 ## Configurable Watcher Rules
 
-In **Stock & SKU Monitor (`/monitor`)** or [Notification Center](/features/notification-center/) (`/notifications`), you can customize:
+In [Notification Center](/features/notification-center/) (`/notifications`), you can customize:
 
 | Setting | Key | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -41,7 +41,7 @@ In **Stock & SKU Monitor (`/monitor`)** or [Notification Center](/features/notif
 
 ## Viewing the SKU Change Timeline
 
-Both the **Stock & SKU Monitor (`/monitor`)** and [Live Availability Matrix](/features/availability-matrix/) (`/availability`) display the **SKU Change Timeline** (persisted in `/data/nexus.db`—see [Data Persistence & Backup](/configuration/data-persistence/)—and exposed to AI clients via the [MCP AI Gateway](/features/mcp-gateway/) `catalog_sku_changes` tool) with timestamps, lifecycle badges (**New**, **Announced**, **Presale**, **Sale Started**, **Replaced (`oldCode → newCode`)**, **Discontinued**), commercial model names, CPU/RAM/storage specs, and ex-VAT monthly pricing.
+Both **Stock Monitor (`/monitor`)** (which also provides a manual check trigger) and [Live Availability Matrix](/features/availability-matrix/) (`/availability`) display the **SKU Change Timeline** (persisted in `/data/nexus.db`—see [Data Persistence & Backup](/configuration/data-persistence/)—and exposed to AI clients via the [MCP AI Gateway](/features/mcp-gateway/) `catalog_sku_changes` tool) with timestamps, lifecycle badges (**New**, **Announced**, **Presale**, **Sale Started**, **Replaced (`oldCode → newCode`)**, **Discontinued**), commercial model names, CPU/RAM/storage specs, and ex-VAT monthly pricing.
 
 ## Related Guides
 

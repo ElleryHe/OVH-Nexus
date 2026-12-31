@@ -5,11 +5,39 @@ sidebar:
   label: Journal des Versions
 ---
 
-:::note[Dernière version : v1.4.4]
+:::note[Dernière version : v1.4.5]
 Retrouvez les versions officielles et les images Docker multi-architecture sur [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) et [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus).
 :::
 
 Toutes les modifications notables d'**OVH Nexus** sont documentées sur cette page selon le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la [Gestion Sémantique de Version (SemVer)](https://semver.org/lang/fr/).
+
+## [1.4.5] - 2026-12-31 — Contraste WCAG AA Mode Clair, Cibles Tactiles 40px, Parité Documentaire & Synchronisation Automatique
+
+### Corrections & Améliorations (Fixed & Improved)
+
+- **Contraste Mode Clair du Tiroir File d'Achat & WCAG AA** :
+  - Remplacement des classes `text-white` codées en dur sur le sélecteur de datacenters du tiroir `/queue` par des jetons de thème, calibration de `--ovh-muted` (`#475569`) en mode clair, amélioration des compteurs de filtres et du texte `Annoncé` (`text-amber-800`) pour atteindre WCAG 2.1 AA (`>= 4.5:1`) sur `/availability`, `/queue` et `/monitor`.
+- **Ergonomie Mobile, Cibles Tactiles 40px & En-tête Monitor Compact (#73, #74, #75)** :
+  - Passage des 6 onglets de cycle de vie sur `/availability` en retour à la ligne automatique sur mobile `390px` afin de garder `Annoncé`, `Prévente` et `Nouveau` visibles (#73).
+  - Masquage d'`APINotice` sur `/monitor` et fusion de la carte d'état en une seule barre horizontale avec pastilles KPI en ligne pour afficher les abonnements au-dessus de la ligne de flottaison (#74).
+  - Empilement sur deux lignes des tuiles datacenters mobiles dans `QuickMonitorDialog` avec badges compacts `availabilityTiers` et `DCLabel` `inline-block` (#75).
+  - Ajout des classes tactiles mobiles `.cyber-action-btn` et `.cyber-icon-btn` (`40×40px`) sur `/queue`, `/monitor`, `/availability` et `APINotice` avec séparation visuelle avant les boutons de suppression.
+- **Unification des Badges Secondaires** :
+  - Alignement de la pastille d'en-tête `1H` sur `/availability` en émeraude et passage de l'historique `/monitor` aux transitions `AvailabilityBadge` (`oldStatus → status`) avec style neutre Slate/Zinc pour les ruptures.
+
+### Documentation
+
+- **Droits API Moindre Privilège & Parité des Routes de Gestion de Compte (#71, #72, #76)** :
+  - Ajout de `PUT /me/*` et `DELETE /dedicated/server/*` aux tableaux Option B des guides d'identifiants EN/FR/ZH-CN (#71).
+  - Alignement de 18 guides trilingues et de la FAQ sur les onglets `/account-management` (`ssh`, `orders`, `services`, `vps`), la configuration SKU dans `/notifications` et le sélecteur de compte en pied de barre latérale (#72).
+  - Mise à jour des guides démarrage rapide, matrice de disponibilité et file d'achat pour les nouveautés `v1.4.4` (#76) et redirection de `editLink` Starlight vers `develop`.
+
+### Sécurité, Dépendances & Automatisation CI
+
+- **Overrides Zéro Vulnérabilité** : Mise à jour de l'override `minimatch` racine vers `^11.0.25` (`11.0.31`, `GHSA-p9q2-3w37-w9wr`) et ajout de `ws >= 8.23.4` dans `website/package.json` (4 correctifs critiques/élevés `ws`), ramenant `npm audit` à zéro sur la racine et la documentation.
+- **Workflows de Synchronisation & Garde `main`** : Ajout de `.github/workflows/sync-main-to-develop.yml` (rétro-fusion automatique via GitHub App après publication Squash) et `.github/workflows/main-pr-guard.yml` (garde sans `checkout` réservant les PR `main` à `develop`), ainsi que mise à jour du modèle de PR et des guides de contribution trilingues.
+
+---
 
 ## [1.4.4] - 2026-12-30 — Refonte Ergonomique Achat & Surveillance, Badges WCAG AA, Filiales APAC & Parité Documentaire
 

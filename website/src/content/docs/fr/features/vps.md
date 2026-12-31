@@ -7,7 +7,7 @@ OVH Nexus couvre l'ensemble du cycle de vie des Serveurs Privés Virtuels (VPS) 
 
 ## Gestion des VPS Achetés (`/vps`)
 
-Dans la page **Moniteur VPS** (`/vps-monitor`), ouvrez l'onglet **Mes VPS Achetés** (nécessite des [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/) configurées) pour inspecter toutes les instances renvoyées par `/vps` :
+Ouvrez l'onglet **Flotte VPS** de la page **Compte, Commandes & SSH** (`/account-management?tab=vps`, également accessible via **VPS & Services Cloud** dans la barre latérale ; nécessite des [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/) configurées) pour inspecter toutes les instances renvoyées par `/vps` :
 
 - **Vue d'Ensemble de l'Instance** : Nom de service (`vps-xxxx.vps.ovh.net`), nom d'affichage personnalisé, offre commerciale (`VPS-1`, `VPS-2`, `Elite`, `Comfort`, `Essential`, `Starter`) et zone datacenter (`GRA`, `SBG`, `BHS`, `WAW`, `FRA`, `LON`, `SGP`, `SYD`).
 - **Ressources Allouées** : Nombre de vCores, mémoire RAM (Go) et espace disque NVMe/SSD.
@@ -16,7 +16,7 @@ Dans la page **Moniteur VPS** (`/vps-monitor`), ouvrez l'onglet **Mes VPS Achet�
 
 ## Surveillance du Stock Public VPS
 
-Dans l'onglet **Surveillance Stock VPS**, vous pouvez suivre sans clé API la disponibilité des offres VPS publiques OVHcloud (`/order/catalog/public/vps`) :
+La page autonome **Moniteur VPS** (`/vps-monitor`, sans onglets) permet de suivre sans clé API la disponibilité des offres VPS publiques OVHcloud (`/order/catalog/public/vps`) :
 
 - Visualisez quelles zones géographiques disposent actuellement de stock (`available` vs `out-of-stock`) pour chaque `planCode` VPS.
 - Créez des abonnements de surveillance (persistés dans `/data/nexus.db` · `vps_subscriptions`, voir [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/)) afin qu'OVH Nexus vérifie périodiquement les offres choisies en tâche de fond et envoie une alerte via le [Centre de Notifications](/fr/features/notification-center/) dès le retour en stock.

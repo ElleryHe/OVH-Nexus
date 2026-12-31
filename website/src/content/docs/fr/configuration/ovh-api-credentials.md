@@ -42,9 +42,9 @@ Si vous souhaitez limiter le token uniquement aux espaces de noms API utilisés 
 
 | Groupe de Fonctionnalités | Méthodes | Modèles de Chemin |
 | :--- | :--- | :--- |
-| **Compte, Commandes & Clés SSH** | `GET`, `POST`, `DELETE` | `/me`, `/me/*` |
+| **Compte, Commandes & Clés SSH** | `GET`, `POST`, `PUT`, `DELETE` | `/me`, `/me/*` |
 | **Panier & Commande Automatisée** | `GET`, `POST`, `PUT`, `DELETE` | `/order/*` |
-| **Contrôle des Serveurs Dédiés & IPMI** | `GET`, `POST`, `PUT` | `/dedicated/server`, `/dedicated/server/*` |
+| **Contrôle des Serveurs Dédiés & IPMI** | `GET`, `POST`, `PUT`, `DELETE` | `/dedicated/server`, `/dedicated/server/*` |
 | **Gabarits d'Installation OS** | `GET` | `/dedicated/installationTemplate`, `/dedicated/installationTemplate/*` |
 | **Gestion de la Flotte VPS** | `GET`, `POST` | `/vps`, `/vps/*` |
 | **Pare-feu IP Edge & Anti-DDoS** | `GET`, `POST`, `PUT`, `DELETE` | `/ip`, `/ip/*` |

@@ -3,11 +3,11 @@ title: 订单追踪与实时交付流水线
 description: 同步 OVHcloud 官方订单、获取付款链接与 PDF 账单，并实时追踪 4 步硬件交付进度。
 ---
 
-当[抢购队列](/zh-cn/features/auto-order-queue/)自动下单成功或您在 OVHcloud 官网手动下单后，**历史与订单（History & Orders，`/history`）** 页面可通过 `/me/order` 接口实时同步并追踪订单从付款到机器交付上架的全过程。
+当[抢购队列](/zh-cn/features/auto-order-queue/)自动下单成功或您在 OVHcloud 官网手动下单后，**账户、订单与 SSH** 页面中的 **订单与交付追踪** 标签页（`/account-management?tab=orders`）可通过 `/me/order` 接口实时同步并追踪订单从付款到机器交付上架的全过程。（**采购历史与交付** 页面 `/history` 仅展示本地采购历史记录。）
 
 ## 同步 OVHcloud 官方订单
 
-切换到 **OVH 官方订单（Official OVH Orders）** 标签页并点击**同步订单**，系统将拉取[当前活动账户](/zh-cn/configuration/multi-account/)下的最新订单列表：
+进入 **订单与交付追踪** 标签页（`/account-management?tab=orders`）并点击 **Refresh** 按钮，系统将拉取[当前活动账户](/zh-cn/configuration/multi-account/)下的最新订单列表：
 
 - **订单基础信息**：订单号（Order ID）、创建时间、含税总价（`priceWithTax.text`）及结算币种。
 - **官方付款链接与 PDF 账单**：直接提供 OVHcloud 官方付款页面或账单链接（`url`）。对于自动抢购生成的待支付订单，点击即可跳转至官网完成支付。

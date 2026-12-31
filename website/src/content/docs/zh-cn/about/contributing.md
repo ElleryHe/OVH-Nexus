@@ -52,15 +52,16 @@ description: OVH Nexus 本地开发环境搭建、测试规范与 Pull Request �
 # 1. 运行 Go 后端静态分析与竞态检测单元测试
 cd server && go vet ./... && go test -race ./...
 
-# 2. 验证前端 TypeScript 类型检查与生产打包
-npx tsc --noEmit && npm run build
+# 2. 验证前端 TypeScript 类型检查、ESLint 与生产打包
+npm run typecheck && npm run lint && npm run build
 
-# 3. 验证文档站静态构建与死链检查（如修改了文档）
-npm run build --prefix website
+# 3. 验证文档站 Astro 检查与静态构建（如修改了文档）
+npm run check --prefix website && npm run build --prefix website
 ```
 
 ## Pull Request 规范
 
+- **目标分支（`develop`）**：所有功能开发、缺陷修复与文档贡献 PR 请务必基于并提交至 **`develop`** 分支（`main` 仅接受来自 `develop` 的发版合并，误向 `main` 提交的 PR 将被 CI 自动拦截并引导切换目标分支）。
 - **遵循 Conventional Commits 提交信息规范**：如 `feat(scope): ...`、`fix(scope): ...`、`docs: ...`、`chore: ...`。
 - **标准化英文日志**：后端 `log/slog` 日志必须使用简洁规范的英文及既定 `source` 模块名，不得输出明文凭据。
 - **保持三语同步**：新增界面文案或文档章节时，请同步维护 `en`、`fr` 与 `zh-CN` 三个语种。

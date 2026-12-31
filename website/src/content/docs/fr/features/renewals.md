@@ -7,7 +7,7 @@ sidebar:
 
 Lorsque vous gérez plusieurs dizaines de serveurs dédiés et VPS sur [différents comptes OVHcloud](/fr/configuration/multi-account/) (nécessite des [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/)), l'oubli d'une échéance en renouvellement manuel peut entraîner la résiliation définitive du serveur et la perte des données.
 
-Le panneau **Aperçu des Expirations & Renouvellements** (situé sur le **Tableau de Bord** et alimenté par `/api/ovh/services/renewals`) agrège automatiquement `/dedicated/server/{name}/serviceInfos` et `/vps/{name}/serviceInfos` au sein d'une matrice triée par échéance.
+L'onglet **Services & Échéances** de la page **Compte, Commandes & SSH** (`/account-management?tab=services`, alimenté par `/api/ovh/account/services-overview`) agrège automatiquement `/dedicated/server/{name}/serviceInfos` et `/vps/{name}/serviceInfos` au sein d'une matrice triée par échéance. Le **Tableau de bord** propose également un raccourci d'accès rapide vers cet onglet.
 
 ## Niveaux d'Alerte d'Expiration
 

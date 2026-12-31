@@ -3,11 +3,39 @@ title: Changelog
 description: Release history and notable changes for OVH Nexus.
 ---
 
-:::note[Latest Release: v1.4.4]
+:::note[Latest Release: v1.4.5]
 Track official tagged releases and multi-architecture container builds on [GitHub Releases](https://github.com/ElleryHe/OVH-Nexus/releases) and [Docker Hub (`elleryhe/ovh-nexus`)](https://hub.docker.com/r/elleryhe/ovh-nexus).
 :::
 
 All notable changes to **OVH Nexus** are documented on this page following the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format and [Semantic Versioning](https://semver.org/).
+
+## [1.4.5] - 2026-12-31 — Light-Mode WCAG AA Polish, Mobile 40px Touch Targets, Docs Route Parity & Automated Branch Sync
+
+### Fixed & Improved
+
+- **Light-Mode Queue Drawer & WCAG AA Contrast Calibration**:
+  - Replaced hardcoded `text-white` datacenter selector classes in the `/queue` drawer with theme-aware tokens, calibrated light-mode `--ovh-muted` (`#475569`) / `--muted-foreground`, upgraded light-mode filter count pills, and darkened `Announced` badge/notice ink (`text-amber-800`) to meet WCAG 2.1 AA (`>= 4.5:1`) across `/availability`, `/queue`, and `/monitor`.
+- **Mobile Ergonomics, 40px Touch Targets & Compact Monitor Layout (#73, #74, #75)**:
+  - Wrapped `/availability` lifecycle filter tabs onto multiple rows on `390px` screens so `Announced`, `Presale`, and `New` tabs stay visible (#73).
+  - Suppressed `APINotice` on `/monitor` and flattened its status bar into a single compact row with inline KPI chips so subscriptions sit above the fold (#74).
+  - Stacked mobile datacenter tiles in `QuickMonitorDialog` onto two rows with compact 8-tier `availabilityTiers` badges and `inline-block` `DCLabel` rendering (#75).
+  - Added `.cyber-action-btn` and `.cyber-icon-btn` (`40×40px` mobile touch floor) across `/queue`, `/monitor`, `/availability`, and `APINotice` with visual separation before destructive delete controls.
+- **Unified Secondary Status Badges**:
+  - Aligned `/availability`'s `1H` instant-stock header pill to Emerald and updated `/monitor` stock change history to render `oldStatus → status` transitions via `AvailabilityBadge` with neutral Slate/Zinc out-of-stock indicators.
+
+### Documentation
+
+- **Least-Privilege Token Rights & Account Management Route Parity (#71, #72, #76)**:
+  - Added `PUT /me/*` and `DELETE /dedicated/server/*` to Option B least-privilege OVHcloud token tables across EN, FR, and ZH-CN (#71).
+  - Aligned 18 tri-lingual feature guides and FAQ entries with `/account-management` tabs (`ssh`, `orders`, `services`, `vps`), `/notifications` SKU rule controls, and sidebar footer account switching (#72).
+  - Documented zero-key `/monitor`, 8-tier SLA badges, collapsible SKU timeline, and redesigned queue controls (#76), and pointed Starlight `editLink` to `develop`.
+
+### Security, Dependencies & CI Automation
+
+- **Zero-Vulnerability Dependency Overrides**: Upgraded root `minimatch` override to `^11.0.25` (`11.0.31`, fixing `GHSA-p9q2-3w37-w9wr`) and added `ws >= 8.23.4` override in `website/package.json` (fixing 4 high-severity `ws` advisories), keeping both root and docs `npm audit` at zero vulnerabilities.
+- **Branch Sync & Main PR Guard Workflows**: Added reusable `.github/workflows/sync-main-to-develop.yml` (scoped GitHub App back-merge after Squash releases) and no-checkout `.github/workflows/main-pr-guard.yml` restricting `main` PRs to `develop`, plus updated PR template and tri-lingual contributing guides.
+
+---
 
 ## [1.4.4] - 2026-12-30 — Procurement & Monitoring UI Density Overhaul, WCAG AA Badges, APAC Zones & Tri-Lingual Docs Parity
 

@@ -11,7 +11,7 @@
     --ovh-surface: 255 255 255;     /* #FFFFFF card/panel/sidebar surface */
     --ovh-grid: 226 232 240;        /* #E2E8F0 borders & dividers */
     --ovh-text: 15 23 42;           /* #0F172A primary text */
-    --ovh-muted: 100 116 139;       /* #64748B secondary text */
+    --ovh-muted: 71 85 105;         /* #475569 secondary text (WCAG AA >= 6.5:1 on tinted chips) */
     --ovh-accent: 0 80 215;         /* #0050D7 OVHcloud Official Blue */
     --ovh-accent-solid: 0 80 215;   /* #0050D7 >= 7.3:1 with #FFFFFF */
     --ovh-accent-text: 0 80 215;    /* #0050D7 >= 7.3:1 on light surfaces */
@@ -39,7 +39,7 @@
     --secondary-foreground: 222 47% 11%;
 
     --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 19% 35%;
 
     --accent: 218 100% 42%;
     --accent-foreground: 0 0% 100%;
@@ -217,8 +217,13 @@
   @media (max-width: 640px) {
     .cyber-button,
     .cyber-button-primary,
+    .cyber-action-btn,
     .mobile-menu-item {
       @apply min-h-[40px];
+    }
+
+    .cyber-icon-btn {
+      @apply min-h-[40px] min-w-[40px];
     }
   }
 }
@@ -268,6 +273,14 @@
            hover:opacity-90 active:scale-[0.98]
            transition-all duration-150 ease-out
            disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .cyber-action-btn {
+    @apply inline-flex items-center justify-center;
+  }
+
+  .cyber-icon-btn {
+    @apply inline-flex items-center justify-center;
   }
 
   .cyber-input {

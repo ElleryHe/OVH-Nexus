@@ -9,6 +9,35 @@ All notable changes to **OVH Nexus** are documented in this file following [Keep
 
 ---
 
+## [1.4.5] - 2026-12-31
+
+### Fixed & Improved
+- **Light-Mode Queue Drawer & WCAG AA Contrast Calibration**:
+  - Replaced hardcoded `text-white` datacenter selector classes in the `/queue` task creation drawer with theme-aware semantic tokens so all 16 datacenter cards remain crisp in both Light and Dark themes.
+  - Calibrated light-mode `--ovh-muted` (`#475569`) / `--muted-foreground`, upgraded light-mode filter count pills (`bg-cyber-surface/90 border-current/20`), and darkened `Announced` badge/notice text (`text-amber-800`) to meet WCAG 2.1 AA (`>= 4.5:1`) across `/availability`, `/queue`, and `/monitor`.
+- **Mobile Ergonomics, 40px Touch Targets & Compact Monitor Layout (#73, #74, #75)**:
+  - Wrapped `/availability` lifecycle filter tabs onto multiple rows on `390px` mobile screens so `Announced`, `Presale`, and `New` tabs are never clipped off-screen (#73).
+  - Suppressed `APINotice` on `/monitor` and flattened its status card into a single compact control bar with inline KPI chips so subscriptions appear immediately above the fold (#74).
+  - Stacked mobile datacenter selector tiles in `QuickMonitorDialog` onto two rows with compact 8-tier `availabilityTiers` badges and `inline-block` `DCLabel` rendering (#75).
+  - Added `.cyber-action-btn` and `.cyber-icon-btn` (`40×40px` mobile touch floor) across `/queue`, `/monitor`, `/availability`, and `APINotice` with `8px` spacing and visual separation before destructive delete controls.
+- **Unified Secondary Status Badges**:
+  - Aligned `/availability`'s `1H` instant-stock header pill to Emerald and upgraded `/monitor` stock change history to render `oldStatus → status` transitions via `AvailabilityBadge` with neutral Slate/Zinc out-of-stock indicators.
+
+### Documentation
+- **OVHcloud Least-Privilege Token Rights & Account Management Routes (#71, #72, #76)**:
+  - Added missing `PUT /me/*` and `DELETE /dedicated/server/*` methods to Option B least-privilege permission tables across English, French, and Simplified Chinese credential guides (#71).
+  - Aligned 18 tri-lingual feature guides and FAQ entries with actual `/account-management` tabs (`ssh`, `orders`, `services`, `vps`), `/notifications` SKU rule configuration, and the sidebar footer account switcher (#72).
+  - Updated tri-lingual quick-start, availability matrix, and auto-order queue guides for zero-key `/monitor` controls, 8-tier SLA badges, collapsible SKU timeline, and redesigned queue controls (#76), and pointed Starlight `editLink` to `develop`.
+
+### Security, Dependencies & CI Automation
+- **Zero-Vulnerability Dependency Overrides**:
+  - Upgraded transitive `minimatch` override in root `package.json` (`^11.0.25` → `11.0.31`, resolving `GHSA-p9q2-3w37-w9wr`) and added transitive `ws >= 8.23.4` override in `website/package.json` (resolving `GHSA-rx28-c24h-x234`, `GHSA-w7p6-25gg-jppr`, `GHSA-8862-65x6-997w`, `GHSA-25qv-j4h4-x525`), keeping both root and docs `npm audit` at zero vulnerabilities.
+- **Reusable Branch Sync & Main PR Guard Workflows**:
+  - Added `.github/workflows/sync-main-to-develop.yml` to automatically back-merge `main` into `develop` after Squash releases using a scoped GitHub App token (`permission-contents: write`, intelligent `[skip ci]` on zero-diff alignments).
+  - Added no-checkout `.github/workflows/main-pr-guard.yml` restricting `main` PRs strictly to `develop` with idempotent EN/ZH contributor guidance, and updated `.github/PULL_REQUEST_TEMPLATE.md`, `CONTRIBUTING.md`, and tri-lingual contributing guides.
+
+---
+
 ## [1.4.4] - 2026-12-30
 
 ### Added & Improved

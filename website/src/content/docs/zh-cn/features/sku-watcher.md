@@ -29,7 +29,7 @@ description: 免 API Key 实时追踪 OVHcloud 全量货架（含未开售预上
 
 ## 可配置的监控规则
 
-在 **库存与 SKU 监控（`/monitor`）** 或 [**通知中心（`/notifications`）**](/zh-cn/features/notification-center/) 中，您可以灵活调整：
+在 [**通知中心（`/notifications`）**](/zh-cn/features/notification-center/) 中，您可以灵活调整：
 
 | 配置项 | 字段名 | 默认值 | 说明 |
 | :--- | :--- | :--- | :--- |
@@ -41,7 +41,7 @@ description: 免 API Key 实时追踪 OVHcloud 全量货架（含未开售预上
 
 ## 查看 SKU 变动时间线
 
-在 **库存与 SKU 监控（`/monitor`）** 与 [**实时库存矩阵（`/availability`）**](/zh-cn/features/availability-matrix/) 中，均展示了 **SKU 变动时间线**（持久化于 [`/data/nexus.db`](/zh-cn/configuration/data-persistence/)，并可通过 [MCP 网关](/zh-cn/features/mcp-gateway/) `catalog_sku_changes` 工具供 AI 查询），清晰展示变动时间、状态徽标（**新上架**、**已公布未开售**、**预售**、**开售**、**换代 (`oldCode → newCode`)**、**确认下架**）、友好商业型号、CPU/内存/存储规格与不含税月付价格。
+在 **独服库存监控（`/monitor`）**（同时支持手动触发检查）与 [**实时库存矩阵（`/availability`）**](/zh-cn/features/availability-matrix/) 中，均展示了 **SKU 变动时间线**（持久化于 [`/data/nexus.db`](/zh-cn/configuration/data-persistence/)，并可通过 [MCP 网关](/zh-cn/features/mcp-gateway/) `catalog_sku_changes` 工具供 AI 查询），清晰展示变动时间、状态徽标（**新上架**、**已公布未开售**、**预售**、**开售**、**换代 (`oldCode → newCode`)**、**确认下架**）、友好商业型号、CPU/内存/存储规格与不含税月付价格。
 
 ## 相关指南
 

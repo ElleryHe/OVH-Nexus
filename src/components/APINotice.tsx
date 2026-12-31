@@ -54,7 +54,7 @@ const APINotice = () => {
             onClick={handleDismiss}
             title={t("dashboard.dismissNotice")}
             aria-label={t("dashboard.dismissNotice")}
-            className="p-1.5 rounded-md text-slate-700 dark:text-cyber-muted hover:text-cyber-text hover:bg-cyber-grid/40 transition-colors"
+            className="cyber-icon-btn p-1.5 rounded-md text-slate-700 dark:text-cyber-muted hover:text-cyber-text hover:bg-cyber-grid/40 transition-colors"
           >
             <X size={15} />
           </button>

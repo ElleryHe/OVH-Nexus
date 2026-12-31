@@ -100,7 +100,7 @@ Verify that the container is healthy:
 
 ```bash
 curl -s http://localhost:20000/api/health
-# Expected output: {"status":"ok","version":"1.4.4"}
+# Expected output: {"status":"ok","version":"1.4.5"}
 ```
 
 ## 4. Sign In to the Web Console
@@ -122,7 +122,7 @@ Until TOTP 2FA is enabled, saving or deleting OVHcloud API accounts (`POST /api/
 :::
 
 :::tip[Public Monitoring vs. API Account Setup]
-Immediately after logging in, you can use public monitoring features—**Live Availability Matrix**, **Public SKU Change Watcher**, and **Notification Center**—without enabling 2FA or adding an OVHcloud API key. To manage purchased servers, track orders, or run automated purchases, enable TOTP 2FA first (see [Security Best Practices](/operations/security/)) and then add your keys in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
+Immediately after logging in, you can use public monitoring features—**Live Availability Matrix**, **Public SKU Change Watcher**, **Stock Monitor (`/monitor`) notify-only subscriptions**, and **Notification Center**—without enabling 2FA or adding an OVHcloud API key. To manage purchased servers, track orders, or run automated purchases (auto-order targets and `/queue` checkout), enable TOTP 2FA first (see [Security Best Practices](/operations/security/)) and then add your keys in [OVHcloud API Credentials](/configuration/ovh-api-credentials/).
 :::
 
 ## Next Steps

@@ -24,7 +24,7 @@ export const DCLabel: React.FC<DCLabelProps> = ({
   return (
     <span
       title={fullLabel}
-      className={`inline-flex items-center gap-1 ${className}`.trim()}
+      className={`inline-block align-middle ${className}`.trim()}
     >
       {displayLabel}
     </span>
