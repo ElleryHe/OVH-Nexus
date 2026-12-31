@@ -5,7 +5,7 @@ description: 汇总名下所有独立服务器与 VPS 的到期倒计时预警�
 
 当您在[多个 OVHcloud 账户](/zh-cn/configuration/multi-account/)下持有数十台独立服务器与 VPS 时，一旦遗漏手动续费账单，机器被机房回收将导致不可逆的数据丢失。
 
-位于**总览大盘（Dashboard）** 的 **服务到期与续费总览（Services Expiration & Renewal Overview）** 模块（后端接口 `/api/ovh/services/renewals`）会自动聚合所有 `/dedicated/server/{name}/serviceInfos` 与 `/vps/{name}/serviceInfos` 数据，按剩余天数由近及远排序展示。
+**账户、订单与 SSH** 页面中的 **服务到期与续费** 标签页（`/account-management?tab=services`，由后端接口 `/api/ovh/account/services-overview` 驱动）会自动聚合所有 `/dedicated/server/{name}/serviceInfos` 与 `/vps/{name}/serviceInfos` 数据，按剩余天数由近及远排序展示。**仪表盘概览（Dashboard）** 仅提供跳转至该标签页的快捷入口。
 
 ## 三级到期预警颜色
 

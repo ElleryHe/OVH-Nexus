@@ -31,7 +31,7 @@ Les API publiques de disponibilité pouvant parfois subir des anomalies temporai
 
 ## Règles de Surveillance Configurables
 
-Dans **Surveillance Stock & SKU (`/monitor`)** ou [Centre de Notifications](/fr/features/notification-center/) (`/notifications`), vous pouvez personnaliser :
+Dans le [Centre de Notifications](/fr/features/notification-center/) (`/notifications`), vous pouvez personnaliser :
 
 | Paramètre | Clé | Défaut | Description |
 | :--- | :--- | :--- | :--- |
@@ -43,7 +43,7 @@ Dans **Surveillance Stock & SKU (`/monitor`)** ou [Centre de Notifications](/fr/
 
 ## Consulter la Chronologie des Changements SKU
 
-La page **Surveillance Stock & SKU (`/monitor`)** et la [Matrice de Disponibilité en Direct](/fr/features/availability-matrix/) (`/availability`) affichent la **Chronologie des Changements SKU** (persistée dans `/data/nexus.db` — voir [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/) — et exposée aux clients IA via l'outil `catalog_sku_changes` de la [Passerelle IA MCP](/fr/features/mcp-gateway/)) avec horodatage, badges (**Nouveau**, **Annoncé**, **Prévente**, **Mise en vente**, **Remplacé (`oldCode → newCode`)**, **Retiré**), nom commercial, spécifications CPU/RAM/stockage et tarif mensuel HT.
+La page **Moniteur de Stock (`/monitor`)** (qui propose également un bouton de vérification manuelle) et la [Matrice de Disponibilité en Direct](/fr/features/availability-matrix/) (`/availability`) affichent la **Chronologie des Changements SKU** (persistée dans `/data/nexus.db` — voir [Persistance des Données & Sauvegarde](/fr/configuration/data-persistence/) — et exposée aux clients IA via l'outil `catalog_sku_changes` de la [Passerelle IA MCP](/fr/features/mcp-gateway/)) avec horodatage, badges (**Nouveau**, **Annoncé**, **Prévente**, **Mise en vente**, **Remplacé (`oldCode → newCode`)**, **Retiré**), nom commercial, spécifications CPU/RAM/stockage et tarif mensuel HT.
 
 ## Guides Associés
 

@@ -30,7 +30,7 @@ OVH Nexus 对裸金属系统重装流程（`/dedicated/server/{serviceName}/inst
    - 支持一键生成 **Proxmox VE ZFS** 根文件系统分区配置。
    - 支持自定义根分区/数据分区容量与主机名（Hostname）。
 3. **账户级 SSH 公钥管理 (`/me/sshKey`)**：
-   - 在重装弹窗或工具栏中打开 **SSH 公钥管理**，直接查看、上传或删除保存在您 OVHcloud 账户下的 SSH 公钥。
+   - 通过重装弹窗中的快捷链接前往 **账户、订单与 SSH** 页面的 **SSH 密钥管理** 标签页（`/account-management?tab=ssh`），查看、上传或删除保存在您 OVHcloud 账户下的 SSH 公钥。
    - 重装系统时只需勾选一个 `sshKeyName`，OVHcloud 装机流水线便会自动将该公钥写入新系统的 `authorized_keys`，实现装机完成后免密安全登录。
 
 ## IP 边缘防火墙与 Anti-DDoS 缓解

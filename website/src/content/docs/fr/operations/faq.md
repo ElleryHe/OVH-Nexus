@@ -27,7 +27,7 @@ Pendant cette phase de pré-lancement, la [Veille Publique des Changements SKU](
 
 ### Puis-je gérer simultanément des comptes OVH Europe (`ovh-eu`), Canada (`ovh-ca`) et US (`ovh-us`) ?
 
-Oui. Vous pouvez enregistrer autant de comptes `ovh-eu`, `ovh-ca` et `ovh-us` que souhaité dans **Comptes API** (voir [Gestion Multi-Comptes](/fr/configuration/multi-account/)) et changer de compte actif en un clic depuis la barre supérieure.
+Oui. Vous pouvez enregistrer autant de comptes `ovh-eu`, `ovh-ca` et `ovh-us` que souhaité dans **Comptes API OVH** (voir [Gestion Multi-Comptes](/fr/configuration/multi-account/)) et changer de compte actif en un clic depuis le **sélecteur en pied de barre latérale**.
 
 ---
 
