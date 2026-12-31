@@ -885,7 +885,7 @@ export default defineConfig({
         },
       ],
       editLink: {
-        baseUrl: 'https://github.com/ElleryHe/OVH-Nexus/edit/main/website/',
+        baseUrl: 'https://github.com/ElleryHe/OVH-Nexus/edit/develop/website/',
       },
       lastUpdated: false,
       sidebar,
