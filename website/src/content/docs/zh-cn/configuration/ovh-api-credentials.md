@@ -42,9 +42,9 @@ description: 如何在欧洲区、加拿大/亚太区与美国区申请 OVHcloud
 
 | 功能模块 | HTTP 方法 | 路径模式 |
 | :--- | :--- | :--- |
-| **账户信息、订单查询与 SSH 公钥** | `GET`, `POST`, `DELETE` | `/me`, `/me/*` |
+| **账户信息、订单查询与 SSH 公钥** | `GET`, `POST`, `PUT`, `DELETE` | `/me`, `/me/*` |
 | **购物车与自动下单采购** | `GET`, `POST`, `PUT`, `DELETE` | `/order/*` |
-| **独立服务器管控与 IPMI** | `GET`, `POST`, `PUT` | `/dedicated/server`, `/dedicated/server/*` |
+| **独立服务器管控与 IPMI** | `GET`, `POST`, `PUT`, `DELETE` | `/dedicated/server`, `/dedicated/server/*` |
 | **系统安装模板查询** | `GET` | `/dedicated/installationTemplate`, `/dedicated/installationTemplate/*` |
 | **已购 VPS 管控与重启** | `GET`, `POST` | `/vps`, `/vps/*` |
 | **IP 边缘防火墙与 Anti-DDoS** | `GET`, `POST`, `PUT`, `DELETE` | `/ip`, `/ip/*` |
