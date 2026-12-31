@@ -20,6 +20,7 @@ import {
 import { api } from '@/utils/apiClient';
 import { useLocale } from '@/context/LocaleContext';
 import { DCLabel } from '@/components/DCLabel';
+import { getAvailabilityTierMeta } from '@/lib/availabilityTiers';
 import {
   normalizeDatacenterCode,
   inferPlanGeneration,
@@ -800,31 +801,6 @@ export const QuickMonitorDialog: React.FC<QuickMonitorDialogProps> = ({
     setTargets((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
   };
 
-  const getStatusBadge = (status?: string) => {
-    if (!status || status === 'unknown') {
-      return {
-        label:
-          locale === 'zh-CN' ? '未知' : locale === 'fr' ? 'Inconnu' : 'Unknown',
-        cls: 'bg-slate-500/15 text-slate-400 border-slate-500/30',
-      };
-    }
-    if (status === 'unavailable') {
-      return {
-        label:
-          locale === 'zh-CN'
-            ? '无货'
-            : locale === 'fr'
-            ? 'Rupture'
-            : 'Out of Stock',
-        cls: 'bg-red-500/15 text-red-400 border-red-500/30',
-      };
-    }
-    return {
-      label: status,
-      cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-    };
-  };
-
   const hasInvalidAutoOrderTarget = useMemo(
     () =>
       targets.some(
@@ -1532,21 +1508,21 @@ export const QuickMonitorDialog: React.FC<QuickMonitorDialogProps> = ({
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto p-0.5">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-56 sm:max-h-40 overflow-y-auto p-0.5">
                             {availableDcCodes.map((dcCode) => {
                               const norm = normalizeDatacenterCode(dcCode);
                               const isChecked =
                                 target.datacenters.length === 0 ||
                                 target.datacenters.includes(norm);
                               const status = targetDcStatuses[norm];
-                              const badge = getStatusBadge(status);
+                              const tierMeta = getAvailabilityTierMeta(status, locale);
 
                               return (
                                 <button
                                   key={norm}
                                   type="button"
                                   onClick={() => toggleTargetDc(idx, norm)}
-                                  className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-left text-xs transition-all ${
+                                  className={`flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between px-2.5 py-2 sm:py-1.5 rounded-lg border text-left text-xs transition-all ${
                                     isChecked
                                       ? 'bg-cyber-accent/12 border-cyber-accent/50 text-cyber-text'
                                       : 'bg-cyber-bg/40 border-cyber-grid text-cyber-muted hover:border-cyber-accent/30'
@@ -1567,13 +1543,13 @@ export const QuickMonitorDialog: React.FC<QuickMonitorDialogProps> = ({
                                     <DCLabel
                                       code={norm}
                                       mode="compact"
-                                      className="truncate font-medium"
+                                      className="whitespace-nowrap shrink-0 font-mono font-medium"
                                     />
                                   </div>
                                   <span
-                                    className={`px-1.5 py-0.2 text-[10px] font-semibold rounded border flex-shrink-0 ${badge.cls}`}
+                                    className={`ml-5 sm:ml-0 px-1.5 py-0.5 text-[10px] rounded border flex-shrink-0 whitespace-nowrap max-w-[calc(100%-1.25rem)] sm:max-w-none truncate ${tierMeta.badgeClass}`}
                                   >
-                                    {badge.label}
+                                    {tierMeta.label}
                                   </span>
                                 </button>
                               );
