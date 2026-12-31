@@ -1306,7 +1306,7 @@ const OVHAvailabilityPage = () => {
         </div>
       )}
 
-      {/* Compact Two-Row Toolbar (Mobile: search + filter drawer toggle + scrollable tabs) */}
+      {/* Compact Two-Row Toolbar (Mobile: search + filter drawer toggle + wrapped lifecycle tabs) */}
       {mergedRows.length > 0 && (
         <div className="cyber-panel p-2.5 sm:p-3 backdrop-blur-0 overflow-visible space-y-2">
           {/* Row 1: Search + Mobile Filter Trigger + Desktop Selects */}
@@ -1413,8 +1413,8 @@ const OVHAvailabilityPage = () => {
             </div>
           </div>
 
-          {/* Row 2: Sort Pills (collapsed into mobile filter panel) + Horizontal Scrollable Listing Tabs */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-xs pt-1.5 border-t border-cyber-grid/50">
+          {/* Row 2: Sort Pills (collapsed into mobile filter panel) + Wrapped Lifecycle Filter Tabs */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-xs pt-1.5 border-t border-cyber-grid/50 min-w-0">
             <div
               className={`${
                 showMobileFilters ? 'flex' : 'hidden sm:flex'
@@ -1451,8 +1451,8 @@ const OVHAvailabilityPage = () => {
               ))}
             </div>
 
-            {/* Listing State Filter Tabs (single scrollable strip on mobile) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5 sm:pb-0 sm:flex-wrap">
+            {/* Listing State Filter Tabs (wrapped lifecycle filter tabs) */}
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
               {(
                 [
                   {
@@ -1505,7 +1505,7 @@ const OVHAvailabilityPage = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setListingFilterTab(tab.id)}
-                    className={`px-2 py-1 rounded-md text-xs font-semibold border transition-all inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                    className={`px-2 py-1 rounded-md text-xs font-semibold border transition-all inline-flex items-center gap-1 whitespace-nowrap ${
                       isActive
                         ? tab.activeCls
                         : tab.id === 'promo'
