@@ -122,7 +122,7 @@ curl -s http://localhost:20000/api/health
 :::
 
 :::tip[公共监控与 API 账户配置的区别]
-登录后，即使尚未启用 2FA 或配置 OVHcloud API 密钥，您也可以立即使用公共监控功能——**全球实时库存矩阵**、**公开货架 SKU 变动监控**与**多通道通知中心**。若需管理已购独服/VPS、查看订单交付进度或开启自动下单，请先完成 TOTP 2FA 绑定（参见 [安全架构与加固建议](/zh-cn/operations/security/)），再前往 [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/) 配置密钥。
+登录后，即使尚未启用 2FA 或配置 OVHcloud API 密钥，您也可以立即使用公共监控功能——**全球实时库存矩阵**、**公开货架 SKU 变动监控**、**库存监控（`/monitor`）的仅通知订阅**与**多通道通知中心**。若需管理已购独服/VPS、查看订单交付进度或开启自动下单（自动采购目标与 `/queue` 抢购队列），请先完成 TOTP 2FA 绑定（参见 [安全架构与加固建议](/zh-cn/operations/security/)），再前往 [OVHcloud API 凭据申请](/zh-cn/configuration/ovh-api-credentials/) 配置密钥。
 :::
 
 ## 下一步

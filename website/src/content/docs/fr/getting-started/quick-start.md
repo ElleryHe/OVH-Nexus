@@ -122,7 +122,7 @@ Tant que le 2FA TOTP n'est pas activé, l'ajout ou la suppression de comptes API
 :::
 
 :::tip[Surveillance publique vs configuration des comptes API]
-Dès la connexion, vous pouvez utiliser les fonctionnalités publiques — **Matrice de Disponibilité en Direct**, **Veille des Changements SKU** et **Centre de Notifications** — sans activer le 2FA ni configurer de clé API OVHcloud. Pour gérer vos serveurs achetés, suivre vos commandes ou automatiser vos achats, activez d'abord le 2FA TOTP (voir [Recommandations de Sécurité](/fr/operations/security/)) puis ajoutez vos clés dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
+Dès la connexion, vous pouvez utiliser les fonctionnalités publiques — **Matrice de Disponibilité en Direct**, **Veille des Changements SKU**, **abonnements en notification seule du Moniteur de Stock (`/monitor`)** et **Centre de Notifications** — sans activer le 2FA ni configurer de clé API OVHcloud. Pour gérer vos serveurs achetés, suivre vos commandes ou automatiser vos achats (cibles d'achat automatique et file `/queue`), activez d'abord le 2FA TOTP (voir [Recommandations de Sécurité](/fr/operations/security/)) puis ajoutez vos clés dans [Clés API OVHcloud](/fr/configuration/ovh-api-credentials/).
 :::
 
 ## Prochaines Étapes
