@@ -386,7 +386,7 @@ const MonitorPage = () => {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-3 sm:space-y-4">
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -399,43 +399,64 @@ const MonitorPage = () => {
         >
           独服库存与货架监控
         </h1>
-        <p className="text-cyber-muted text-sm mb-4 sm:mb-6">
+        <p className="text-cyber-muted text-sm">
           支持按配置（内存 + 硬盘）精确监控、最高月价保护上限自动下单与货架 SKU 变动追踪
         </p>
       </motion.div>
 
       {/* 监控状态控制栏 */}
-      <div className="cyber-panel p-3 sm:p-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {monitorStatus.running ? (
-              <div className="p-1.5 sm:p-2 bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-400/40 rounded-md shrink-0">
-                <Bell className="text-emerald-800 dark:text-emerald-300" size={isMobile ? 18 : 22} />
+      <div className="cyber-panel px-3.5 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              {monitorStatus.running ? (
+                <div className="w-8 h-8 flex items-center justify-center bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-400/40 rounded-md shrink-0">
+                  <Bell className="text-emerald-800 dark:text-emerald-300" size={16} />
+                </div>
+              ) : (
+                <div className="w-8 h-8 flex items-center justify-center bg-slate-100 dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 rounded-md shrink-0">
+                  <BellOff className="text-slate-700 dark:text-zinc-300" size={16} />
+                </div>
+              )}
+              <h3 className="text-sm sm:text-base font-semibold text-cyber-text whitespace-nowrap">
+                监控状态
+              </h3>
+              <StatusBadge tone={monitorStatus.running ? 'success' : 'muted'}>
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    monitorStatus.running
+                      ? 'bg-emerald-600 dark:bg-emerald-300 animate-pulse'
+                      : 'bg-slate-600 dark:bg-zinc-400'
+                  }`}
+                />
+                <span>
+                  {monitorStatus.running
+                    ? t('monitor.statusRunning')
+                    : t('monitor.statusStopped')}
+                </span>
+              </StatusBadge>
+            </div>
+
+            <div className="hidden sm:block h-4 w-px bg-cyber-grid shrink-0" aria-hidden="true" />
+
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-cyber-dark border border-cyber-grid text-xs whitespace-nowrap">
+                <span className="text-cyber-muted">订阅数</span>
+                <span className="font-bold font-mono tabular-nums text-cyber-accent">
+                  {monitorStatus.subscriptions_count}
+                </span>
               </div>
-            ) : (
-              <div className="p-1.5 sm:p-2 bg-slate-100 dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 rounded-md shrink-0">
-                <BellOff className="text-slate-700 dark:text-zinc-300" size={isMobile ? 18 : 22} />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-cyber-dark border border-cyber-grid text-xs whitespace-nowrap">
+                <span className="text-cyber-muted">检查间隔</span>
+                <span className="font-bold font-mono tabular-nums text-cyber-accent">
+                  {monitorStatus.check_interval}s
+                </span>
               </div>
-            )}
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className={`${isMobile ? 'text-base' : 'text-lg'} font-semibold text-cyber-text`}>
-                  监控状态
-                </h3>
-                <StatusBadge tone={monitorStatus.running ? 'success' : 'muted'}>
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      monitorStatus.running
-                        ? 'bg-emerald-600 dark:bg-emerald-300 animate-pulse'
-                        : 'bg-slate-600 dark:bg-zinc-400'
-                    }`}
-                  />
-                  <span>
-                    {monitorStatus.running
-                      ? t('monitor.statusRunning')
-                      : t('monitor.statusStopped')}
-                  </span>
-                </StatusBadge>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-cyber-dark border border-cyber-grid text-xs whitespace-nowrap">
+                <span className="text-cyber-muted">已知服务器</span>
+                <span className="font-bold font-mono tabular-nums text-cyber-accent">
+                  {monitorStatus.known_servers_count}
+                </span>
               </div>
             </div>
           </div>
@@ -445,9 +466,9 @@ const MonitorPage = () => {
               type="button"
               onClick={handleToggleMonitorEngine}
               disabled={isTogglingEngine}
-              className={`text-xs sm:text-sm px-3 py-1.5 rounded-md font-semibold border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-50 ${
+              className={`text-xs sm:text-sm px-3 py-1.5 rounded-md font-semibold border inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-50 ${
                 monitorStatus.running
-                  ? 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-200 dark:border-rose-400/40 dark:hover:bg-rose-500/25'
+                  ? 'min-h-[40px] sm:min-h-0 bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-200 dark:border-rose-400/40 dark:hover:bg-rose-500/25'
                   : 'cyber-button-primary'
               }`}
             >
@@ -474,7 +495,7 @@ const MonitorPage = () => {
                 loadSkuChanges();
               }}
               disabled={isRefreshing}
-              className="cyber-button text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap"
+              className="cyber-button text-xs sm:text-sm py-1.5 px-3 flex items-center gap-1.5 whitespace-nowrap"
             >
               <RefreshCw
                 size={isMobile ? 14 : 15}
@@ -484,42 +505,17 @@ const MonitorPage = () => {
             </button>
           </div>
         </div>
-
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
-          <div className="bg-cyber-grid/10 p-2 sm:p-3 rounded border border-cyber-accent/20">
-            <p className="text-[10px] sm:text-xs text-cyber-muted mb-1">订阅数</p>
-            <p className="text-lg sm:text-2xl font-bold text-cyber-accent">
-              {monitorStatus.subscriptions_count}
-            </p>
-          </div>
-          <div className="bg-cyber-grid/10 p-2 sm:p-3 rounded border border-cyber-accent/20">
-            <p className="text-[10px] sm:text-xs text-cyber-muted mb-1">
-              检查间隔
-            </p>
-            <p className="text-lg sm:text-2xl font-bold text-cyber-accent">
-              {monitorStatus.check_interval}s
-            </p>
-          </div>
-          <div className="bg-cyber-grid/10 p-2 sm:p-3 rounded border border-cyber-accent/20">
-            <p className="text-[10px] sm:text-xs text-cyber-muted mb-1 truncate">
-              已知服务器
-            </p>
-            <p className="text-lg sm:text-2xl font-bold text-cyber-accent">
-              {monitorStatus.known_servers_count}
-            </p>
-          </div>
-        </div>
       </div>
 
       {/* SKU 货架变动监控记录面板 */}
-      <div className="cyber-panel p-3.5 sm:p-4 border-cyber-accent/30">
+      <div className="cyber-panel py-2.5 px-3.5 border-cyber-accent/30">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setShowSkuHistory((prev) => !prev)}
-            className="flex items-center gap-2 text-left font-semibold text-sm sm:text-base text-cyber-text hover:text-cyber-accent transition-colors"
+            className="flex flex-wrap items-center gap-2 text-left font-semibold text-sm sm:text-base text-cyber-text hover:text-cyber-accent transition-colors min-w-0"
           >
-            <History className="w-4 h-4 text-cyber-accent" />
+            <History className="w-4 h-4 text-cyber-accent shrink-0" />
             <span>货架 SKU 变动历史（上新 / 开售 / 换代 / 下架）</span>
             <span className="px-2 py-0.5 text-xs rounded-full bg-cyber-accent/15 text-cyber-accent font-mono">
               {skuChanges.length}
@@ -530,9 +526,9 @@ const MonitorPage = () => {
               </span>
             )}
             {showSkuHistory ? (
-              <ChevronUp className="w-4 h-4 text-cyber-muted" />
+              <ChevronUp className="w-4 h-4 text-cyber-muted shrink-0" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-cyber-muted" />
+              <ChevronDown className="w-4 h-4 text-cyber-muted shrink-0" />
             )}
           </button>
 
@@ -540,10 +536,10 @@ const MonitorPage = () => {
             type="button"
             onClick={handleManualSkuCheck}
             disabled={isCheckingSku}
-            className="cyber-button text-xs py-1.5 px-3 flex items-center gap-1.5"
+            className="cyber-button text-xs py-1.5 px-3 flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 ${isCheckingSku ? 'animate-spin' : ''}`}
+              className={`w-3.5 h-3.5 shrink-0 ${isCheckingSku ? 'animate-spin' : ''}`}
             />
             <span>{isCheckingSku ? '检测中...' : '立即检测 SKU'}</span>
           </button>
